@@ -2,7 +2,7 @@ import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import React, { useState } from "react";
-import { Alert, Button, Image, ScrollView, TextInput } from "react-native";
+import { Alert, Button, Image, KeyboardAvoidingView, Platform, ScrollView, TextInput } from "react-native";
 import { useSelector } from "react-redux";
 import { Posts } from "../lib/api";
 import { RootState } from "../store";
@@ -52,6 +52,11 @@ export default function PostWrite() {
   };
 
   return (
+  <KeyboardAvoidingView
+    style={{ flex: 1 }}
+    behavior={Platform.select({ ios: "padding", android: "height" }) as any}
+    keyboardVerticalOffset={45}  
+  >
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
       <TextInput
         placeholder="제목을 입력하세요"
@@ -71,5 +76,6 @@ export default function PostWrite() {
       <Button title="이미지 선택" onPress={pickImage} />
       <Button title="게시" onPress={submit} />
     </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
