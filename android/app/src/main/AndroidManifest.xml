@@ -29,5 +29,9 @@
         <data android:scheme="exp+mvp"/>
       </intent-filter>
     </activity>
+    <meta-data
+        android:name="com.naver.maps.map.CLIENT_ID"
+        android:value="eifczgze0p" />
+
   </application>
 </manifest>

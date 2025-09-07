@@ -52,7 +52,8 @@
     "extra": {
       "router": {},
       "eas": {
-        "projectId": "7e453f68-12ca-4c44-97ae-06a0b7178649"
+        "projectId": "7e453f68-12ca-4c44-97ae-06a0b7178649",
+        "NAVER_CLIENT_ID" : "eifczgze0p"
       }
     }
   }
