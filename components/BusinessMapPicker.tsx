@@ -21,7 +21,7 @@ export default function BusinessMapPicker({
   onClose,
   onPick,
   clientId,
-  baseUrl = "http://localhost:8081",
+  baseUrl = "https://api.smartgauge.co.kr",
   allowedOrigins = [],
   initial,
 }: Props) {

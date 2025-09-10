@@ -53,8 +53,12 @@ export type Post = {
   contract_fee?: string;
   workplace_address?: string;
   workplace_map_url?: string;
+  workplace_lat?: number;
+  workplace_lng?: number;
   business_address?: string;
   business_map_url?: string;
+  business_lat?: number;
+  business_lng?: number;
   job_industry?: string;
   job_category?: string;
   pay_support?: boolean;

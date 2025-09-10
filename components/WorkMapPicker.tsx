@@ -5,13 +5,12 @@ import { WebView } from "react-native-webview";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "../store";
 import { LocationSel } from "../utils/type";
-
 type Props = {
   visible: boolean;
   onClose: () => void;
   onPick?: (sel: LocationSel) => void;
   clientId: string;
-  baseUrl?: string; 
+  baseUrl?: string;
   allowedOrigins?: string[];
   initial?: { address?: string; lat?: number; lng?: number; zoom?: number };
 };
@@ -21,11 +20,11 @@ export default function WorkMapPicker({
   onClose,
   onPick,
   clientId,
-  baseUrl = "http://localhost:8081",
+  baseUrl ="https://api.smartgauge.co.kr",
   allowedOrigins = [],
   initial,
 }: Props) {
-  const  { work_lat, work_lng, work_zoom, work_address }  = useSelector((s: RootState) => s.location);
+  const { work_lat, work_lng, work_address, work_zoom } = useSelector((state: RootState) => state.location);
   const dispatch = useDispatch();
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -40,10 +39,11 @@ export default function WorkMapPicker({
 
   const html = useMemo(() => {
     const initLat = work_lat;
-    const initLng = work_lng;
-    const initZoom = work_zoom;
-    const initAddr = work_address ?? "";
-  
+    const initLng =  work_lng;
+    const initZoom = work_zoom ;
+    const initAddr = work_address??"";
+
+
     return `<!doctype html><html><head>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
@@ -62,7 +62,7 @@ export default function WorkMapPicker({
     onerror="send('sdk',{status:'failed'})"></script>
   </head><body>
     <div id="top">
-      <input id="q" placeholder="주소를 입력하세요" value="${initAddr.replace(/"/g,'&quot;')}" />
+      <input id="q" placeholder="주소를 입력하세요" value="${initAddr.replace(/"/g, '&quot;')}" />
       <button id="btn">검색</button>
     </div>
     <div id="map"></div>
@@ -110,17 +110,17 @@ export default function WorkMapPicker({
   </script>
   </body></html>`;
   }, [clientId, initial]);
-  
+
   const handleMessage = (e: any) => {
     try {
       const msg = JSON.parse(e.nativeEvent.data);
       if (msg.type === "pick") {
-        const { address, lat, lng } = msg;  
-        dispatch(setWorkLocation({ work_lat: lat, work_lng : lng, work_address : address, work_zoom: 17 }));
+        const { address, lat, lng } = msg;
+        dispatch(setWorkLocation({ work_lat: lat, work_lng: lng, work_address: address, work_zoom: 17 }));
         onPick?.({ lat, lng, address });
         onClose?.();
       }
-    } catch {}
+    } catch { }
   };
   return (
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
@@ -135,7 +135,7 @@ export default function WorkMapPicker({
           onMessage={handleMessage}
           javaScriptEnabled
           domStorageEnabled
-    
+
           onShouldStartLoadWithRequest={(req) => {
             const url = req.url || "";
             const allow = (

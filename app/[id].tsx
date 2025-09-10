@@ -1,7 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, KeyboardAvoidingView, Platform } from "react-native";
-import Comment from "../components/ui/comment";
 import IdPostCard from "../components/ui/idpostcard";
 import { Posts, type Post } from "../lib/api";
 export default function PostDetail() {
@@ -27,7 +26,7 @@ export default function PostDetail() {
       behavior={Platform.select({ ios: "padding", android: "height" }) as any}
       keyboardVerticalOffset={45}
     >
-      <Comment postId={post.id} header={<IdPostCard post={post} />} />
+      <IdPostCard post={post} />
     </KeyboardAvoidingView>
   );
 }

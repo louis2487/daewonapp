@@ -2,15 +2,14 @@ import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import React, { useState } from "react";
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleProp, Text, TextInput, TextStyle, TouchableOpacity, View, ViewStyle } from "react-native";
-import { WebView } from "react-native-webview";
+import { Alert, Image, KeyboardAvoidingView, Platform, SafeAreaView, ScrollView, StyleProp, Text, TextInput, TextStyle, TouchableOpacity, View, ViewStyle } from "react-native";
 import { useSelector } from "react-redux";
 import BusinessPicker from "../components/BusinessMapPicker";
+import NaverMap from "../components/ui/navermap";
 import WorkPicker from "../components/WorkMapPicker";
 import { Posts } from "../lib/api";
 import { RootState } from "../store";
 import { buildNaverMapUrl } from "../utils/map";
-const NAVER_CLIENT_ID = "eifczgze0p"
 
 type LocationSel = {
   lat: number;
@@ -20,7 +19,7 @@ type LocationSel = {
 
 export default function PostWrite() {
   const token = useSelector((state: RootState) => state.auth.token);
-  const { work_lat, work_lng, work_address, work_zoom, business_address, business_lat, business_lng, business_zoom } = useSelector((state: RootState) => state.location);
+  const { work_lat, work_lng, work_address, business_address, business_lat, business_lng } = useSelector((state: RootState) => state.location);
 
   const [content, setContent] = useState("");
   const [imageUri, setImageUri] = useState<string | null>(null);
@@ -30,8 +29,6 @@ export default function PostWrite() {
 
   const [showWorkModal, setShowWorkModal] = useState(false);
   const [showBizModal, setShowBizModal] = useState(false);
-  const [workLatLng, setWorkLatLng] = useState<{ lat: number; lng: number }>();
-  const [bizLatLng, setBizLatLng] = useState<{ lat: number; lng: number }>();
 
 
   const [workplaceAddress, setWorkplaceAddress] = useState<string | undefined>(undefined);
@@ -90,7 +87,12 @@ export default function PostWrite() {
         contract_fee: contractFee,
         workplace_address: workplaceAddress || undefined,
         workplace_map_url: workplaceMapUrl || undefined,
-
+        
+        workplace_lat: work_lat || undefined,
+        workplace_lng: work_lng || undefined,
+        business_lat: business_lat || undefined,
+        business_lng: business_lng || undefined,
+      
         business_address: businessAddress || undefined,
         business_map_url: businessMapUrl || undefined,
 
@@ -118,14 +120,12 @@ export default function PostWrite() {
   const onPickWork = ({ address, lat, lng }: LocationSel) => {
     setWorkplaceAddress(address);
     setWorkplaceMapUrl(buildNaverMapUrl(lat, lng));
-    setWorkLatLng({ lat, lng });
     setShowWorkModal(false);
   };
 
   const onPickBiz = ({ address, lat, lng }: LocationSel) => {
     setBusinessAddress(address);
     setBusinessMapUrl(buildNaverMapUrl(lat, lng));
-    setBizLatLng({ lat, lng });
     setShowBizModal(false);
   };
 
@@ -173,112 +173,22 @@ export default function PostWrite() {
               style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
             /></View>
 
-          <View>
-            <View style={{ gap: 8, marginTop: 20, marginBottom: 12 }}>
-              <Text style={{ fontSize: 14, fontWeight: "bold", marginBottom: 2 }}>근무지 주소를 선택하세요</Text>
-              <TouchableOpacity onPress={() => setShowWorkModal(true)}>
-                <TextInput
-                  placeholder="근무지 주소"
-                  value={work_address ?? ""}
-                  editable={false}
-                  pointerEvents="none"
-                  style={{
-                    borderWidth: 1,
-                    borderColor: "#ddd",
-                    borderRadius: 12,
-                    padding: 12,
-                    backgroundColor: "#fff",
-                  }}
-                />
-              </TouchableOpacity>
-              {work_lat && work_lng && (
-                <Pressable onPress={() => setShowWorkModal(true)} style={{ borderRadius: 12, overflow: "hidden" }}>
-                  <View style={{ height: 200, borderRadius: 12, overflow: "hidden" }}>
-                    <WebView
-                      originWhitelist={["*"]}
-                      source={{
-                        html: `
-          <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"/>
-          <style>html,body,#map{margin:0;height:100%}</style>
-          <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=eifczgze0p&submodules=geocoder"></script>
-          </head><body><div id="map"></div>
-          <script>
-            (function(){
-              var center = new naver.maps.LatLng(${work_lat}, ${work_lng});
-              var map = new naver.maps.Map('map', { 
-              center:center, 
-              zoom:16,
-              draggable: false,        
-              pinchZoom: false,         
-              scrollWheel: false,       
-              keyboardShortcuts: false,  
-              disableKineticPan: true,   
-               });
-              new naver.maps.Marker({ position:center, map:map, clickable: false  });
-            })();
-          </script></body></html>
-          `,
-                        baseUrl: "http://localhost:8081",
-                      }}
-                    />
-                  </View>
-                </Pressable>)}
-            </View>
-          </View>
+          <NaverMap
+            title="근무지 주소를 선택하세요"
+            placeholder="근무지 주소"
+            address={work_address}
+            lat={work_lat}
+            lng={work_lng}
+            onOpenModal={() => setShowWorkModal(true)} />
 
+          <NaverMap
+            title="사업지 주소를 선택하세요"
+            placeholder="사업지 주소"
+            address={business_address}
+            lat={business_lat}
+            lng={business_lng}
+            onOpenModal={() => setShowBizModal(true)} />
 
-          <View>
-            <View style={{ gap: 8, marginTop: 12, marginBottom: 12 }}>
-              <Text style={{ fontSize: 14, fontWeight: "bold", marginBottom: 2 }}>사업지 주소를 선택하세요</Text>
-              <TouchableOpacity onPress={() => setShowBizModal(true)}>
-                <TextInput
-                  placeholder="사업지 주소"
-                  value={business_address ?? ""}
-                  editable={false}
-                  pointerEvents="none"
-                  style={{
-                    borderWidth: 1,
-                    borderColor: "#ddd",
-                    borderRadius: 12,
-                    padding: 12,
-                    backgroundColor: "#fff",
-                  }}
-                />
-              </TouchableOpacity>
-              {business_lat && business_lng && (
-                <Pressable onPress={() => setShowBizModal(true)} style={{ borderRadius: 12, overflow: "hidden" }}>
-                  <View style={{ height: 200, borderRadius: 12, overflow: "hidden" }}>
-                    <WebView
-                      originWhitelist={["*"]}
-                      source={{
-                        html: `
-          <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"/>
-          <style>html,body,#map{margin:0;height:100%}</style>
-          <script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=eifczgze0p&submodules=geocoder"></script>
-          </head><body><div id="map"></div>
-          <script>
-            (function(){
-              var center = new naver.maps.LatLng(${business_lat}, ${business_lng});
-              var map = new naver.maps.Map('map', { 
-              center:center, 
-              zoom:16,
-              draggable: false,        
-              pinchZoom: false,         
-              scrollWheel: false,       
-              keyboardShortcuts: false,  
-              disableKineticPan: true,   
-               });
-              new naver.maps.Marker({ position:center, map:map, clickable: false  });
-            })();
-          </script></body></html>
-          `,
-                        baseUrl: "http://localhost:8081",
-                      }}
-                    />
-                  </View>
-                </Pressable>)}
-            </View>
-          </View>
 
           <View><Text style={{ fontSize: 14, fontWeight: "bold", marginBottom: 4, marginTop: 10 }}>업종을 입력하세요</Text>
             <TextInput
@@ -421,7 +331,7 @@ export default function PostWrite() {
             /></View>
 
           <View>
-            <Text style={{ fontSize: 14, fontWeight: "bold", marginBottom: 12}}>
+            <Text style={{ fontSize: 14, fontWeight: "bold", marginBottom: 12 }}>
               상세내용을 입력해주세요</Text>
             <TextInput
               placeholder="컨텍스트를 입력하세요"
@@ -441,7 +351,7 @@ export default function PostWrite() {
               paddingHorizontal: 16,
               alignItems: "center",
               justifyContent: "center",
-              marginTop:20,
+              marginTop: 20,
               marginBottom: 50
             }}
           >
@@ -456,7 +366,11 @@ export default function PostWrite() {
           onClose={() => setShowWorkModal(false)}
           onPick={onPickWork}
           clientId="eifczgze0p"
-          initial={{ address: workplaceAddress || "" }}
+          initial={{ 
+            address: workplaceAddress || "",
+            lat: work_lat,
+            lng : work_lng
+          }}
         />
 
         <BusinessPicker
@@ -464,7 +378,11 @@ export default function PostWrite() {
           onClose={() => setShowBizModal(false)}
           onPick={onPickBiz}
           clientId="eifczgze0p"
-          initial={{ address: businessAddress || "" }}
+          initial={{ 
+            address: businessAddress || "" 
+          
+
+          }}
         />
       </KeyboardAvoidingView>
     </SafeAreaView>
