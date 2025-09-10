@@ -10,12 +10,12 @@ export default function Postcard({ post }: { post: Post }) {
               {post.image_url && (
                 <Image
                   source={{ uri: post.image_url }}
-                  style={{ width: 80, height: 80, borderRadius: 8, marginRight: 12 }}
+                  style={{ width: 100, height: 100, borderRadius: 8, marginRight: 12 }}
                 />
               )}
     
               <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: "bold", fontSize: 16 }} numberOfLines={1}>
+                <Text style={{ fontWeight: "bold", fontSize: 18 }} numberOfLines={1}>
                   {post.title}
                 </Text>
                 <Text style={{ color: "#666", fontSize: 12, marginTop: 6}}>

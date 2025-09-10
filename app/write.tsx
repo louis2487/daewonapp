@@ -87,12 +87,12 @@ export default function PostWrite() {
         contract_fee: contractFee,
         workplace_address: workplaceAddress || undefined,
         workplace_map_url: workplaceMapUrl || undefined,
-        
+
         workplace_lat: work_lat || undefined,
         workplace_lng: work_lng || undefined,
         business_lat: business_lat || undefined,
         business_lng: business_lng || undefined,
-      
+
         business_address: businessAddress || undefined,
         business_map_url: businessMapUrl || undefined,
 
@@ -138,7 +138,7 @@ export default function PostWrite() {
       >
         <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
 
-          <View><Text style={{ fontSize: 14, fontWeight: "bold", marginBottom: 15 }}>제목을 입력해주세요</Text>
+          <View><Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 15 }}>제목을 입력해주세요</Text>
             <TextInput
               placeholder="예시)평택신영지웰분양"
               value={title}
@@ -146,7 +146,7 @@ export default function PostWrite() {
               style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
             /></View>
 
-          <View><Text style={{ fontSize: 14, fontWeight: "bold", marginBottom: 12, marginTop: 15 }}>소개 이미지를 선택해주세요</Text>
+          <View><Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 15 }}>소개 이미지를 선택해주세요</Text>
             {imageUri && <Image source={{ uri: imageUri }} style={{ width: 100, height: 100, borderRadius: 10, marginBottom: 12 }} />}
             <TouchableOpacity
               onPress={pickImage}
@@ -164,7 +164,7 @@ export default function PostWrite() {
 
 
           <View>
-            <Text style={{ fontSize: 14, fontWeight: "bold", marginBottom: 8, marginTop: 20 }}>계약 수수료를 입력해주세요</Text>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 8, marginTop: 20 }}>계약 수수료를 입력해주세요</Text>
             <TextInput
               placeholder="5,000,000/1건"
               value={contractFee}
@@ -173,24 +173,27 @@ export default function PostWrite() {
               style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
             /></View>
 
-          <NaverMap
-            title="근무지 주소를 선택하세요"
-            placeholder="근무지 주소"
-            address={work_address}
-            lat={work_lat}
-            lng={work_lng}
-            onOpenModal={() => setShowWorkModal(true)} />
+          <View style={{ marginTop: 15 }}>
+            <NaverMap
+              title="근무지 주소를 선택하세요"
+              placeholder="근무지 주소"
+              address={work_address}
+              lat={work_lat}
+              lng={work_lng}
+              onOpenModal={() => setShowWorkModal(true)} />
+          </View>
 
-          <NaverMap
-            title="사업지 주소를 선택하세요"
-            placeholder="사업지 주소"
-            address={business_address}
-            lat={business_lat}
-            lng={business_lng}
-            onOpenModal={() => setShowBizModal(true)} />
+          <View style={{ marginTop: 15 }}>
+            <NaverMap
+              title="사업지 주소를 선택하세요"
+              placeholder="사업지 주소"
+              address={business_address}
+              lat={business_lat}
+              lng={business_lng}
+              onOpenModal={() => setShowBizModal(true)} />
+          </View>
 
-
-          <View><Text style={{ fontSize: 14, fontWeight: "bold", marginBottom: 4, marginTop: 10 }}>업종을 입력하세요</Text>
+          <View><Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 4, marginTop: 10 }}>업종을 입력하세요</Text>
             <TextInput
               placeholder="예시)아파트"
               value={jobIndustry}
@@ -198,7 +201,7 @@ export default function PostWrite() {
               style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff", marginTop: 10, marginBottom: 10 }}
             /></View>
 
-          <View><Text style={{ fontSize: 14, fontWeight: "bold", marginBottom: 2 }}>직종을 입력하세요</Text>
+          <View><Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 2 }}>직종을 입력하세요</Text>
             <TextInput
               placeholder="예시)팀장/팀원"
               value={jobCategory}
@@ -207,14 +210,14 @@ export default function PostWrite() {
             /></View>
 
           <View>
-            <Text style={{ fontSize: 14, fontWeight: "bold", marginTop: 15 }}>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginTop: 15 }}>
               근무후생(일비/식비/숙소)을 선택하세요
             </Text>
 
             <View style={{ padding: 8 }}>
 
               <View style={{ flexDirection: "row", marginBottom: 12, marginTop: 6 }}>
-                <Text style={{ marginRight: 50 }}>일비 지원</Text>
+                <Text style={{ marginRight: 50, fontSize:15 }}>일비 지원</Text>
                 <RadioButton
                   label="아니오"
                   selected={paySupport === false}
@@ -232,7 +235,7 @@ export default function PostWrite() {
               </View>
 
               <View style={{ flexDirection: "row", marginBottom: 12 }}>
-                <Text style={{ marginRight: 50 }}>식비 지원</Text>
+                <Text style={{ marginRight: 50, fontSize:15 }}>식비 지원</Text>
                 <RadioButton
                   label="아니오"
                   selected={mealSupport === false}
@@ -250,7 +253,7 @@ export default function PostWrite() {
               </View>
 
               <View style={{ flexDirection: "row", marginBottom: 12 }}>
-                <Text style={{ marginRight: 50 }}>숙소 지원</Text>
+                <Text style={{ marginRight: 50, fontSize:15 }}>숙소 지원</Text>
                 <RadioButton
                   label="아니오"
                   selected={houseSupport === false}
@@ -270,10 +273,8 @@ export default function PostWrite() {
             </View>
           </View>
 
-
-
           <View>
-            <Text style={{ fontSize: 14, fontWeight: "bold", marginTop: 15, marginBottom: 12 }}>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginTop: 15, marginBottom: 12 }}>
               시행사를 입력해주세요
             </Text>
             <TextInput
@@ -285,7 +286,7 @@ export default function PostWrite() {
 
 
           <View>
-            <Text style={{ fontSize: 14, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
               시공사를 입력해주세요
             </Text>
             <TextInput
@@ -297,7 +298,7 @@ export default function PostWrite() {
 
 
           <View>
-            <Text style={{ fontSize: 14, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
               신탁사를 입력해주세요
             </Text>
             <TextInput
@@ -308,7 +309,7 @@ export default function PostWrite() {
             /></View>
 
           <View>
-            <Text style={{ fontSize: 14, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
               대행사를 입력해주세요
             </Text>
             <TextInput
@@ -319,11 +320,11 @@ export default function PostWrite() {
             /></View>
 
           <View>
-            <Text style={{ fontSize: 14, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
               연락처를 입력해주세요
             </Text>
             <TextInput
-              placeholder="연락처 (예: 010-1234-5678)"
+              placeholder="예시)01012345678"
               value={agencyCall}
               onChangeText={setAgencyCall}
               keyboardType="phone-pad"
@@ -331,7 +332,7 @@ export default function PostWrite() {
             /></View>
 
           <View>
-            <Text style={{ fontSize: 14, fontWeight: "bold", marginBottom: 12 }}>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12 }}>
               상세내용을 입력해주세요</Text>
             <TextInput
               placeholder="컨텍스트를 입력하세요"
@@ -366,10 +367,10 @@ export default function PostWrite() {
           onClose={() => setShowWorkModal(false)}
           onPick={onPickWork}
           clientId="eifczgze0p"
-          initial={{ 
+          initial={{
             address: workplaceAddress || "",
             lat: work_lat,
-            lng : work_lng
+            lng: work_lng
           }}
         />
 
@@ -378,9 +379,9 @@ export default function PostWrite() {
           onClose={() => setShowBizModal(false)}
           onPick={onPickBiz}
           clientId="eifczgze0p"
-          initial={{ 
-            address: businessAddress || "" 
-          
+          initial={{
+            address: businessAddress || ""
+
 
           }}
         />

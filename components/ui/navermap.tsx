@@ -20,8 +20,8 @@ export default function AddressSection({
   onOpenModal,
 }: Props) {
   return (
-    <View style={{ gap: 8, marginTop: 12, marginBottom: 12 }}>
-      <Text style={{ fontSize: 14, fontWeight: "bold", marginBottom: 2 }}>{title}</Text>
+    <View style={{ gap:2 }}>
+      <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 2 }}>{title}</Text>
       <TouchableOpacity onPress={onOpenModal}>
         <TextInput
           placeholder={placeholder}
