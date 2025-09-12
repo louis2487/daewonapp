@@ -18,6 +18,12 @@ export default function Postcard({ post }: { post: Post }) {
                 <Text style={{ fontWeight: "bold", fontSize: 18 }} numberOfLines={1}>
                   {post.title}
                 </Text>
+                <Text style={{ fontSize: 15 }} numberOfLines={1}>
+                  {post.job_category} · {post.job_industry} · {formatToMan(post.contract_fee)}
+                </Text>
+                <Text style={{  fontSize: 15 }} numberOfLines={1}>
+                 {post.province} {post.city}
+                </Text>
                 <Text style={{ color: "#666", fontSize: 12, marginTop: 6}}>
                   {post.author.username} · {new Date(post.created_at).toLocaleString()}
                 </Text>
@@ -26,4 +32,10 @@ export default function Postcard({ post }: { post: Post }) {
           </Pressable>
         </Link>
       );
+}
+function formatToMan(value?: string) {
+  if (!value) return "";
+  const num = parseInt(value.replace(/,/g, ""), 10);
+  const man = num / 10000;
+  return man % 1 === 0 ? `${man}만원` : `${man.toFixed(1)}만원`;
 }

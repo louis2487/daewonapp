@@ -10,7 +10,7 @@ import { store } from "../store";
 import { clearToken } from "../store/authSlice";
 
 export const API_URL = "https://api.smartgauge.co.kr";
-export type PostInput = Omit<Post, "id" | "author" | "created_at">;
+export type PostInput = Omit<Post, "id" | "author" | "created_at"| "province" | "city">;
 export const api: AxiosInstance = axios.create({
   baseURL: API_URL,
   timeout: 10000,
@@ -69,15 +69,19 @@ export type Post = {
   company_trustee?: string;
   company_agency?: string;
   agency_call?: string;
+  province:string,
+  city:string,
+  status:string,
 };
+
 
 export const Auth = {
   logIn: async (username: string, password: string): Promise<AuthResponse> => {
     const { data } = await api.post<AuthResponse>("/community/login", { username, password });
     return data;
   },
-  signUp: async (email: string, password: string, username: string) => {
-    const { data } = await api.post("/community/signup", { email, password, username });
+  signUp: async (username: string, password: string, name?: string, phone_number?: string, position?: string, region?: string, signup_date?:string ) => {
+    const { data } = await api.post("/community/signup", { phone_number, position, region, password, username, name, signup_date });
     return data;
   },
   logOut: async () => {
@@ -86,9 +90,20 @@ export const Auth = {
 };
 
 export const Posts = {
-  list: async (cursor?: string): Promise<{ items: Post[]; next_cursor?: string }> => {
-    const { data } = await api.get("/community/posts", { params: { cursor } });
-    return data;
+  list: async (
+    opts?: { cursor?: string; status?: "published" | "closed"; limit?: number }
+  ): Promise<{ items: Post[]; next_cursor?: string }> => {
+    const params: Record<string, any> = {};
+    if (opts?.cursor) params.cursor = opts.cursor;
+    if (opts?.status) params.status = opts.status;
+    if (opts?.limit) params.limit = opts.limit;
+  
+    try {
+      const { data } = await api.get("/community/posts", { params });
+      return data ?? { items: [], next_cursor: undefined };
+    } catch (e) {
+      return { items: [], next_cursor: undefined };
+    }
   },
   get: async (id: number): Promise<Post> => {
     const { data } = await api.get(`/community/posts/${id}`);

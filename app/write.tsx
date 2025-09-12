@@ -109,7 +109,7 @@ export default function PostWrite() {
         company_agency: companyAgency || undefined,
 
         agency_call: agencyCall || undefined,
-
+        status:"published",
       }, token);
       router.back();
     } catch (e: any) {
@@ -176,7 +176,7 @@ export default function PostWrite() {
           <View style={{ marginTop: 15 }}>
             <NaverMap
               title="근무지 주소를 선택하세요"
-              placeholder="근무지 주소"
+              placeholder="도로명 주소"
               address={work_address}
               lat={work_lat}
               lng={work_lng}
@@ -186,7 +186,7 @@ export default function PostWrite() {
           <View style={{ marginTop: 15 }}>
             <NaverMap
               title="사업지 주소를 선택하세요"
-              placeholder="사업지 주소"
+              placeholder="도로명 주소"
               address={business_address}
               lat={business_lat}
               lng={business_lng}
@@ -211,7 +211,7 @@ export default function PostWrite() {
 
           <View>
             <Text style={{ fontSize: 16, fontWeight: "bold", marginTop: 15 }}>
-              근무후생(일비/식비/숙소)을 선택하세요
+              근무후생(일비/점심/숙소)을 선택하세요
             </Text>
 
             <View style={{ padding: 8 }}>
@@ -235,7 +235,7 @@ export default function PostWrite() {
               </View>
 
               <View style={{ flexDirection: "row", marginBottom: 12 }}>
-                <Text style={{ marginRight: 50, fontSize:15 }}>식비 지원</Text>
+                <Text style={{ marginRight: 50, fontSize:15 }}>점심 지원</Text>
                 <RadioButton
                   label="아니오"
                   selected={mealSupport === false}
@@ -273,9 +273,15 @@ export default function PostWrite() {
             </View>
           </View>
 
+
+          <View>
+            <Text style={{ fontSize: 17, fontWeight: "bold", marginTop: 15, marginBottom:6 }}>
+              구인공고를 위해 입력해주세요
+            </Text>
+
           <View>
             <Text style={{ fontSize: 16, fontWeight: "bold", marginTop: 15, marginBottom: 12 }}>
-              시행사를 입력해주세요
+              시행사
             </Text>
             <TextInput
               placeholder="예시)해조건설"
@@ -287,7 +293,7 @@ export default function PostWrite() {
 
           <View>
             <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
-              시공사를 입력해주세요
+              시공사
             </Text>
             <TextInput
               placeholder="예시)롯데건설"
@@ -299,7 +305,7 @@ export default function PostWrite() {
 
           <View>
             <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
-              신탁사를 입력해주세요
+              신탁사
             </Text>
             <TextInput
               placeholder="예시)한국토지신탁"
@@ -310,7 +316,7 @@ export default function PostWrite() {
 
           <View>
             <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
-              대행사를 입력해주세요
+              대행사
             </Text>
             <TextInput
               placeholder="예시)대원파트너스"
@@ -321,7 +327,7 @@ export default function PostWrite() {
 
           <View>
             <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
-              연락처를 입력해주세요
+              연락처
             </Text>
             <TextInput
               placeholder="예시)01012345678"
@@ -329,11 +335,11 @@ export default function PostWrite() {
               onChangeText={setAgencyCall}
               keyboardType="phone-pad"
               style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff", marginBottom: 12 }}
-            /></View>
+            /></View></View>
 
           <View>
             <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12 }}>
-              상세내용을 입력해주세요</Text>
+              상세내용</Text>
             <TextInput
               placeholder="컨텍스트를 입력하세요"
               value={content}

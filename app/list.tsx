@@ -1,7 +1,9 @@
+// list.tsx
+import { Picker } from '@react-native-picker/picker';
 import { useFocusEffect } from "@react-navigation/native";
 import { Link } from "expo-router";
-import React, { useCallback, useEffect, useState } from "react";
-import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
+import React, { useCallback, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import PostCard from "../components/ui/postcard";
 import { Posts, type Post } from "../lib/api";
 
@@ -9,50 +11,117 @@ export default function Postlist() {
   const [items, setItems] = useState<Post[]>([]);
   const [cursor, setCursor] = useState<string | undefined>();
   const [refreshing, setRefreshing] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const loadingRef = useRef(false);
+  const [selectedProvince, setSelectedProvince] = useState("전체");
 
-  const load = async (reset = false) => {
-    const data = await Posts.list(reset ? undefined : cursor);
-    setItems(prev => (reset ? data.items : [...prev, ...data.items]));
-    setCursor(data.next_cursor);
-  };
+  const load = useCallback(
+    async (reset = false) => {
+      if (loadingRef.current) return;
+      loadingRef.current = true;
 
-  useEffect(() => {
-    load(true);
-  }, []);
+      const { items: fetchedItems = [], next_cursor } = await Posts.list(
+        reset ? { status: "published" } : { cursor, status: "published" }
+      );
+
+      const filteredItems =
+        selectedProvince === "전체"
+          ? fetchedItems
+          : fetchedItems.filter((p) => p.province === selectedProvince);
+
+      setItems(prev =>
+        reset ? filteredItems : [...prev, ...filteredItems]
+      );
+      setCursor(next_cursor);
+      loadingRef.current = false;
+    },
+    [cursor, selectedProvince]
+  );
 
   useFocusEffect(
     useCallback(() => {
-      setRefreshing(true);
       (async () => {
+        setRefreshing(true);
         await load(true);
         setRefreshing(false);
       })();
-    }, [])
+    }, [load])
   );
-
 
   return (
     <View style={{ flex: 1 }}>
+      <View>
+        <Picker
+          selectedValue={selectedProvince}
+          onValueChange={(value) => setSelectedProvince(value)}
+          style={{
+            height: 60,
+            width: "100%",
+            backgroundColor: "#f0f0f0",
+            borderRadius: 12,
+            borderWidth: 1,
+            borderColor: "#ccc",
+            color: "#333",
+            fontSize: 17, fontFamily: 'Roboto-Bold'
+          }}
+        >
+          <Picker.Item label="전체" value="전체" />
+          <Picker.Item label="서울" value="서울특별시" />
+          <Picker.Item label="경기" value="경기도" />
+          <Picker.Item label="인천" value="인천광역시" />
+          <Picker.Item label="강원" value="강원특별자치도" />
+          <Picker.Item label="충북" value="충청북도" />
+          <Picker.Item label="충남" value="충청남도" />
+          <Picker.Item label="대전" value="대전광역시" />
+          <Picker.Item label="세종" value="세종특별자치시" /> 
+          <Picker.Item label="경북" value="경상북도" />
+          <Picker.Item label="경남" value="경상남도" />  
+          <Picker.Item label="부산" value="부산광역시" />
+          <Picker.Item label="대구" value="대구광역시" />
+          <Picker.Item label="전북" value="전북특별자치도" />
+          <Picker.Item label="전남" value="전라남도" />
+          <Picker.Item label="광주" value="광주광역시" />
+          <Picker.Item label="울산" value="울산광역시" />
+          <Picker.Item label="제주" value="제주특별자치도" />
+ 
+        </Picker>
+      </View>
       <FlatList
         style={{ flex: 1, backgroundColor: "#fff" }}
-        data={items}
-        keyExtractor={(p) => p.id.toString()}
+        data={items ?? []}
+        keyExtractor={(p) => String(p.id)}
         renderItem={({ item }) => <PostCard post={item} />}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
             onRefresh={async () => {
+              setCursor(undefined);
               setRefreshing(true);
               await load(true);
               setRefreshing(false);
             }}
           />
         }
+        onEndReachedThreshold={0.3}
+        onEndReached={async () => {
+          if (!cursor || loadingMore) return;
+          setLoadingMore(true);
+          await load(false);
+          setLoadingMore(false);
+        }}
+        ListFooterComponent={
+          loadingMore ? (
+            <View style={{ padding: 16 }}>
+              <ActivityIndicator />
+            </View>
+          ) : null
+        }
       />
-      <View style={{ padding: 12, backgroundColor: "#fff", borderTopWidth: 1, marginBottom: 80 }}>
+      
+      <View style={{ padding: 12, backgroundColor: "#fff", borderTopWidth: 1, paddingBottom:55 }}>
         <Link href="/write" asChild>
           <Pressable style={{ backgroundColor: "#f2f2f2", padding: 12, borderRadius: 12 }}>
-            <Text>무슨 생각을 하고 있나요?</Text>
+            <Text>분양 공고를 등록해보세요!</Text>
           </Pressable>
         </Link>
       </View>
