@@ -8,6 +8,7 @@ type Props = {
   address?: string | null;
   lat?: number | null;
   lng?: number | null;
+  under?:number | null;
   onOpenModal: () => void;              
 };
 
@@ -17,11 +18,12 @@ export default function AddressSection({
   address,
   lat,
   lng,
+  under,
   onOpenModal,
 }: Props) {
   return (
     <View style={{ gap:2 }}>
-      <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 2 }}>{title}</Text>
+      <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: under }}>{title}</Text>
       <TouchableOpacity onPress={onOpenModal}>
         <TextInput
           placeholder={placeholder}

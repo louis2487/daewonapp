@@ -1,14 +1,15 @@
 import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
-import React, { useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import React, { useEffect, useState } from "react";
 import { Alert, Image, KeyboardAvoidingView, Platform, SafeAreaView, ScrollView, StyleProp, Text, TextInput, TextStyle, TouchableOpacity, View, ViewStyle } from "react-native";
-import { useSelector } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import BusinessPicker from "../components/BusinessMapPicker";
 import NaverMap from "../components/ui/navermap";
 import WorkPicker from "../components/WorkMapPicker";
 import { Posts } from "../lib/api";
 import { RootState } from "../store";
+import { setBusinessLocation, setWorkLocation } from "../store/LocationSlice";
 import { buildNaverMapUrl } from "../utils/map";
 
 type LocationSel = {
@@ -18,7 +19,10 @@ type LocationSel = {
 };
 
 export default function PostWrite() {
+  const dispatch = useDispatch();
   const token = useSelector((state: RootState) => state.auth.token);
+  const { id } = useLocalSearchParams<{ id?: string }>();
+
   const { work_lat, work_lng, work_address, business_address, business_lat, business_lng } = useSelector((state: RootState) => state.location);
 
   const [content, setContent] = useState("");
@@ -50,6 +54,53 @@ export default function PostWrite() {
   const [mealSupport, setMealSupport] = useState(false);
   const [houseSupport, setHouseSupport] = useState(false);
 
+
+  useEffect(() => {
+    if (id) {
+      (async () => {
+        try {
+          const data = await Posts.get(Number(id));
+          setTitle(data.title);
+          setContent(data.content);
+          setContractFee(data.contract_fee ?? undefined);
+          setWorkplaceAddress(data.workplace_address ?? undefined);
+          setWorkplaceMapUrl(data.workplace_map_url ?? undefined);
+          setBusinessAddress(data.business_address ?? undefined);
+          setBusinessMapUrl(data.business_map_url ?? undefined);
+          setJobIndustry(data.job_industry ?? undefined);
+          setJobCategory(data.job_category ?? undefined);
+          setCompanyDeveloper(data.company_developer ?? undefined);
+          setCompanyConstructor(data.company_constructor ?? undefined);
+          setCompanyTrustee(data.company_trustee ?? undefined);
+          setCompanyAgency(data.company_agency ?? undefined);
+          setAgencyCall(data.agency_call ?? undefined);
+          setPaySupport(!!data.pay_support);
+          setMealSupport(!!data.meal_support);
+          setHouseSupport(!!data.house_support);
+
+          dispatch(setWorkLocation({
+            work_lat: data.workplace_lat ?? undefined,
+            work_lng: data.workplace_lng ?? undefined,
+            work_address: data.workplace_address ?? undefined,
+            work_zoom: 15,
+          }));
+
+          dispatch(setBusinessLocation({
+            business_lat: data.business_lat ?? undefined,
+            business_lng: data.business_lng ?? undefined,
+            business_address: data.business_address ?? undefined,
+            business_zoom: 15,
+          }));
+          if (data.image_url) setImageUri(data.image_url);
+        } catch (e) {
+          Alert.alert("불러오기 실패", "게시글 데이터를 가져올 수 없습니다.");
+        }
+      })();
+    }
+  }, [id]);
+
+
+
   const pickImage = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -67,7 +118,7 @@ export default function PostWrite() {
 
       let imageUrl: string | undefined;
 
-      if (imageUri) {
+      if (imageUri && !imageUri.startsWith("http")) {
         const b64 = await FileSystem.readAsStringAsync(imageUri, { encoding: "base64" });
         const upload = await fetch("https://api.smartgauge.co.kr/upload/base64", {
           method: "POST",
@@ -81,7 +132,7 @@ export default function PostWrite() {
         const data = await upload.json();
         imageUrl = data.url;
       }
-      await Posts.create({
+      const payload = {
         title, content,
         image_url: imageUrl,
         contract_fee: contractFee,
@@ -109,8 +160,15 @@ export default function PostWrite() {
         company_agency: companyAgency || undefined,
 
         agency_call: agencyCall || undefined,
-        status:"published",
-      }, token);
+        status: "published",
+      };
+
+      if (id) {
+        await Posts.update(Number(id), payload, token);
+      } else {
+        await Posts.create(payload, token);
+      }
+
       router.back();
     } catch (e: any) {
       Alert.alert("업로드 실패", e?.message ?? "잠시 후 다시 시도해주세요");
@@ -138,7 +196,12 @@ export default function PostWrite() {
       >
         <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
 
-          <View><Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 15 }}>제목을 입력해주세요</Text>
+
+          <Text style={{ fontSize: 18, fontWeight: "bold", marginBottom: 10 }}>
+            구인공고를 위해 입력해주세요
+          </Text>
+
+          <View><Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 10 }}>제목</Text>
             <TextInput
               placeholder="예시)평택신영지웰분양"
               value={title}
@@ -146,7 +209,7 @@ export default function PostWrite() {
               style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
             /></View>
 
-          <View><Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 15 }}>소개 이미지를 선택해주세요</Text>
+          <View><Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 15 }}>소개 이미지</Text>
             {imageUri && <Image source={{ uri: imageUri }} style={{ width: 100, height: 100, borderRadius: 10, marginBottom: 12 }} />}
             <TouchableOpacity
               onPress={pickImage}
@@ -162,38 +225,29 @@ export default function PostWrite() {
               <Text style={{ color: "#fff", fontWeight: "bold" }}>이미지 선택</Text>
             </TouchableOpacity></View>
 
-
-          <View>
-            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 8, marginTop: 20 }}>계약 수수료를 입력해주세요</Text>
-            <TextInput
-              placeholder="5,000,000/1건"
-              value={contractFee}
-              onChangeText={setContractFee}
-              keyboardType="default"
-              style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
-            /></View>
-
-          <View style={{ marginTop: 15 }}>
+          <View style={{ marginTop: 15, marginBottom: 6 }}>
             <NaverMap
-              title="근무지 주소를 선택하세요"
+              title="근무지 주소"
               placeholder="도로명 주소"
               address={work_address}
               lat={work_lat}
               lng={work_lng}
+              under={10}
               onOpenModal={() => setShowWorkModal(true)} />
           </View>
 
           <View style={{ marginTop: 15 }}>
             <NaverMap
-              title="사업지 주소를 선택하세요"
+              title="사업지 주소"
               placeholder="도로명 주소"
               address={business_address}
               lat={business_lat}
               lng={business_lng}
+              under={10}
               onOpenModal={() => setShowBizModal(true)} />
           </View>
 
-          <View><Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 4, marginTop: 10 }}>업종을 입력하세요</Text>
+          <View><Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 4, marginTop: 10 }}>업종</Text>
             <TextInput
               placeholder="예시)아파트"
               value={jobIndustry}
@@ -201,7 +255,7 @@ export default function PostWrite() {
               style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff", marginTop: 10, marginBottom: 10 }}
             /></View>
 
-          <View><Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 2 }}>직종을 입력하세요</Text>
+          <View><Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 2 }}>직종</Text>
             <TextInput
               placeholder="예시)팀장/팀원"
               value={jobCategory}
@@ -210,14 +264,25 @@ export default function PostWrite() {
             /></View>
 
           <View>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 10, marginTop: 20 }}>계약 수수료</Text>
+            <TextInput
+              placeholder="5,000,000/1건"
+              value={contractFee}
+              onChangeText={setContractFee}
+              keyboardType="default"
+              style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
+            /></View>
+
+
+          <View>
             <Text style={{ fontSize: 16, fontWeight: "bold", marginTop: 15 }}>
-              근무후생(일비/점심/숙소)을 선택하세요
+              근무 후생
             </Text>
 
             <View style={{ padding: 8 }}>
 
               <View style={{ flexDirection: "row", marginBottom: 12, marginTop: 6 }}>
-                <Text style={{ marginRight: 50, fontSize:15 }}>일비 지원</Text>
+                <Text style={{ marginRight: 50, fontSize: 15 }}>일비 지원</Text>
                 <RadioButton
                   label="아니오"
                   selected={paySupport === false}
@@ -235,7 +300,7 @@ export default function PostWrite() {
               </View>
 
               <View style={{ flexDirection: "row", marginBottom: 12 }}>
-                <Text style={{ marginRight: 50, fontSize:15 }}>점심 지원</Text>
+                <Text style={{ marginRight: 50, fontSize: 15 }}>점심 지원</Text>
                 <RadioButton
                   label="아니오"
                   selected={mealSupport === false}
@@ -253,7 +318,7 @@ export default function PostWrite() {
               </View>
 
               <View style={{ flexDirection: "row", marginBottom: 12 }}>
-                <Text style={{ marginRight: 50, fontSize:15 }}>숙소 지원</Text>
+                <Text style={{ marginRight: 50, fontSize: 15 }}>숙소 지원</Text>
                 <RadioButton
                   label="아니오"
                   selected={houseSupport === false}
@@ -273,14 +338,8 @@ export default function PostWrite() {
             </View>
           </View>
 
-
           <View>
-            <Text style={{ fontSize: 17, fontWeight: "bold", marginTop: 15, marginBottom:6 }}>
-              구인공고를 위해 입력해주세요
-            </Text>
-
-          <View>
-            <Text style={{ fontSize: 16, fontWeight: "bold", marginTop: 15, marginBottom: 12 }}>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12 }}>
               시행사
             </Text>
             <TextInput
@@ -335,11 +394,11 @@ export default function PostWrite() {
               onChangeText={setAgencyCall}
               keyboardType="phone-pad"
               style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff", marginBottom: 12 }}
-            /></View></View>
+            /></View>
 
           <View>
             <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12 }}>
-              상세내용</Text>
+              상세 내용</Text>
             <TextInput
               placeholder="컨텍스트를 입력하세요"
               value={content}

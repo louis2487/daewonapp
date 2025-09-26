@@ -36,15 +36,19 @@
           "backgroundColor": "#ffffff"
         }
       ],
-      ["expo-build-properties", {             
-        "android": {
-          "compileSdkVersion": 35,
-          "targetSdkVersion": 35,
-          "buildToolsVersion": "35.0.0",
-          "kotlinVersion": "2.0.21"
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "compileSdkVersion": 35,
+            "targetSdkVersion": 35,
+            "buildToolsVersion": "35.0.0",
+            "kotlinVersion": "2.0.21"
+          }
         }
-      }],
-      "expo-dev-client"
+      ],
+      "expo-dev-client",
+      "expo-secure-store"
     ],
     "experiments": {
       "typedRoutes": true
@@ -53,7 +57,7 @@
       "router": {},
       "eas": {
         "projectId": "7e453f68-12ca-4c44-97ae-06a0b7178649",
-        "NAVER_CLIENT_ID" : "eifczgze0p"
+        "NAVER_CLIENT_ID": "eifczgze0p"
       }
     }
   }

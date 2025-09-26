@@ -16,11 +16,11 @@ export default function Postcard_detail({ post }: { post: Post }) {
     <SafeAreaView style={{ flex: 1, paddingBottom: 50 }}>
       <ScrollView>
         <Link href={{ pathname: "/[id]", params: { id: post.id } }} asChild>
-          <Pressable style={{ flex: 1, borderBottomWidth: 1, borderColor: "#eee", backgroundColor: "#EEEEEE" }}>
-
+          <Pressable style={{ flex: 1, borderBottomWidth: 1, borderColor: "#6A5ACD", backgroundColor: "#003366"}}>
+  
             <View style={{ backgroundColor: "#fff", padding: 12 }}>
               <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-                <Text style={{ fontWeight: "600", fontSize: 15  }}>{post.author.username}</Text>
+                <Text style={{ fontWeight: "600", fontSize: 15 }}>{post.author.username}</Text>
                 <Text style={{ color: "#666", fontSize: 14 }}>{new Date(post.created_at).toLocaleString()}</Text>
               </View>
               <Text style={{ fontSize: 24, marginTop: 8, fontWeight: "bold" }}>{post.title}</Text>
@@ -30,23 +30,15 @@ export default function Postcard_detail({ post }: { post: Post }) {
               <DynamicImage uri={post.image_url} />
             )}
 
-            <Card mode="elevated" style={{ borderRadius: 18, marginTop: 25, backgroundColor: "#fff", marginBottom: 25 }}>
-              <Card.Title title="계약 수수료" titleStyle={{ fontWeight: "bold", fontSize: 18, paddingTop:8 }} />
-              <Divider style={{ marginEnd: 20, height: 1, backgroundColor: "#999" }} />
-              <Card.Content>
-                {post.contract_fee ? (
-                  <Text style={{ fontSize: 16, marginBottom: 10, marginTop: 12, paddingTop:8 }}>{post.contract_fee}원 / 1계약</Text>
-                ):<Text style={{ fontSize: 16, marginBottom: 10, marginTop: 12, paddingTop:8 }}>미정</Text>}
-              </Card.Content>
-            </Card>
 
             <View
               style={{
-                marginBottom: 25,
+                marginBottom: 15,
                 borderRadius: 16,
                 backgroundColor: "#fff",
                 shadowColor: "#000",
                 shadowOpacity: 0.1,
+                marginTop: 15,
                 shadowRadius: 6,
               }}
             >
@@ -72,7 +64,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
 
             <View
               style={{
-                marginBottom: 25,
+                marginBottom: 15,
                 borderRadius: 16,
                 backgroundColor: "#fff",
                 shadowColor: "#000",
@@ -96,6 +88,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
                 address={post.business_address}
                 lat={post.business_lat}
                 lng={post.business_lng}
+                under={2}
                 onOpenModal={() => setShowBizModal(true)} />
             </View>
 
@@ -123,7 +116,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
               }}
             />
 
-            <Card mode="elevated" style={{ borderRadius: 16, marginTop: 15, backgroundColor: "#fff", marginBottom: 15 }}>
+            <Card mode="elevated" style={{ borderRadius: 16, marginTop: 0, backgroundColor: "#fff", marginBottom: 0 }}>
               <Card.Title title="구인 대상" titleStyle={{ fontWeight: "bold", fontSize: 18, paddingTop: 8 }} />
               <Divider style={{ marginEnd: 20, height: 1, backgroundColor: "#999" }} />
               <Card.Content>
@@ -133,7 +126,18 @@ export default function Postcard_detail({ post }: { post: Post }) {
             </Card>
 
 
-            <Card mode="elevated" style={{ borderRadius: 16, marginTop: 15, backgroundColor: "#fff", marginBottom: 15 }}>
+            <Card mode="elevated" style={{ borderRadius: 18, marginTop: 15, backgroundColor: "#fff", marginBottom: 15 }}>
+              <Card.Title title="계약 수수료" titleStyle={{ fontWeight: "bold", fontSize: 18, paddingTop: 8 }} />
+              <Divider style={{ marginEnd: 20, height: 1, backgroundColor: "#999" }} />
+              <Card.Content>
+                {post.contract_fee ? (
+                  <Text style={{ fontSize: 16, marginBottom: 10, marginTop: 12, paddingTop: 8 }}>{post.contract_fee}원 / 1계약</Text>
+                ) : <Text style={{ fontSize: 16, marginBottom: 10, marginTop: 12, paddingTop: 8 }}>미정</Text>}
+              </Card.Content>
+            </Card>
+
+
+            <Card mode="elevated" style={{ borderRadius: 16, marginTop: 0, backgroundColor: "#fff", marginBottom: 0 }}>
               <Card.Title title="근무 후생" titleStyle={{ fontWeight: "bold", fontSize: 18, paddingTop: 8 }} />
               <Divider style={{ marginEnd: 20, height: 1, backgroundColor: "#999" }} />
               <Card.Content>
@@ -157,7 +161,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
             </Card>
 
 
-            <Card mode="elevated" style={{ borderRadius: 16, marginTop: 25, backgroundColor: "#fff", marginBottom: 30 }}>
+            <Card mode="elevated" style={{ borderRadius: 16, marginTop: 15, backgroundColor: "#fff", marginBottom: 25 }}>
               <Card.Title title="상세 내용" titleStyle={{ fontWeight: "bold", fontSize: 18, paddingTop: 8 }} />
               <Divider style={{ marginEnd: 20, height: 1, backgroundColor: "#999" }} />
               <Card.Content>
@@ -188,7 +192,6 @@ function DynamicImage({ uri }: { uri: string }) {
       style={{
         width: screenWidth,
         height,
-        borderRadius: 12,
         resizeMode: "cover",
         alignSelf: "center"
       }}
@@ -197,7 +200,7 @@ function DynamicImage({ uri }: { uri: string }) {
 }
 const formatPhone = (num?: string) => {
   if (!num) return "-";
-  const digits = num.replace(/[^0-9]/g, ""); 
+  const digits = num.replace(/[^0-9]/g, "");
 
   if (digits.startsWith("02")) {
     return digits.replace(/(02)(\d{3,4})(\d{4})$/, "$1-$2-$3");

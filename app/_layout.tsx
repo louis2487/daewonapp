@@ -31,6 +31,7 @@ export default function RootLayout() {
             <Stack.Screen name="list" options={{ title: "목록", headerBackButtonDisplayMode: "minimal" }} />
             <Stack.Screen name="[id]" options={{ title: "상세", headerBackButtonDisplayMode: "minimal" }} />
             <Stack.Screen name="write" options={{ title: "작성", headerBackButtonDisplayMode: "minimal" }} />
+            <Stack.Screen name="mypage" options={{ title: "마이페이지", headerBackButtonDisplayMode: "minimal" }} />
           </Stack>
           <StatusBar style="auto" />
         </ThemeProvider></PaperProvider></Provider>

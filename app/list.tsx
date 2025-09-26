@@ -49,13 +49,37 @@ export default function Postlist() {
   );
 
   return (
-    <View style={{ flex: 1 }}>
+    <View style={{ flex: 1, backgroundColor: "#D8BFD8" }}>
+
+      <View
+        style={{
+          position: "absolute",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 60,
+          backgroundColor: "#4B0082", // 진한 보라나 원하는 색
+          zIndex: 20,
+          justifyContent: "center",
+          alignItems: "center",
+          elevation: 4, // 안드로이드 그림자
+          shadowColor: "#000", // iOS 그림자
+          shadowOpacity: 0.2,
+          shadowRadius: 4,
+        }}
+      >
+        <Text style={{ color: "white", fontSize: 18, fontWeight: "bold" }}>
+          🎉 (주)대원파트너스 대행제안 1577-1857
+        </Text>
+      </View>
+
       <View>
         <Picker
           selectedValue={selectedProvince}
           onValueChange={(value) => setSelectedProvince(value)}
           style={{
-            height: 60,
+            marginTop:60,
+            height: 50,
             width: "100%",
             backgroundColor: "#f0f0f0",
             borderRadius: 12,
@@ -73,9 +97,9 @@ export default function Postlist() {
           <Picker.Item label="충북" value="충청북도" />
           <Picker.Item label="충남" value="충청남도" />
           <Picker.Item label="대전" value="대전광역시" />
-          <Picker.Item label="세종" value="세종특별자치시" /> 
+          <Picker.Item label="세종" value="세종특별자치시" />
           <Picker.Item label="경북" value="경상북도" />
-          <Picker.Item label="경남" value="경상남도" />  
+          <Picker.Item label="경남" value="경상남도" />
           <Picker.Item label="부산" value="부산광역시" />
           <Picker.Item label="대구" value="대구광역시" />
           <Picker.Item label="전북" value="전북특별자치도" />
@@ -83,14 +107,25 @@ export default function Postlist() {
           <Picker.Item label="광주" value="광주광역시" />
           <Picker.Item label="울산" value="울산광역시" />
           <Picker.Item label="제주" value="제주특별자치도" />
- 
+
         </Picker>
-      </View>
+      </View >
+
+
       <FlatList
-        style={{ flex: 1, backgroundColor: "#fff" }}
+        style={{ flex: 1, backgroundColor: "#003366", paddingHorizontal: 12, paddingTop: 8 }}
         data={items ?? []}
         keyExtractor={(p) => String(p.id)}
-        renderItem={({ item }) => <PostCard post={item} />}
+        renderItem={({ item }) =>
+          <View style={{
+            backgroundColor: "#fff",
+            borderRadius: 16,
+            marginBottom: 12,
+            padding: 14,
+          }}>
+            <PostCard post={item} />
+          </View>
+        }
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -117,14 +152,14 @@ export default function Postlist() {
           ) : null
         }
       />
-      
-      <View style={{ padding: 12, backgroundColor: "#fff", borderTopWidth: 1, paddingBottom:55 }}>
+
+      <View style={{ padding: 12, backgroundColor: "#fff", borderTopWidth: 1, paddingBottom: 55 }}>
         <Link href="/write" asChild>
           <Pressable style={{ backgroundColor: "#f2f2f2", padding: 12, borderRadius: 12 }}>
             <Text>분양 공고를 등록해보세요!</Text>
           </Pressable>
         </Link>
       </View>
-    </View>
+    </View >
   );
 }

@@ -1,9 +1,16 @@
 // app/index.tsx
-import type { RootState } from "@/store";
 import { Redirect } from "expo-router";
-import { useSelector } from "react-redux";
+import * as SecureStore from "expo-secure-store";
+import { useEffect, useState } from "react";
 
 export default function Index() {
-  const token = useSelector((s: RootState) => s.auth.token);
-  return <Redirect href={token ? "/(tabs)" : "/login"} />;
+  const [loggedIn, setLoggedIn] = useState(false);
+
+  useEffect(() => {
+    SecureStore.getItemAsync("isLoggedIn").then((v) => {
+      setLoggedIn(v === "true");
+    });
+  }, []);
+
+  return <Redirect href={loggedIn ? "/(tabs)" : "/login"} />;
 }

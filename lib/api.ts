@@ -10,7 +10,7 @@ import { store } from "../store";
 import { clearToken } from "../store/authSlice";
 
 export const API_URL = "https://api.smartgauge.co.kr";
-export type PostInput = Omit<Post, "id" | "author" | "created_at"| "province" | "city">;
+export type PostInput = Omit<Post, "id" | "author" | "created_at" | "province" | "city">;
 export const api: AxiosInstance = axios.create({
   baseURL: API_URL,
   timeout: 10000,
@@ -69,9 +69,9 @@ export type Post = {
   company_trustee?: string;
   company_agency?: string;
   agency_call?: string;
-  province:string,
-  city:string,
-  status:string,
+  province: string,
+  city: string,
+  status: string,
 };
 
 
@@ -80,7 +80,7 @@ export const Auth = {
     const { data } = await api.post<AuthResponse>("/community/login", { username, password });
     return data;
   },
-  signUp: async (username: string, password: string, name?: string, phone_number?: string, position?: string, region?: string, signup_date?:string ) => {
+  signUp: async (username: string, password: string, name?: string, phone_number?: string, position?: string, region?: string, signup_date?: string) => {
     const { data } = await api.post("/community/signup", { phone_number, position, region, password, username, name, signup_date });
     return data;
   },
@@ -88,6 +88,8 @@ export const Auth = {
     store.dispatch(clearToken());
   },
 };
+
+export type StatusType = "published" | "closed";
 
 export const Posts = {
   list: async (
@@ -97,7 +99,7 @@ export const Posts = {
     if (opts?.cursor) params.cursor = opts.cursor;
     if (opts?.status) params.status = opts.status;
     if (opts?.limit) params.limit = opts.limit;
-  
+
     try {
       const { data } = await api.get("/community/posts", { params });
       return data ?? { items: [], next_cursor: undefined };
@@ -105,10 +107,12 @@ export const Posts = {
       return { items: [], next_cursor: undefined };
     }
   },
+
   get: async (id: number): Promise<Post> => {
     const { data } = await api.get(`/community/posts/${id}`);
     return data;
   },
+
   create: async (
     payload: PostInput,
     token: string
@@ -118,6 +122,31 @@ export const Posts = {
     });
     return data;
   },
+
+  update: async (id: number, patch: Partial<Post>, token: string): Promise<Post> => {
+    const { data } = await api.put(`/community/posts/${id}`, patch, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return data;
+  },
+
+  changeStatus: async (id: number, status: StatusType, token: string): Promise<Post> => {
+    const { data } = await api.put(
+      `/community/posts/${id}`,
+      { status }, 
+      { headers: { Authorization: `Bearer ${token}` } }
+    );
+    return data;
+  },
+
+  remove: async (id: number, token: string): Promise<{ ok: boolean; message: string }> => {
+    const { data } = await api.delete(`/community/posts/${id}`, {
+      headers: { Authorization: `Bearer ${token}` },
+    });
+    return data;
+  },
+
+
 };
 export type Comment = {
   id: number;
