@@ -1,5 +1,4 @@
 import type { RootState } from "@/store";
-import { clearToken } from "@/store/authSlice";
 import { usePathname, useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { Alert, Pressable, Text, View } from "react-native";
@@ -24,8 +23,7 @@ export default function SessionPill() {
                 text: "로그아웃",
                 style: "destructive",
                 onPress: () => {
-                  dispatch(clearToken());
-                  SecureStore.deleteItemAsync('isLoggedIn');
+                  SecureStore.deleteItemAsync('isLogin');
                   router.replace("/login");
                 },
               },
