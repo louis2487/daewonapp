@@ -2,7 +2,7 @@ import { Link } from "expo-router";
 import { useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import type { Post } from "../../lib/api";
-
+import Heart from "./heart";
 export default function Postcard({ post }: { post: Post }) {
   const [favorite, setFavorite] = useState(false);
 
@@ -13,57 +13,64 @@ export default function Postcard({ post }: { post: Post }) {
 
   return (
     <Link href={{ pathname: "/[id]", params: { id: post.id } }} asChild>
-      <Pressable style={{ paddingVertical: 12, borderBottomWidth: 1, borderColor: "#eee" }}>
+      <Pressable style={{ paddingVertical: 0, borderBottomWidth: 1, borderColor: "#eee" }}>
         <View style={{ flexDirection: "row" }}>
           {post.image_url && (
             <Image
               source={{ uri: post.image_url }}
-              style={{ width: 100, height: 100, borderRadius: 8, marginRight: 12 }}
+              style={{ width: 100, height: 100, borderRadius: 4, marginRight: 12 }}
             />
           )}
-          <Pressable
-            onPress={(e) => {
-              e.stopPropagation(); 
-              toggleFavorite();
-            }}
-            style={{
-              position: "absolute",
-              top: -30,
-              left: -12,
-           
-              borderRadius: 14,
-              padding: 4,
-            }}
-          >
-            <Text style={{ fontSize: 24, lineHeight: 22, textAlign: "center",   includeFontPadding: false, }}>
-              {favorite ? "⭐" : "☆"}
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontWeight: "bold", fontSize: 19, color: "black" }} numberOfLines={1}>
+              {post.title}
             </Text>
-          </Pressable>
-   
-        
-        <View style={{ flex: 1 }}>
-          <Text style={{ fontWeight: "bold", fontSize: 18, color: "#003366" }} numberOfLines={1}>
-            🏢 {post.title}
-          </Text>
-          <Text style={{ color: "#666", fontSize: 15 }}>
-            1차 분양 마감에 따른 추가 파격 조건 변경
-          </Text>
-          <Text style={{ fontSize: 15 }} numberOfLines={1}>
-            {post.job_industry} · {post.job_category} · {formatToMan(post.contract_fee)}
-          </Text>
-          <Text style={{ fontSize: 15 }} numberOfLines={1}>
-            {post.province} {post.city}
-          </Text>
 
+            <Text style={{ fontSize: 16, color: "#003366", fontWeight: "bold", marginTop: 10 }} numberOfLines={1}>
+              {post.job_industry}/{simpleProvince(post.province)}/{post.city}
+            </Text>
+
+            <View
+              style={{
+                flexDirection: "row",           
+                alignItems: "center",
+                marginTop: 2,
+              }}
+            >
+              <Text style={{ fontSize: 16, color: "#8B0000", fontWeight: "bold", marginTop: 2 }} numberOfLines={1}>
+                {post.job_category}/{formatToMan(post.contract_fee)}
+              </Text>
+              <Heart />
+            </View>
+          </View>
         </View>
-      </View>
-    </Pressable>
-        </Link >
-      );
+        <Text style={{ color: "#666", fontSize: 15, fontWeight: "bold" }}>
+          1차 분양 마감에 따른 추가 파격 조건 변경
+        </Text>
+
+      </Pressable>
+    </Link >
+  );
 }
 function formatToMan(value?: string) {
   if (!value) return "";
   const num = parseInt(value.replace(/,/g, ""), 10);
   const man = num / 10000;
   return man % 1 === 0 ? `${man}만원` : `${man.toFixed(1)}만원`;
+}
+function simpleProvince(p?: string) {
+  if (!p) return "";
+
+  const map: Record<string, string> = {
+    "충청북도": "충북",
+    "충청남도": "충남",
+    "경상북도": "경북",
+    "경상남도": "경남",
+    "전라북도": "전북",
+    "전라남도": "전남",
+    "강원도": "강원"
+  };
+  if (map[p]) return map[p];
+
+  return p.replace(/(특별시|광역시|자치시|자치도|특별자치도|도|특별자치시)$/g, "");
 }

@@ -58,18 +58,20 @@ export default function Postlist() {
           left: 0,
           right: 0,
           height: 60,
-          backgroundColor: "#4B0082", // 진한 보라나 원하는 색
+          backgroundColor: "#4B0082", 
+          borderWidth: 1,          
+          borderColor: "black",
           zIndex: 20,
           justifyContent: "center",
-          alignItems: "center",
-          elevation: 4, // 안드로이드 그림자
-          shadowColor: "#000", // iOS 그림자
+          elevation: 4, 
+          shadowColor: "#000",
+      
           shadowOpacity: 0.2,
           shadowRadius: 4,
         }}
       >
-        <Text style={{ color: "white", fontSize: 18, fontWeight: "bold" }}>
-          🎉 (주)대원파트너스 대행제안 1577-1857
+        <Text style={{ color: "white", fontSize: 18, fontWeight: "bold", textAlign: "left" }}>
+           (주)대원파트너스 분양대행 접수 1577-1857
         </Text>
       </View>
 
@@ -113,15 +115,15 @@ export default function Postlist() {
 
 
       <FlatList
-        style={{ flex: 1, backgroundColor: "#003366", paddingHorizontal: 12, paddingTop: 8 }}
+        style={{ flex: 1, backgroundColor: "#003366", paddingStart: 4, paddingEnd:2,paddingTop: 3 }}
         data={items ?? []}
         keyExtractor={(p) => String(p.id)}
         renderItem={({ item }) =>
           <View style={{
             backgroundColor: "#fff",
-            borderRadius: 16,
-            marginBottom: 12,
-            padding: 14,
+            borderRadius: 3,
+            marginBottom: 4,
+            padding: 1,
           }}>
             <PostCard post={item} />
           </View>

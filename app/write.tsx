@@ -30,7 +30,7 @@ export default function PostWrite() {
   const [title, setTitle] = useState("");
 
   const [contractFee, setContractFee] = useState<string | undefined>(undefined);
-
+  const [onetoking, setOneToking] = useState<string | undefined>(undefined);
   const [showWorkModal, setShowWorkModal] = useState(false);
   const [showBizModal, setShowBizModal] = useState(false);
 
@@ -48,12 +48,14 @@ export default function PostWrite() {
   const [companyTrustee, setCompanyTrustee] = useState<string | undefined>(undefined);
   const [companyAgency, setCompanyAgency] = useState<string | undefined>(undefined);
 
+  const [agencyMan, setAgencyMan] = useState<string | undefined>(undefined);
   const [agencyCall, setAgencyCall] = useState<string | undefined>(undefined);
 
   const [paySupport, setPaySupport] = useState(false);
   const [mealSupport, setMealSupport] = useState(false);
   const [houseSupport, setHouseSupport] = useState(false);
-
+  const ROLES = ["본부장", "팀장", "팀원"] as const;
+  type Role = typeof ROLES[number];
 
   useEffect(() => {
     if (id) {
@@ -187,6 +189,24 @@ export default function PostWrite() {
     setShowBizModal(false);
   };
 
+  const [selected, setSelected] = useState<Set<Role>>(new Set());
+  const [fees, setFees] = useState<Record<Role, string>>({
+    본부장: "",
+    팀장: "",
+    팀원: "",
+  });
+
+  const toggleRole = (role: Role) => {
+    setSelected(prev => {
+      const next = new Set(prev);
+      next.has(role) ? next.delete(role) : next.add(role);
+      return next;
+    });
+  };
+
+  const onChangeFee = (role: Role, v: string) =>
+    setFees(prev => ({ ...prev, [role]: v }));
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
       <KeyboardAvoidingView
@@ -194,7 +214,7 @@ export default function PostWrite() {
         behavior={Platform.select({ ios: "padding", android: "height" }) as any}
         keyboardVerticalOffset={100}
       >
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+        <ScrollView contentContainerStyle={{ padding: 16, gap: 0 }}>
 
 
           <Text style={{ fontSize: 18, fontWeight: "bold", marginBottom: 10 }}>
@@ -225,6 +245,23 @@ export default function PostWrite() {
               <Text style={{ color: "#fff", fontWeight: "bold" }}>이미지 선택</Text>
             </TouchableOpacity></View>
 
+          <View><Text style={{ fontSize: 16, fontWeight: "bold", marginTop: 10 }}>현장 한마디</Text>
+            <TextInput
+              placeholder="예시)현장 한마디"
+              value={onetoking}
+              onChangeText={setOneToking}
+              style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff", marginTop: 10 }}
+            /></View>
+
+          <View><Text style={{ fontSize: 16, fontWeight: "bold", marginTop: 10 }}>업종</Text>
+            <TextInput
+              placeholder="예시)아파트"
+              value={jobIndustry}
+              onChangeText={setJobIndustry}
+              style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff", marginTop: 10 }}
+            /></View>
+
+
           <View style={{ marginTop: 15, marginBottom: 6 }}>
             <NaverMap
               title="근무지 주소"
@@ -235,6 +272,7 @@ export default function PostWrite() {
               under={10}
               onOpenModal={() => setShowWorkModal(true)} />
           </View>
+
 
           <View style={{ marginTop: 15 }}>
             <NaverMap
@@ -247,29 +285,100 @@ export default function PostWrite() {
               onOpenModal={() => setShowBizModal(true)} />
           </View>
 
-          <View><Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 4, marginTop: 10 }}>업종</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 8, marginTop:10}}>직종</Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+              {ROLES.map(role => {
+                const active = selected.has(role);
+                return (
+                  <TouchableOpacity
+                    key={role}
+                    onPress={() => toggleRole(role)}
+                    style={{
+                      paddingVertical: 10,
+                      paddingHorizontal: 16,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: active ? "#14213D" : "#ddd",
+                      backgroundColor: active ? "#14213D" : "#fff",
+                    }}
+                  >
+                    <Text style={{ color: active ? "#fff" : "#000", fontWeight: "600" }}>
+                      {active ? "✓ " : ""}{role}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+
+            {ROLES.map(role =>
+              selected.has(role) ? (
+                <View key={role} style={{ marginBottom: 12 }}>
+                  <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 6 }}>
+                    {role} 수수료
+                  </Text>
+                  <TextInput
+                    placeholder="예: 5,000,000"
+                    value={fees[role]}
+                    onChangeText={(v) => onChangeFee(role, v)}
+                    style={{
+                      borderWidth: 1,
+                      borderColor: "#ddd",
+                      borderRadius: 12,
+                      padding: 12,
+                      backgroundColor: "#fff",
+                    }}
+                    keyboardType="default"
+                  />
+                </View>
+              ) : null
+            )}
+          </View>
+
+          
+          <View>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12}}>
+              시행사
+            </Text>
             <TextInput
-              placeholder="예시)아파트"
-              value={jobIndustry}
-              onChangeText={setJobIndustry}
-              style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff", marginTop: 10, marginBottom: 10 }}
+              placeholder="예시)해조건설"
+              value={companyDeveloper}
+              onChangeText={setCompanyDeveloper}
+              style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, backgroundColor: "#fff", padding: 12 }}
             /></View>
 
-          <View><Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 2 }}>직종</Text>
+
+          <View>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
+              시공사
+            </Text>
             <TextInput
-              placeholder="예시)팀장/팀원"
-              value={jobCategory}
-              onChangeText={setJobCategory}
-              style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff", marginTop: 8 }}
+              placeholder="예시)롯데건설"
+              value={companyConstructor}
+              onChangeText={setCompanyConstructor}
+              style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
+            /></View>
+
+
+          <View>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
+              신탁사
+            </Text>
+            <TextInput
+              placeholder="예시)한국토지신탁"
+              value={companyTrustee}
+              onChangeText={setCompanyTrustee}
+              style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
             /></View>
 
           <View>
-            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 10, marginTop: 20 }}>계약 수수료</Text>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
+              대행사
+            </Text>
             <TextInput
-              placeholder="5,000,000/1건"
-              value={contractFee}
-              onChangeText={setContractFee}
-              keyboardType="default"
+              placeholder="예시)대원파트너스"
+              value={companyAgency}
+              onChangeText={setCompanyAgency}
               style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
             /></View>
 
@@ -338,49 +447,27 @@ export default function PostWrite() {
             </View>
           </View>
 
+
           <View>
             <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12 }}>
-              시행사
-            </Text>
+              상세 내용</Text>
             <TextInput
-              placeholder="예시)해조건설"
-              value={companyDeveloper}
-              onChangeText={setCompanyDeveloper}
-              style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, backgroundColor: "#fff", padding: 12 }}
-            /></View>
-
-
-          <View>
-            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
-              시공사
-            </Text>
-            <TextInput
-              placeholder="예시)롯데건설"
-              value={companyConstructor}
-              onChangeText={setCompanyConstructor}
-              style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
-            /></View>
-
-
-          <View>
-            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
-              신탁사
-            </Text>
-            <TextInput
-              placeholder="예시)한국토지신탁"
-              value={companyTrustee}
-              onChangeText={setCompanyTrustee}
-              style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
+              placeholder="컨텍스트를 입력하세요"
+              value={content}
+              onChangeText={setContent}
+              multiline
+              style={{ minHeight: 200, borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff", textAlignVertical: "top" }
+              }
             /></View>
 
           <View>
             <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12, marginTop: 10 }}>
-              대행사
+              담당자
             </Text>
             <TextInput
-              placeholder="예시)대원파트너스"
-              value={companyAgency}
-              onChangeText={setCompanyAgency}
+              placeholder="예시)이건호 본부장"
+              value={agencyMan}
+              onChangeText={setAgencyMan}
               style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
             /></View>
 
@@ -396,17 +483,10 @@ export default function PostWrite() {
               style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff", marginBottom: 12 }}
             /></View>
 
-          <View>
-            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12 }}>
-              상세 내용</Text>
-            <TextInput
-              placeholder="컨텍스트를 입력하세요"
-              value={content}
-              onChangeText={setContent}
-              multiline
-              style={{ minHeight: 200, borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff", textAlignVertical: "top" }
-              }
-            /></View>
+
+
+
+
 
           <TouchableOpacity
             onPress={submit}

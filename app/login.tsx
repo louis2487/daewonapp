@@ -1,10 +1,10 @@
 import { Auth } from "@/lib/api";
+import { setToken } from "@/store/authSlice";
 import { Link, router } from "expo-router";
 import * as SecureStore from 'expo-secure-store';
 import React, { useCallback, useState } from "react";
 import { Alert, Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { useDispatch } from "react-redux";
-
 export default function LoginScreen() {
   const dispatch = useDispatch();
   const [username, setUsername] = useState("");
@@ -16,6 +16,8 @@ export default function LoginScreen() {
       if (!res?.token) throw new Error("NO_TOKEN");
       Alert.alert("알림", "로그인 성공!");
       await SecureStore.setItemAsync('isLogin', 'true');
+      await SecureStore.setItemAsync("username", username);
+      dispatch(setToken({ token: res.token, username: username }));
       router.replace("/list");
     } catch (e: any) {
       Alert.alert("로그인 실패", e?.response?.data?.detail ?? "아이디 또는 비밀번호를 확인하세요");
@@ -47,7 +49,7 @@ export default function LoginScreen() {
           justifyContent: "center",
         }}
       >
-        <Text style={{ color: "#fff", fontWeight: "bold", fontSize:16 }}>로그인</Text>
+        <Text style={{ color: "#fff", fontWeight: "bold", fontSize: 16 }}>로그인</Text>
       </TouchableOpacity>
 
       <Link href="/signup" asChild>

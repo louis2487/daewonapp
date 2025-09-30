@@ -10,7 +10,7 @@ const auth = createSlice({
   name: "auth",
   initialState,
   reducers: {
-    setToken: (state, action: PayloadAction<{ token: string; username: string }>) => {
+     setToken: (state, action: PayloadAction<{ token: string; username: string }>) => {
       state.token = action.payload.token;
       state.username = action.payload.username;
     },

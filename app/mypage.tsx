@@ -1,21 +1,25 @@
 import { router } from "expo-router";
+import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, RefreshControl, Text, TouchableOpacity, View } from "react-native";
-import { useSelector } from "react-redux";
 import AdminUsers from "../components/AdminUsers";
 import { Post, Posts, StatusType } from "../lib/api";
-import { RootState } from "../store";
 const STATUS_TABS: (StatusType | "all")[] = ["all", "published", "closed"];
 
 export default function MyPage() {
-  const token = useSelector((s: RootState) => s.auth.token);
-  const me = useSelector((s: RootState) => s.auth.username); 
+ const [token, setToken] = useState<string | null>(null);
+ const [me, setMe] = useState<string | null>(null);
   const [tab, setTab] = useState<(StatusType | "all")>("all");
   const [items, setItems] = useState<Post[]>([]);
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-
+  useEffect(() => {
+    (async () => {
+      setMe(await SecureStore.getItemAsync("username"))
+      setToken(await SecureStore.getItemAsync("isLogin"))
+    })();
+  }, []);
   const fetchList = useCallback(async (reset = false) => {
     if (loading) return;
     setLoading(true);

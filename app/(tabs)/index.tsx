@@ -1,9 +1,18 @@
 // app/index.tsx
-import { Redirect } from "expo-router";
+import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
+import { useEffect } from "react";
 
-export default async function Index() {
-  const isLogin = await SecureStore.getItemAsync('isLogin');
-  return <Redirect href={isLogin ? "/(tabs)" : "/login"} />;
+export default function Index() {
+  useEffect(() => {
+
+    (async () => {
+      const autologin = await SecureStore.getItemAsync("isLogin");
+      console.log("isLogin:", autologin);
+ 
+     autologin === "true" ? router.replace("/list") : router.replace("/login");
+     })();  
+  }, []);
+
+  return null;
 }
-
