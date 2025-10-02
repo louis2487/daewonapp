@@ -1,7 +1,7 @@
 {
   "expo": {
     "name": "분양프로",
-    "slug": "분양프로",
+    "slug": "mvp",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/images/logo10.png",
