@@ -1,7 +1,7 @@
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import { Dimensions, Image, Pressable, SafeAreaView, ScrollView, Text, View } from "react-native";
-import { Card, Divider } from "react-native-paper";
+import { Card } from "react-native-paper";
 import type { Post } from "../../lib/api";
 import BusinessIddPicker from "../BusinessIdPicker";
 import WorkIdPicker from "../workIdPicker";
@@ -54,37 +54,37 @@ export default function Postcard_detail({ post }: { post: Post }) {
             />
 
             <Card mode="elevated" style={{ borderRadius: 8, marginTop: 5, backgroundColor: "#fff", marginBottom: 0 }}>
-              <Divider style={{ marginEnd: 20, height: 1, backgroundColor: "#999" }} />
+        
               <Card.Content>
-                <Text style={{ fontSize: 16, paddingTop: 15, color:"#DAA520", fontWeight:700 }}>현장 한마디 : 1차 분양 마감에 따른 추가 파격 조건 변경</Text>
+                <Text style={{ fontSize: 16, color: "#black", fontWeight: 700 }}>1차 분양 마감에 따른 추가 파격 조건 변경</Text>
               </Card.Content>
             </Card>
 
             <Card mode="elevated" style={{ borderRadius: 8, marginTop: 5, backgroundColor: "#fff", marginBottom: 0 }}>
-              <Divider style={{ marginEnd: 20, height: 1, backgroundColor: "#999" }} />
+             
               <Card.Content>
-                <Text style={{ fontSize: 16, paddingTop: 15 }}>업종 : {post.job_industry ?? "-"} </Text>
-                <Text style={{ fontSize: 16, paddingTop: 15 }}>지역 : {post.province} {post.city}</Text>
+                <Text style={{ fontSize: 16,  }}>업종: {post.job_industry ?? "-"} </Text>
+                <Text style={{ fontSize: 16, paddingTop: 15 }}>지역: {post.province} {post.city}</Text>
               </Card.Content>
             </Card>
 
             <Card mode="elevated" style={{ borderRadius: 8, marginTop: 5, backgroundColor: "#fff", marginBottom: 0 }}>
-              <Divider style={{ marginEnd: 20, height: 1, backgroundColor: "#999" }} />
+             
               <Card.Content>
 
-                <Text style={{ fontSize: 16, paddingTop: 15 }}>직종 : {post.job_category ?? "-"}</Text>
-                <Text style={{ fontSize: 16, paddingTop: 15 }}>본부장 : 미정</Text>
-                <Text style={{ fontSize: 16, paddingTop: 15 }}>팀장 : {divideFee(post.contract_fee ?? "-", 2)}원</Text>
-                <Text style={{ fontSize: 16, paddingTop: 15 }}>팀원 : {post.contract_fee ?? "-"}원 </Text>
+                <Text style={{ fontSize: 16, }}>모집: {post.job_category ?? "-"}</Text>
+                <Text style={{ fontSize: 15, paddingTop: 15 }}>본부장: 미정</Text>
+                <Text style={{ fontSize: 15, paddingTop: 15 }}>팀장: {divideFee(post.contract_fee ?? "-", 2)}원</Text>
+                <Text style={{ fontSize: 15, paddingTop: 15 }}>팀원: {post.contract_fee ?? "-"}원 </Text>
               </Card.Content>
             </Card>
 
 
 
             <Card mode="elevated" style={{ borderRadius: 8, marginTop: 5, backgroundColor: "#fff" }}>
-              <Divider style={{ marginEnd: 20, height: 1, backgroundColor: "#999" }} />
+        
               <Card.Content>
-                <Text style={{ fontSize: 16, paddingTop: 15 }}>시행사: {post.company_developer ?? "-"}</Text>
+                <Text style={{ fontSize: 16 }}>시행사: {post.company_developer ?? "-"}</Text>
                 <Text style={{ fontSize: 16, paddingTop: 15 }}>시공사: {post.company_constructor ?? "-"}</Text>
                 <Text style={{ fontSize: 16, paddingTop: 15 }}>신탁사: {post.company_trustee ?? "-"}</Text>
                 <Text style={{ fontSize: 16, paddingTop: 15 }}>대행사: {post.company_agency ?? "-"}</Text>
@@ -93,9 +93,9 @@ export default function Postcard_detail({ post }: { post: Post }) {
             </Card>
 
             <Card mode="elevated" style={{ borderRadius: 8, marginTop: 5, backgroundColor: "#fff", marginBottom: 0 }}>
-              <Divider style={{ marginEnd: 20, height: 1, backgroundColor: "#999" }} />
+             
               <Card.Content>
-                <Text style={{ fontSize: 16, paddingTop: 15 }}>일비: {post.pay_support ? "지원" : "미지원"}</Text>
+                <Text style={{ fontSize: 16}}>일비: {post.pay_support ? "지원" : "미지원"}</Text>
                 <Text style={{ fontSize: 16, paddingTop: 15 }}>식비: {post.meal_support ? "지원" : "미지원"}</Text>
                 <Text style={{ fontSize: 16, paddingTop: 15 }}>숙소: {post.house_support ? "지원" : "미지원"}</Text>
               </Card.Content>
@@ -106,50 +106,18 @@ export default function Postcard_detail({ post }: { post: Post }) {
 
 
             <Card mode="elevated" style={{ borderRadius: 8, marginTop: 5, backgroundColor: "#fff", marginBottom: 0 }}>
-              <Divider style={{ marginEnd: 20, height: 1, backgroundColor: "#999" }} />
+              
               <Card.Content>
-                <Text style={{ fontSize: 16, marginTop: 10, marginBottom: 0, paddingTop: 8 , lineHeight: 30,    }}>{post.content}</Text>
+                <Text style={{ fontSize: 16 , marginBottom: 0, paddingTop: 8, lineHeight: 30, }}>{post.content}</Text>
               </Card.Content>
             </Card>
 
             <Card mode="elevated" style={{ borderRadius: 4, marginTop: 5, backgroundColor: "#fff", marginBottom: 5 }}>
-              <Divider style={{ marginEnd: 20, height: 1, backgroundColor: "#999" }} />
+            
               <Card.Content>
-                <Text style={{ fontSize: 16, paddingTop: 15 }}>이건호 본부장 : {formatPhone(post.agency_call) ?? "-"}</Text>
+                <Text style={{ fontSize: 16}}>이건호 본부장 : {formatPhone(post.agency_call) ?? "-"}</Text>
               </Card.Content>
             </Card>
-
-
-            <View
-              style={{
-                marginBottom: 5,
-                borderRadius: 8,
-                backgroundColor: "#fff",
-                shadowColor: "#000",
-                shadowOpacity: 0.1,
-           
-                shadowRadius: 6,
-              }}
-            >
-              <Text style={{
-                paddingTop: 16,
-                marginBottom: -10,
-                fontWeight: "bold",
-                fontSize: 18,
-                paddingHorizontal: 16,
-
-              }}>
-                근무지 주소
-              </Text>
-
-              <NaverMap
-                title=""
-                placeholder="근무지 주소"
-                address={post.workplace_address}
-                lat={post.workplace_lat}
-                lng={post.workplace_lng}
-                onOpenModal={() => setShowWorkModal(true)} />
-            </View>
 
             <View
               style={{
@@ -181,6 +149,36 @@ export default function Postcard_detail({ post }: { post: Post }) {
                 onOpenModal={() => setShowBizModal(true)} />
             </View>
 
+            <View
+              style={{
+                marginBottom: 5,
+                borderRadius: 8,
+                backgroundColor: "#fff",
+                shadowColor: "#000",
+                shadowOpacity: 0.1,
+
+                shadowRadius: 6,
+              }}
+            >
+              <Text style={{
+                paddingTop: 16,
+                marginBottom: -10,
+                fontWeight: "bold",
+                fontSize: 18,
+                paddingHorizontal: 16,
+
+              }}>
+                근무지 주소
+              </Text>
+
+              <NaverMap
+                title=""
+                placeholder="근무지 주소"
+                address={post.workplace_address}
+                lat={post.workplace_lat}
+                lng={post.workplace_lng}
+                onOpenModal={() => setShowWorkModal(true)} />
+            </View>
           </Pressable>
         </Link>
       </ScrollView>

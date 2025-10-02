@@ -1,11 +1,11 @@
 {
   "expo": {
-    "name": "mvp",
-    "slug": "mvp",
+    "name": "분양프로",
+    "slug": "분양프로",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/images/icon.png",
-    "scheme": "mvp",
+    "icon": "./assets/images/logo10.png",
+    "scheme": "분양프로",
     "userInterfaceStyle": "automatic",
     "newArchEnabled": false,
     "ios": {

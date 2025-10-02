@@ -5,8 +5,9 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { MD3DarkTheme, MD3LightTheme, PaperProvider } from "react-native-paper";
 import 'react-native-reanimated';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
-import Session from "../components/ui/session";
+import TopBar from "../components/ui/Topbar";
 import { store } from "../store";
 export default function RootLayout() {
   const colorScheme = useColorScheme();
@@ -14,7 +15,6 @@ export default function RootLayout() {
   const [loaded] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
-
   if (!loaded) {
     return null;
   }
@@ -23,17 +23,20 @@ export default function RootLayout() {
     <Provider store={store}>
       <PaperProvider theme={paperTheme}>
         <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-          <Stack screenOptions={{ headerRight: () => <Session /> }}>
+           <SafeAreaView style={{ flex: 1, paddingBottom: 60}}edges={['top', 'bottom']}>
+           <TopBar />
+          <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
             <Stack.Screen name="+not-found" />
             <Stack.Screen name="login" options={{ headerRight: () => null, title: "로그인" }} />
             <Stack.Screen name="signup" options={{ headerRight: () => null, title: "회원가입" }} />
-            <Stack.Screen name="list" options={{ title: "목록", headerBackButtonDisplayMode: "minimal" }} />
+            <Stack.Screen name="list"/>
             <Stack.Screen name="[id]" options={{ title: "상세", headerBackButtonDisplayMode: "minimal" }} />
             <Stack.Screen name="write" options={{ title: "작성", headerBackButtonDisplayMode: "minimal" }} />
             <Stack.Screen name="mypage" options={{ title: "마이페이지", headerBackButtonDisplayMode: "minimal" }} />
           </Stack>
-          <StatusBar style="auto" />
+     
+          <StatusBar style="auto" /></SafeAreaView>
         </ThemeProvider></PaperProvider></Provider>
   );
 }

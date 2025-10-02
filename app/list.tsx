@@ -1,10 +1,12 @@
-// list.tsx
-import { Picker } from '@react-native-picker/picker';
+// app/list.tsx
+import type { RootState } from "@/store";
 import { useFocusEffect } from "@react-navigation/native";
-import { Link } from "expo-router";
-import React, { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
-import PostCard from "../components/ui/postcard";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, FlatList, RefreshControl, Text, View } from "react-native";
+import { useSelector } from "react-redux";
+import BottomBar from "../components/ui/BottomBar";
+import PostCard from "../components/ui/postcard"; // 1유형
+import PostCard2 from "../components/ui/postcard2"; // 2유형(아래 2개)
 import { Posts, type Post } from "../lib/api";
 
 export default function Postlist() {
@@ -13,7 +15,13 @@ export default function Postlist() {
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const loadingRef = useRef(false);
+
   const [selectedProvince, setSelectedProvince] = useState("전체");
+  const provinceFromRedux = useSelector((s: RootState) => s.region.selectedProvince);
+
+  useEffect(() => {
+    setSelectedProvince(provinceFromRedux);
+  }, [provinceFromRedux]);
 
   const load = useCallback(
     async (reset = false) => {
@@ -29,9 +37,7 @@ export default function Postlist() {
           ? fetchedItems
           : fetchedItems.filter((p) => p.province === selectedProvince);
 
-      setItems(prev =>
-        reset ? filteredItems : [...prev, ...filteredItems]
-      );
+      setItems((prev) => (reset ? filteredItems : [...prev, ...filteredItems]));
       setCursor(next_cursor);
       loadingRef.current = false;
     },
@@ -48,86 +54,63 @@ export default function Postlist() {
     }, [load])
   );
 
+  const { headData, tailData } = useMemo(() => {
+    const LAST_N = 7;
+    if (!items || items.length === 0) return { headData: [], tailData: [] as Post[] };
+    const headLen = Math.max(0, items.length - LAST_N);
+    return {
+      headData: items.slice(0, headLen),
+      tailData: items.slice(-LAST_N),
+    };
+  }, [items]);
+
   return (
     <View style={{ flex: 1, backgroundColor: "#D8BFD8" }}>
-
+      {/* 상단 고정 배너 */}
       <View
         style={{
           position: "absolute",
           top: 0,
           left: 0,
           right: 0,
-          height: 60,
-          backgroundColor: "#4B0082", 
-          borderWidth: 1,          
+          height: 70,
+          backgroundColor: "#00BFFF",
+          borderWidth: 1,
           borderColor: "black",
           zIndex: 20,
           justifyContent: "center",
-          elevation: 4, 
+          elevation: 4,
           shadowColor: "#000",
-      
+          borderRadius: 6,
           shadowOpacity: 0.2,
+          marginBottom: 32,
           shadowRadius: 4,
         }}
       >
-        <Text style={{ color: "white", fontSize: 18, fontWeight: "bold", textAlign: "left" }}>
-           (주)대원파트너스 분양대행 접수 1577-1857
+        <Text style={{ color: "white", fontSize: 18, fontWeight: "bold", textAlign: "center" }}>
+          (주)대원파트너스 분양대행
+        </Text>
+        <Text style={{ color: "white", fontSize: 18, fontWeight: "bold", textAlign: "center" }}>
+          접수
         </Text>
       </View>
 
-      <View>
-        <Picker
-          selectedValue={selectedProvince}
-          onValueChange={(value) => setSelectedProvince(value)}
-          style={{
-            marginTop:60,
-            height: 50,
-            width: "100%",
-            backgroundColor: "#f0f0f0",
-            borderRadius: 12,
-            borderWidth: 1,
-            borderColor: "#ccc",
-            color: "#333",
-            fontSize: 17, fontFamily: 'Roboto-Bold'
-          }}
-        >
-          <Picker.Item label="전체" value="전체" />
-          <Picker.Item label="서울" value="서울특별시" />
-          <Picker.Item label="경기" value="경기도" />
-          <Picker.Item label="인천" value="인천광역시" />
-          <Picker.Item label="강원" value="강원특별자치도" />
-          <Picker.Item label="충북" value="충청북도" />
-          <Picker.Item label="충남" value="충청남도" />
-          <Picker.Item label="대전" value="대전광역시" />
-          <Picker.Item label="세종" value="세종특별자치시" />
-          <Picker.Item label="경북" value="경상북도" />
-          <Picker.Item label="경남" value="경상남도" />
-          <Picker.Item label="부산" value="부산광역시" />
-          <Picker.Item label="대구" value="대구광역시" />
-          <Picker.Item label="전북" value="전북특별자치도" />
-          <Picker.Item label="전남" value="전라남도" />
-          <Picker.Item label="광주" value="광주광역시" />
-          <Picker.Item label="울산" value="울산광역시" />
-          <Picker.Item label="제주" value="제주특별자치도" />
-
-        </Picker>
-      </View >
-
-
       <FlatList
-        style={{ flex: 1, backgroundColor: "#003366", paddingStart: 4, paddingEnd:2,paddingTop: 3 }}
-        data={items ?? []}
+        style={{ flex: 1, backgroundColor: "#D2B48C", paddingStart: 4, paddingEnd: 2, paddingTop: 3, marginTop: 72 }}
+        data={headData}
         keyExtractor={(p) => String(p.id)}
-        renderItem={({ item }) =>
-          <View style={{
-            backgroundColor: "#fff",
-            borderRadius: 3,
-            marginBottom: 4,
-            padding: 1,
-          }}>
+        renderItem={({ item }) => (
+          <View
+            style={{
+              backgroundColor: "#fff",
+              borderRadius: 3,
+              marginBottom: 4,
+              padding: 1,
+            }}
+          >
             <PostCard post={item} />
           </View>
-        }
+        )}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -147,21 +130,29 @@ export default function Postlist() {
           setLoadingMore(false);
         }}
         ListFooterComponent={
-          loadingMore ? (
-            <View style={{ padding: 16 }}>
-              <ActivityIndicator />
-            </View>
-          ) : null
+          <View style={{ paddingBottom: 3 }}>
+            {tailData.map((item) => (
+              <View
+                key={String(item.id)}
+                style={{
+                  backgroundColor: "#fff",
+                  borderRadius: 3,
+                  marginBottom: 4,
+                  padding: 1,
+                }}
+              >
+                <PostCard2 post={item} />
+              </View>
+            ))}
+            {loadingMore ? (
+              <View style={{ padding: 16 }}>
+                <ActivityIndicator />
+              </View>
+            ) : null}
+          </View>
         }
       />
-
-      <View style={{ padding: 12, backgroundColor: "#fff", borderTopWidth: 1, paddingBottom: 55 }}>
-        <Link href="/write" asChild>
-          <Pressable style={{ backgroundColor: "#f2f2f2", padding: 12, borderRadius: 12 }}>
-            <Text>분양 공고를 등록해보세요!</Text>
-          </Pressable>
-        </Link>
-      </View>
-    </View >
+      <BottomBar />
+    </View>
   );
 }

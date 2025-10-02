@@ -262,31 +262,8 @@ export default function PostWrite() {
             /></View>
 
 
-          <View style={{ marginTop: 15, marginBottom: 6 }}>
-            <NaverMap
-              title="근무지 주소"
-              placeholder="도로명 주소"
-              address={work_address}
-              lat={work_lat}
-              lng={work_lng}
-              under={10}
-              onOpenModal={() => setShowWorkModal(true)} />
-          </View>
-
-
-          <View style={{ marginTop: 15 }}>
-            <NaverMap
-              title="사업지 주소"
-              placeholder="도로명 주소"
-              address={business_address}
-              lat={business_lat}
-              lng={business_lng}
-              under={10}
-              onOpenModal={() => setShowBizModal(true)} />
-          </View>
-
           <View style={{ flex: 1 }}>
-            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 8, marginTop:10}}>직종</Text>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 8, marginTop: 10 }}>모집</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
               {ROLES.map(role => {
                 const active = selected.has(role);
@@ -335,9 +312,9 @@ export default function PostWrite() {
             )}
           </View>
 
-          
+
           <View>
-            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12}}>
+            <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 12 }}>
               시행사
             </Text>
             <TextInput
@@ -484,9 +461,27 @@ export default function PostWrite() {
             /></View>
 
 
+          <View >
+            <NaverMap
+              title="사업지 주소"
+              placeholder="도로명 주소"
+              address={business_address}
+              lat={business_lat}
+              lng={business_lng}
+              under={10}
+              onOpenModal={() => setShowBizModal(true)} />
+          </View>
 
-
-
+          <View style={{ marginTop: 15, marginBottom: 6 }}>
+            <NaverMap
+              title="근무지 주소"
+              placeholder="도로명 주소"
+              address={work_address}
+              lat={work_lat}
+              lng={work_lng}
+              under={10}
+              onOpenModal={() => setShowWorkModal(true)} />
+          </View>
 
           <TouchableOpacity
             onPress={submit}

@@ -9,9 +9,9 @@ export default function Index() {
     (async () => {
       const autologin = await SecureStore.getItemAsync("isLogin");
       console.log("isLogin:", autologin);
- 
-     autologin === "true" ? router.replace("/list") : router.replace("/login");
-     })();  
+      router.replace("/list")
+      //  autologin === "true" ? router.replace("/list") : router.replace("/login");
+    })();
   }, []);
 
   return null;

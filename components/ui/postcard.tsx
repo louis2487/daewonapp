@@ -13,16 +13,16 @@ export default function Postcard({ post }: { post: Post }) {
 
   return (
     <Link href={{ pathname: "/[id]", params: { id: post.id } }} asChild>
-      <Pressable style={{ paddingVertical: 0, borderBottomWidth: 1, borderColor: "#eee" }}>
+      <Pressable style={{ paddingVertical: 0, borderWidth: 1, borderColor: "#eee" }}>
         <View style={{ flexDirection: "row" }}>
           {post.image_url && (
             <Image
               source={{ uri: post.image_url }}
-              style={{ width: 100, height: 100, borderRadius: 4, marginRight: 12 }}
+              style={{ width: 100, height: 100, borderRadius: 4, margin: 6, marginBottom: 0 }}
             />
           )}
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: "bold", fontSize: 19, color: "black" }} numberOfLines={1}>
+            <Text style={{ fontWeight: "bold", fontSize: 19, color: "black", marginTop:5 }} numberOfLines={1}>
               {post.title}
             </Text>
 
