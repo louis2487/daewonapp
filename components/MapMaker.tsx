@@ -28,7 +28,6 @@ export default function MapMaker({
 }: Props) {
   const webRef = useRef<WebView>(null);
 
-  // 안드로이드 백버튼: 모달이 열려 있으면 닫기
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       if (visible) { onClose(); return true; }

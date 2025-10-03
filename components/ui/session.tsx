@@ -2,13 +2,23 @@ import type { RootState } from "@/store";
 import { clearToken } from "@/store/authSlice";
 import { useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View, useColorScheme } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 export default function SessionPill() {
   const dispatch = useDispatch();
   const username = useSelector((s: RootState) => s.auth.username);
   const router = useRouter();
+   const scheme = useColorScheme();
+  const isDark = scheme === "dark";
 
+ const colors = {
+    background: isDark ? "#000" : "#fff",
+    card: isDark ? "#1c1c1e" : "#f9f9f9",
+    text: isDark ? "#fff" : "#000",
+    border: isDark ? "#333" : "#ddd",
+    primary: "#4A6CF7",
+    link: isDark ? "#90caf9" : "blue",
+  };
 
   const onPress = () => {
     if (!username) {
@@ -31,32 +41,32 @@ export default function SessionPill() {
       ]);
     }
   }
-  return (
-    <Pressable onPress={onPress} hitSlop={10} style={{
-      marginLeft: 12,
-      borderWidth: 1,
-      padding: 10,
-      borderRadius: 6,
-      borderColor: "gray",
-      marginTop: -20,
-      backgroundColor: "white",
-    }}>
+ return (
+    <Pressable
+      onPress={onPress}
+      hitSlop={10}
+      style={{
+        marginLeft: 12,
+        borderWidth: 1,
+        padding: 10,
+        borderRadius: 6,
+        borderColor: colors.border,
+        marginTop: -20,
+        backgroundColor: colors.card,
+      }}
+    >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
-        {username ? (<View
+        <View
           style={{
-            width: 10, height: 10, borderRadius: 6,
-            backgroundColor: "#10b981",
+            width: 10,
+            height: 10,
+            borderRadius: 6,
+            backgroundColor: username ? "#10b981" : "#ef4444",
           }}
-        />) : (<View
-          style={{
-            width: 10, height: 10, borderRadius: 6,
-            backgroundColor: "red",
-          }}
-        />)}
-
-        {username ? (<Text style={{ fontSize: 14, fontWeight: "bold" }}>{username}</Text>)
-          : <Text style={{ fontSize: 14, fontWeight: "bold" }}>로그인</Text>
-        }
+        />
+        <Text style={{ fontSize: 14, fontWeight: "bold", color: colors.text }}>
+          {username ? username : "로그인"}
+        </Text>
       </View>
     </Pressable>
   );

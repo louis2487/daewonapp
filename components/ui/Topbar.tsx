@@ -6,7 +6,6 @@ import { Appbar } from "react-native-paper";
 import { useSelector } from "react-redux";
 import Bell from "./bell";
 import Session from "./session";
-
 export default function TopBar() {
   const username = useSelector((s: RootState) => s.auth.username);
   return (

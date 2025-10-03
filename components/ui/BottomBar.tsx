@@ -2,7 +2,7 @@ import type { RootState } from "@/store";
 import { Province, setProvince } from "@/store/regionSlice";
 import { Picker } from "@react-native-picker/picker";
 import React, { useMemo, useState } from "react";
-import { Alert, Modal, Pressable, Text, View } from "react-native";
+import { Alert, Modal, Pressable, Text, View, useColorScheme } from "react-native";
 import { Appbar } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
 import MapMaker from "../MapMaker";
@@ -11,15 +11,28 @@ export default function BottomBar() {
   const [visible, setVisible] = useState(false);
   const [open, setOpen] = useState(false);
 
- const markers = useMemo(() => [
-    { id: "A1", lat:37.4051474, lng: 126.9211406, title: "경기도",  desc: "안양시" },
-    { id: "A2", lat: 36.7680163, lng: 127.0030636, title: "충청남도", desc: "아산시" },
-    { id: "A3", lat: 36.6291902, lng: 127.4299303, title: "충청북도",   desc: "청주시" },
-    { id: "A4", lat: 33.4635477, lng: 126.3252429, title: "제주특별자치도",     desc: "제주시" },
-    { id: "A5", lat:38.207169, lng: 128.59184, title: "강원특별자치도",  desc: "속초시" },
-    { id: "A6", lat:37.5635978, lng: 126.8258228, title: "서울특별시",  desc: "강서구" },
-    { id: "A7", lat:35.1388221, lng: 128.907277, title: "부산광역시",  desc: "강서구" },
+  const scheme = useColorScheme();
+  const isDark = scheme === "dark";
+
+  const markers = useMemo(() => [
+    { id: "안양수자인리버뷰 오피스텔", lat: 37.4051474, lng: 126.9211406, title: "경기도", desc: "안양시" },
+    { id: "아산자이그랜드파크", lat: 36.7680163, lng: 127.0030636, title: "충청남도", desc: "아산시" },
+    { id: "청주 가경 더 센트럴리티 민감임대", lat: 36.6291902, lng: 127.4299303, title: "충청북도", desc: "청주시" },
+    { id: "제주 계룡 엘리프 애월", lat: 33.4635477, lng: 126.3252429, title: "제주특별자치도", desc: "제주시" },
+    { id: "속초더프라임뷰", lat: 38.207169, lng: 128.59184, title: "강원특별자치도", desc: "속초시" },
+    { id: "마곡 롯데캐슬 르웨스트 오피스텔", lat: 37.5635978, lng: 126.8258228, title: "서울특별시", desc: "강서구" },
+    { id: "부산 에코델타시티 아테라", lat: 35.1388221, lng: 128.907277, title: "부산광역시", desc: "강서구" },
   ], []);
+
+
+  const colors = {
+    background: isDark ? "#000" : "#fff",
+    card: isDark ? "#1c1c1e" : "#f9f9f9",
+    text: isDark ? "#fff" : "#000",
+    border: isDark ? "#333" : "#ddd",
+    primary: "#4A6CF7",
+    link: isDark ? "#90caf9" : "blue",
+  };
 
 
   const handleSelect = (value: Province) => {
@@ -64,7 +77,7 @@ export default function BottomBar() {
       ><Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>지역검색</Text></Pressable>
 
       <Pressable
-        onPress={() => {setOpen(true); }}
+        onPress={() => { setOpen(true); }}
         style={{
           padding: 10,
           borderWidth: 1,
@@ -90,59 +103,68 @@ export default function BottomBar() {
       ><Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>관심현장</Text></Pressable>
 
       <Modal visible={visible} transparent animationType="slide">
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          backgroundColor: "rgba(0,0,0,0.4)",
+        }}
+      >
         <View
           style={{
-            flex: 1,
-            justifyContent: "center",
-            backgroundColor: "rgba(0,0,0,0.4)",
+            margin: 20,
+            backgroundColor: colors.card,
+            borderRadius: 12,
+            padding: 16,
           }}
         >
-          <View
+          <Text
             style={{
-              margin: 20,
-              backgroundColor: "white",
-              borderRadius: 12,
-              padding: 16,
+              fontSize: 16,
+              fontWeight: "600",
+              marginBottom: 8,
+              color: colors.text,
             }}
           >
-            <Text style={{ fontSize: 16, fontWeight: "600", marginBottom: 8 }}>
-              지역 선택
-            </Text>
+            지역 선택
+          </Text>
 
-            <Picker
-              selectedValue={selectedFromRedux}
-              onValueChange={(v) => handleSelect(v as Province)}
-            >
-              <Picker.Item label="전체" value="전체" />
-              <Picker.Item label="서울" value="서울특별시" />
-              <Picker.Item label="경기" value="경기도" />
-              <Picker.Item label="인천" value="인천광역시" />
-              <Picker.Item label="강원" value="강원특별자치도" />
-              <Picker.Item label="충북" value="충청북도" />
-              <Picker.Item label="충남" value="충청남도" />
-              <Picker.Item label="대전" value="대전광역시" />
-              <Picker.Item label="세종" value="세종특별자치시" />
-              <Picker.Item label="경북" value="경상북도" />
-              <Picker.Item label="경남" value="경상남도" />
-              <Picker.Item label="부산" value="부산광역시" />
-              <Picker.Item label="대구" value="대구광역시" />
-              <Picker.Item label="전북" value="전북특별자치도" />
-              <Picker.Item label="전남" value="전라남도" />
-              <Picker.Item label="광주" value="광주광역시" />
-              <Picker.Item label="울산" value="울산광역시" />
-              <Picker.Item label="제주" value="제주특별자치도" />
-            </Picker>
-          </View>
+          <Picker
+            selectedValue={selectedFromRedux}
+            onValueChange={(v) => handleSelect(v)}
+            dropdownIconColor={colors.text} // 아이콘 색상도 테마 반응
+            style={{ color: colors.text, backgroundColor: colors.card }}
+          >
+            <Picker.Item label="전체" value="전체" />
+            <Picker.Item label="서울" value="서울특별시" />
+            <Picker.Item label="경기" value="경기도" />
+            <Picker.Item label="인천" value="인천광역시" />
+            <Picker.Item label="강원" value="강원특별자치도" />
+            <Picker.Item label="충북" value="충청북도" />
+            <Picker.Item label="충남" value="충청남도" />
+            <Picker.Item label="대전" value="대전광역시" />
+            <Picker.Item label="세종" value="세종특별자치시" />
+            <Picker.Item label="경북" value="경상북도" />
+            <Picker.Item label="경남" value="경상남도" />
+            <Picker.Item label="부산" value="부산광역시" />
+            <Picker.Item label="대구" value="대구광역시" />
+            <Picker.Item label="전북" value="전북특별자치도" />
+            <Picker.Item label="전남" value="전라남도" />
+            <Picker.Item label="광주" value="광주광역시" />
+            <Picker.Item label="울산" value="울산광역시" />
+            <Picker.Item label="제주" value="제주특별자치도" />
+          </Picker>
         </View>
-      </Modal>
+      </View>
+    </Modal>
 
-     <MapMaker
+      <MapMaker
         visible={open}
         onClose={() => setOpen(false)}
-        clientId={"eifczgze0p"}        
+        clientId={"eifczgze0p"}
         markers={markers}
         onSelectMarker={(id) => {
-        Alert.alert("마커 선택", `선택된 ID: ${id}`);
+          Alert.alert("마커 선택", `선택된 위치: ${id}`);
           setOpen(false);
         }}
       />
