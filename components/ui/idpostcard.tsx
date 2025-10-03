@@ -56,7 +56,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
             <Card mode="elevated" style={{ borderRadius: 8, marginTop: 5, backgroundColor: "#fff", marginBottom: 0 }}>
         
               <Card.Content>
-                <Text style={{ fontSize: 16, color: "#black", fontWeight: 700 }}>1차 분양 마감에 따른 추가 파격 조건 변경</Text>
+                <Text style={{ fontSize: 16, color: "black", fontWeight: "bold" }}>1차 분양 마감에 따른 추가 파격 조건 변경</Text>
               </Card.Content>
             </Card>
 
@@ -108,7 +108,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
             <Card mode="elevated" style={{ borderRadius: 8, marginTop: 5, backgroundColor: "#fff", marginBottom: 0 }}>
               
               <Card.Content>
-                <Text style={{ fontSize: 16 , marginBottom: 0, paddingTop: 8, lineHeight: 30, }}>{post.content}</Text>
+                <Text style={{ fontSize: 16 , marginBottom: 0, paddingTop: 8, lineHeight: 30, }}>  {post.content ? String(post.content) : ""}</Text>
               </Card.Content>
             </Card>
 

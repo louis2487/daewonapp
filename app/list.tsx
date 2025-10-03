@@ -66,7 +66,6 @@ export default function Postlist() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#D8BFD8" }}>
-      {/* 상단 고정 배너 */}
       <View
         style={{
           position: "absolute",
