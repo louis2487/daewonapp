@@ -31,7 +31,6 @@ export default function SessionPill() {
       ]);
     }
   }
-
   return (
     <Pressable onPress={onPress} hitSlop={10} style={{
       marginLeft: 12,
@@ -39,6 +38,7 @@ export default function SessionPill() {
       padding: 10,
       borderRadius: 6,
       borderColor: "gray",
+      marginTop: -20,
       backgroundColor: "white",
     }}>
       <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>

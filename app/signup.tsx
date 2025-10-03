@@ -1,6 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
 import { Auth } from "../lib/api";
 
 export default function SignupScreen() {
@@ -14,6 +14,9 @@ export default function SignupScreen() {
   const today = new Date();
   const signup_date = today.toISOString().slice(0, 10);
 
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === "dark";
+
   const submit = async () => {
     try {
       await Auth.signUp(username, password, name, phoneNumber, position, region, signup_date);
@@ -23,90 +26,110 @@ export default function SignupScreen() {
       Alert.alert("가입 실패", e?.response?.data?.detail ?? "잠시 후 다시 시도");
     }
   };
+  const colors = {
+    background: isDark ? "#000" : "#fff",
+    card: isDark ? "#1c1c1e" : "#f9f9f9",
+    text: isDark ? "#fff" : "#000",
+    border: isDark ? "#333" : "#ddd",
+    primary: "#4A6CF7",
+    link: isDark ? "#90caf9" : "blue",
+  };
 
+  const inputStyle = {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    padding: 12,
+    backgroundColor: colors.card,
+    color: colors.text,
+  } as const;
   return (
     <KeyboardAvoidingView
-      style={{ flex: 1 }}
+      style={{ flex: 1, backgroundColor: colors.background }}
       behavior={Platform.select({ ios: "padding", android: "height" }) as any}
       keyboardVerticalOffset={100}
     >
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
+      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, backgroundColor: colors.background }}>
 
-        <View style={{ gap: 5 }}>
-          <Text style={{ paddingStart: 6, paddingBottom: 4, fontSize: 15 }}>닉네임</Text>
+        <View>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>닉네임</Text>
           <TextInput
             placeholder="username"
+            placeholderTextColor={isDark ? "#888" : "#666"}
             value={username}
             onChangeText={setUserName}
-            style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
+            style={inputStyle}
           />
         </View>
 
-        <View style={{ gap: 5 }}>
-          <Text style={{ paddingStart: 6, paddingBottom: 4, fontSize: 15 }}>비밀번호</Text>
+        <View>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>비밀번호</Text>
           <TextInput
             placeholder="password"
             secureTextEntry
+            placeholderTextColor={isDark ? "#888" : "#666"}
             value={password}
             onChangeText={setPassword}
-            style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
+            style={inputStyle}
           />
         </View>
 
-        <View style={{ gap: 5 }}>
-          <Text style={{ paddingStart: 6, paddingBottom: 4, fontSize: 15 }}>성함</Text>
+        <View>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>성함</Text>
           <TextInput
             placeholder="김철수"
+            placeholderTextColor={isDark ? "#888" : "#666"}
             value={name}
             onChangeText={setName}
-            style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
+            style={inputStyle}
           />
         </View>
 
-        <View style={{ gap: 5 }}>
-          <Text style={{ paddingStart: 6, paddingBottom: 4, fontSize: 15 }}>직책[본부장/팀장/팀원]</Text>
+        <View>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>직책</Text>
           <TextInput
             placeholder="팀장"
+            placeholderTextColor={isDark ? "#888" : "#666"}
             value={position}
             onChangeText={setPosition}
-            style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
+            style={inputStyle}
           />
         </View>
 
-        <View style={{ gap: 5 }}>
-          <Text style={{ paddingStart: 6, paddingBottom: 4, fontSize: 15 }}>전화번호</Text>
+        <View>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>전화번호</Text>
           <TextInput
             placeholder="01012345678"
-            keyboardType="phone-pad"
+            placeholderTextColor={isDark ? "#888" : "#666"}
             value={phoneNumber}
             onChangeText={setPhoneNumber}
-            style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }}
+            style={inputStyle}
+            keyboardType="phone-pad"
           />
         </View>
 
-        <View style={{ gap: 5 }}>
-          <Text style={{ paddingStart: 6, paddingBottom: 4, fontSize: 15 }}>거주지역</Text>
+        <View>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>거주지역</Text>
           <TextInput
             placeholder="평택"
+            placeholderTextColor={isDark ? "#888" : "#666"}
             value={region}
             onChangeText={setRegion}
-            style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff", marginBottom: 15 }}
+            style={inputStyle}
           />
         </View>
 
         <TouchableOpacity
           onPress={submit}
           style={{
-            backgroundColor: "#4A6CF7",
+            backgroundColor: colors.primary,
             borderRadius: 16,
             paddingVertical: 12,
-            paddingHorizontal: 16,
             alignItems: "center",
-            justifyContent: "center",
-            marginTop: 5,
+            marginTop: 16,
           }}
         >
-          <Text style={{ color: "#fff", fontWeight: "bold" , fontSize:16 }}>등록</Text>
+          <Text style={{ color: "#fff", fontWeight: "bold", fontSize: 16 }}>등록</Text>
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>

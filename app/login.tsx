@@ -3,12 +3,23 @@ import { setToken } from "@/store/authSlice";
 import { Link, router } from "expo-router";
 import * as SecureStore from 'expo-secure-store';
 import React, { useCallback, useState } from "react";
-import { Alert, Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, Pressable, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
 import { useDispatch } from "react-redux";
 export default function LoginScreen() {
   const dispatch = useDispatch();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === "dark";
+
+  const colors = {
+    background: isDark ? "#000" : "#fff",
+    card: isDark ? "#1c1c1e" : "#f9f9f9",
+    text: isDark ? "#fff" : "#000",
+    border: isDark ? "#333" : "#ddd",
+    primary: "#4A6CF7",
+    link: isDark ? "#90caf9" : "blue",
+  };
 
   const submit = useCallback(async () => {
     try {
@@ -25,24 +36,49 @@ export default function LoginScreen() {
   }, [username, password, dispatch]);
 
   return (
-    <View style={{ padding: 20, gap: 16 }}>
-
+    <View style={{ padding: 20, gap: 16, backgroundColor: colors.background, flex: 1 }}>
       <View>
-        <Text style={{ paddingStart: 6, fontSize: 15, marginBottom: 10 }}>닉네임</Text>
-        <TextInput placeholder="username" autoCapitalize="none" value={username} onChangeText={setUsername}
-          style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }} />
+        <Text style={{ paddingStart: 6, fontSize: 15, marginBottom: 10, color: colors.text }}>닉네임</Text>
+        <TextInput
+          placeholder="username"
+          placeholderTextColor={isDark ? "#aaa" : "#888"}
+          autoCapitalize="none"
+          value={username}
+          onChangeText={setUsername}
+          style={{
+            borderWidth: 1,
+            borderColor: colors.border,
+            borderRadius: 12,
+            padding: 12,
+            backgroundColor: colors.card,
+            color: colors.text,
+          }}
+        />
       </View>
 
       <View style={{ marginBottom: 10 }}>
-        <Text style={{ paddingStart: 6, fontSize: 15, marginBottom: 10 }}>비밀번호</Text>
-        <TextInput placeholder="password" secureTextEntry value={password} onChangeText={setPassword}
-          style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff" }} />
+        <Text style={{ paddingStart: 6, fontSize: 15, marginBottom: 10, color: colors.text }}>비밀번호</Text>
+        <TextInput
+          placeholder="password"
+          placeholderTextColor={isDark ? "#aaa" : "#888"}
+          secureTextEntry
+          value={password}
+          onChangeText={setPassword}
+          style={{
+            borderWidth: 1,
+            borderColor: colors.border,
+            borderRadius: 12,
+            padding: 12,
+            backgroundColor: colors.card,
+            color: colors.text,
+          }}
+        />
       </View>
 
       <TouchableOpacity
         onPress={submit}
         style={{
-          backgroundColor: "#4A6CF7",
+          backgroundColor: colors.primary,
           borderRadius: 16,
           paddingVertical: 12,
           alignItems: "center",
@@ -53,7 +89,11 @@ export default function LoginScreen() {
       </TouchableOpacity>
 
       <Link href="/signup" asChild>
-        <Pressable><Text style={{ color: "blue", textAlign: "center", paddingVertical: 10 }}>아이디가 없다면 등록해주세요</Text></Pressable>
+        <Pressable>
+          <Text style={{ color: colors.link, textAlign: "center", paddingVertical: 10 }}>
+            아이디가 없다면 등록해주세요
+          </Text>
+        </Pressable>
       </Link>
     </View>
   );

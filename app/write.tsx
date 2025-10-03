@@ -1,8 +1,9 @@
+import RegionPickerModal from "@/components/ui/regionPicker";
 import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { Alert, Image, KeyboardAvoidingView, Platform, SafeAreaView, ScrollView, StyleProp, Text, TextInput, TextStyle, TouchableOpacity, View, ViewStyle } from "react-native";
+import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleProp, Text, TextInput, TextStyle, TouchableOpacity, View, ViewStyle } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import BusinessPicker from "../components/BusinessMapPicker";
 import NaverMap from "../components/ui/navermap";
@@ -11,7 +12,6 @@ import { Posts } from "../lib/api";
 import { RootState } from "../store";
 import { setBusinessLocation, setWorkLocation } from "../store/LocationSlice";
 import { buildNaverMapUrl } from "../utils/map";
-
 type LocationSel = {
   lat: number;
   lng: number;
@@ -57,6 +57,13 @@ export default function PostWrite() {
   const ROLES = ["본부장", "팀장", "팀원"] as const;
   type Role = typeof ROLES[number];
 
+  const [regionModalVisible, setRegionModalVisible] = useState(false);
+  const [selectedRegion, setSelectedRegion] = useState<{
+    province: string;
+    city: string;
+  } | null>(null);
+
+
   useEffect(() => {
     if (id) {
       (async () => {
@@ -100,7 +107,6 @@ export default function PostWrite() {
       })();
     }
   }, [id]);
-
 
 
   const pickImage = async () => {
@@ -261,6 +267,36 @@ export default function PostWrite() {
               style={{ borderWidth: 1, borderColor: "#ddd", borderRadius: 12, padding: 12, backgroundColor: "#fff", marginTop: 10 }}
             /></View>
 
+
+          <View style={{ marginTop: 10 }}>
+            <Text style={{ fontSize: 16, fontWeight: "bold" }}>지역</Text>
+
+            <Pressable
+              style={{
+                borderWidth: 1,
+                borderColor: "#ddd",
+                borderRadius: 12,
+                padding: 12,
+                backgroundColor: "#fff",
+                marginTop: 10,
+              }}
+              onPress={() => setRegionModalVisible(true)}
+            >
+              <Text style={{ fontSize: 14, color: "#333" }}>
+                {selectedRegion
+                  ? `${selectedRegion.province} ${selectedRegion.city}`
+                  : "지역을 선택하세요"}
+              </Text>
+            </Pressable>
+          </View>
+
+          <RegionPickerModal
+            visible={regionModalVisible}
+            onClose={() => setRegionModalVisible(false)}
+            onSelect={(province, city) => {
+              setSelectedRegion({ province, city });
+            }}
+          />
 
           <View style={{ flex: 1 }}>
             <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: 8, marginTop: 10 }}>모집</Text>

@@ -1,13 +1,26 @@
 import type { RootState } from "@/store";
 import { Province, setProvince } from "@/store/regionSlice";
 import { Picker } from "@react-native-picker/picker";
-import React, { useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import React, { useMemo, useState } from "react";
+import { Alert, Modal, Pressable, Text, View } from "react-native";
 import { Appbar } from "react-native-paper";
 import { useDispatch, useSelector } from "react-redux";
+import MapMaker from "../MapMaker";
 export default function BottomBar() {
   const dispatch = useDispatch();
   const [visible, setVisible] = useState(false);
+  const [open, setOpen] = useState(false);
+
+ const markers = useMemo(() => [
+    { id: "A1", lat:37.4051474, lng: 126.9211406, title: "경기도",  desc: "안양시" },
+    { id: "A2", lat: 36.7680163, lng: 127.0030636, title: "충청남도", desc: "아산시" },
+    { id: "A3", lat: 36.6291902, lng: 127.4299303, title: "충청북도",   desc: "청주시" },
+    { id: "A4", lat: 33.4635477, lng: 126.3252429, title: "제주특별자치도",     desc: "제주시" },
+    { id: "A5", lat:38.207169, lng: 128.59184, title: "강원특별자치도",  desc: "속초시" },
+    { id: "A6", lat:37.5635978, lng: 126.8258228, title: "서울특별시",  desc: "강서구" },
+    { id: "A7", lat:35.1388221, lng: 128.907277, title: "부산광역시",  desc: "강서구" },
+  ], []);
+
 
   const handleSelect = (value: Province) => {
     dispatch(setProvince(value));
@@ -18,42 +31,47 @@ export default function BottomBar() {
   );
 
   return (
-    <Appbar.Header mode="center-aligned" style={{ height: 56 }}>
-      <View style={{ marginRight: 4 }}>
+    <Appbar.Header mode="center-aligned" style={{
+      height: 35,
+      backgroundColor: "#D2B48C",
+    }}>
 
-        <Pressable
-          onPress={() => { }}
-          style={{
-            padding: 10,
-            borderWidth: 1,
-            borderRadius: 6,
-            borderColor: "gray",
-            backgroundColor: "white",
-          }}
-        >
-          <Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>제목검색</Text>
-        </Pressable>
-      </View>
+      <Pressable
+        onPress={() => { }}
+        style={{
+          padding: 10,
+          borderWidth: 1,
+          borderRadius: 6,
+          borderColor: "gray",
+          marginTop: -23,
+          backgroundColor: "white",
+        }}
+      >
+        <Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>제목검색</Text>
+      </Pressable>
+
       <Pressable
         onPress={() => { setVisible(true) }}
         style={{
           padding: 10,
           borderWidth: 1,
           borderRadius: 6,
-          marginLeft: 5,
+          marginLeft: 9,
+          marginTop: -23,
           borderColor: "gray",
           backgroundColor: "white",
         }}
       ><Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>지역검색</Text></Pressable>
 
       <Pressable
-        onPress={() => { setVisible(true) }}
+        onPress={() => {setOpen(true); }}
         style={{
           padding: 10,
           borderWidth: 1,
           borderRadius: 6,
           marginLeft: 10,
           borderColor: "gray",
+          marginTop: -23,
           backgroundColor: "white",
         }}
       ><Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>지도검색</Text></Pressable>
@@ -66,6 +84,7 @@ export default function BottomBar() {
           borderRadius: 6,
           borderColor: "gray",
           marginLeft: 8,
+          marginTop: -23,
           backgroundColor: "white",
         }}
       ><Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>관심현장</Text></Pressable>
@@ -117,6 +136,17 @@ export default function BottomBar() {
         </View>
       </Modal>
 
+     <MapMaker
+        visible={open}
+        onClose={() => setOpen(false)}
+        clientId={"eifczgze0p"}        
+        markers={markers}
+        onSelectMarker={(id) => {
+        Alert.alert("마커 선택", `선택된 ID: ${id}`);
+          setOpen(false);
+        }}
+      />
+
       <Pressable
         onPress={() => { }}
         style={{
@@ -125,6 +155,7 @@ export default function BottomBar() {
           borderRadius: 6,
           borderColor: "gray",
           marginLeft: 8,
+          marginTop: -23,
           backgroundColor: "white",
         }}
       ><Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>광고업체</Text></Pressable>
