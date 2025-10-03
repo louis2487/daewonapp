@@ -146,7 +146,7 @@ export default function BusinessCardScreen() {
             color: 'black'
           }}>SMARTGAUGE</Text>
         </View>
-W
+
         <View style={{ position: 'absolute', right: 20, bottom: 20, marginRight: 15 }}>
           <Text style={{ fontSize: 10, color: "#334155", textAlign: 'right', fontWeight: 400 }}>
            Strategic Thinking

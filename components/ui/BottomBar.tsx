@@ -44,7 +44,7 @@ export default function BottomBar() {
           borderColor: "gray",
           backgroundColor: "white",
         }}
-      > <Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>지역검색</Text></Pressable>
+      ><Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>지역검색</Text></Pressable>
 
       <Pressable
         onPress={() => { setVisible(true) }}
@@ -56,7 +56,7 @@ export default function BottomBar() {
           borderColor: "gray",
           backgroundColor: "white",
         }}
-      > <Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>지도검색</Text></Pressable>
+      ><Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>지도검색</Text></Pressable>
 
       <Pressable
         onPress={() => { }}
@@ -68,7 +68,7 @@ export default function BottomBar() {
           marginLeft: 8,
           backgroundColor: "white",
         }}
-      > <Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>관심현장</Text></Pressable>
+      ><Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>관심현장</Text></Pressable>
 
       <Modal visible={visible} transparent animationType="slide">
         <View
@@ -127,7 +127,7 @@ export default function BottomBar() {
           marginLeft: 8,
           backgroundColor: "white",
         }}
-      > <Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>광고업체</Text></Pressable>
+      ><Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>광고업체</Text></Pressable>
     </Appbar.Header>
 
 

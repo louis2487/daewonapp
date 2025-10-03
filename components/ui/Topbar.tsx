@@ -36,7 +36,7 @@ const username = useSelector((s: RootState) => s.auth.username);
           borderColor: "gray",
           backgroundColor: "white",
         }}
-      > <Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>구인등록</Text></Pressable>
+      ><Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>구인등록</Text></Pressable>
 
 
       <View
@@ -50,8 +50,6 @@ const username = useSelector((s: RootState) => s.auth.username);
       >
         <Appbar.Action icon="bell" onPress={() => { }} style={{ marginVertical: -1, }} />
       </View>
-
-
 
       <Pressable
         onPress={() => {
@@ -68,7 +66,7 @@ const username = useSelector((s: RootState) => s.auth.username);
           marginLeft: 14,
           backgroundColor: "white",
         }}
-      > <Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>
+      ><Text style={{ fontSize: 14, fontWeight: "bold", color: "black" }}>
           {username ? "마이페이지" : "회원가입"}</Text></Pressable>
     </Appbar.Header>
   );
