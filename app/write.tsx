@@ -68,7 +68,7 @@ export default function PostWrite() {
 
 const colors = {
     background: isDark ? "#000" : "#fff",
-    card: isDark ? "#1c1c1e" : "#f9f9f9",
+    card: isDark ? "#1c1c1e" : "#fff",
     text: isDark ? "#fff" : "#000",
     border: isDark ? "#333" : "#ddd",
     primary: "#4A6CF7",
@@ -338,7 +338,6 @@ const colors = {
             onSelect={(province, city) => setSelectedRegion({ province, city })}
           />
 
-          {/* 모집 역할 토글 */}
           <View style={{ flex: 1 }}>
             <Text style={[label, { marginBottom: 8, marginTop: 10 }]}>모집</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
@@ -366,7 +365,6 @@ const colors = {
               })}
             </View>
 
-            {/* 역할별 수수료 */}
             {ROLES.map((role) =>
               selected.has(role) ? (
                 <View key={role} style={{ marginBottom: 12 }}>
@@ -384,7 +382,6 @@ const colors = {
             )}
           </View>
 
-          {/* 회사 관련 입력들 */}
           <View>
             <Text style={[label, { marginBottom: 12 }]}>시행사</Text>
             <TextInput
@@ -507,7 +504,6 @@ const colors = {
             />
           </View>
 
-          {/* 지도 파트 (컴포넌트 내부 스타일은 그대로) */}
           <View>
             <NaverMap
               title="사업지 주소"

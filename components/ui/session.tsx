@@ -13,9 +13,9 @@ export default function SessionPill() {
 
  const colors = {
     background: isDark ? "#000" : "#fff",
-    card: isDark ? "#1c1c1e" : "#f9f9f9",
+    card: isDark ? "#1c1c1e" : "#fff",
     text: isDark ? "#fff" : "#000",
-    border: isDark ? "#333" : "#ddd",
+    border: isDark ? "#000" : "#fff",
     primary: "#4A6CF7",
     link: isDark ? "#90caf9" : "blue",
   };
