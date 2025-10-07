@@ -11,8 +11,7 @@ export default function TopBar() {
   return (
     <Appbar.Header mode="center-aligned" style={{
       height: 35,
-      backgroundColor: "#D2B48C",
-
+      backgroundColor: "#8C5A3C",
     }}>
       <Pressable
         onPress={() => { router.replace("/list"); }}

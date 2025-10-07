@@ -71,7 +71,7 @@ const isLoggedIn = !!token;
     <View style={{ flex: 1 }}>
 
       <FlatList
-        style={{ flex: 1, backgroundColor: "#D2B48C", paddingStart: 4, paddingEnd: 2, paddingTop: 3 }}
+        style={{ flex: 1, backgroundColor: "#8C5A3C", paddingHorizontal:10, paddingTop: 3}}
         data={headData}
         keyExtractor={(p) => String(p.id)}
 
@@ -92,7 +92,7 @@ const isLoggedIn = !!token;
                 shadowColor: "#000",
                 borderRadius: 6,
                 shadowOpacity: 0.2,
-                marginBottom: 3,
+                marginBottom: 6,
                 shadowRadius: 4,
               }}
             >
@@ -119,7 +119,7 @@ const isLoggedIn = !!token;
                 shadowColor: "#000",
                 borderRadius: 6,
                 shadowOpacity: 0.2,
-                marginBottom: 3,
+                marginBottom: 6,
                 shadowRadius: 4,
               }}
             >

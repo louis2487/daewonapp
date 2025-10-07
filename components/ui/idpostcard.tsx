@@ -80,10 +80,8 @@ export default function Postcard_detail({ post }: { post: Post }) {
               </Text>
             </View>
 
-            {/* 대표 이미지 */}
             {post.image_url && <DynamicImage uri={post.image_url} />}
 
-            {/* 장소 선택 모달 */}
             <WorkIdPicker
               visible={showWorkModal}
               onClose={() => setShowWorkModal(false)}
@@ -107,7 +105,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
               }}
             />
 
-            {/* 알림/배너 */}
+    
             <Card mode="elevated" style={sectionCard}>
               <Card.Content>
                 <Text style={{ fontSize: 16, fontWeight: "bold", color: colors.text }}>
@@ -116,7 +114,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
               </Card.Content>
             </Card>
 
-            {/* 업종/지역 */}
+     
             <Card mode="elevated" style={sectionCard}>
               <Card.Content>
                 <Text style={label}>업종: {post.job_industry ?? "-"}</Text>
@@ -126,7 +124,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
               </Card.Content>
             </Card>
 
-            {/* 모집/수수료 */}
+        
             <Card mode="elevated" style={sectionCard}>
               <Card.Content>
                 <Text style={label}>모집: {post.job_category ?? "-"}</Text>

@@ -1,0 +1,79 @@
+import type { ExpoConfig } from '@expo/config';
+import 'dotenv/config';
+
+const projectId = "7e453f68-12ca-4c44-97ae-06a0b7178649"; 
+const APP_ENV = process.env.APP_ENV ?? "preview";
+const DEFAULT_PREVIEW_API = "https://preview.smartgauge.co.kr";
+const DEFAULT_PROD_API    = "https://api.smartgauge.co.kr";
+const NAVER_CLIENT_ID = process.env.NAVER_CLIENT_ID ?? "eifczgze0p";
+const API_BASE_URL =
+  process.env.API_BASE_URL ??
+  (APP_ENV === "production" ? DEFAULT_PROD_API : DEFAULT_PREVIEW_API);
+
+const config: ExpoConfig = {
+  name: "분양프로",
+  slug: "mvp",
+  version: "1.0.0",
+  orientation: "portrait",
+  icon: "./assets/images/logo10.png",
+  scheme: "분양프로",
+  userInterfaceStyle: "automatic",
+  newArchEnabled: false,
+  ios: {
+    supportsTablet: true,
+  },
+  android: {
+    softwareKeyboardLayoutMode: "resize",
+    adaptiveIcon: {
+      foregroundImage: "./assets/images/adaptive-icon.png",
+      backgroundColor: "#ffffff"
+    },
+    package: "com.smartgauge.mvp"
+  },
+  web: {
+    bundler: "metro",
+    output: "static",
+    favicon: "./assets/images/favicon.png"
+  },
+  plugins: [
+    "expo-router",
+    [
+      "expo-splash-screen",
+      {
+        image: "./assets/images/splash-icon.png",
+        imageWidth: 200,
+        resizeMode: "contain",
+        backgroundColor: "#ffffff"
+      }
+    ],
+    [
+      "expo-build-properties",
+      {
+        android: {
+          compileSdkVersion: 35,
+          targetSdkVersion: 35,
+          buildToolsVersion: "35.0.0",
+          kotlinVersion: "2.0.21"
+        }
+      }
+    ],
+    "expo-dev-client",
+    "expo-secure-store"
+  ],
+  experiments: {
+    typedRoutes: true
+  },
+  updates: {
+    url: `https://u.expo.dev/${projectId}`
+  },
+  runtimeVersion: { policy: "appVersion" },
+  extra: {
+    router: {},
+    eas: { projectId },
+    env: APP_ENV,
+    apiBaseUrl: API_BASE_URL,
+    naverClientId: NAVER_CLIENT_ID
+  }
+};
+
+export default config;
