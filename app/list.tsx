@@ -1,6 +1,8 @@
 // app/list.tsx
 import type { RootState } from "@/store";
 import { useFocusEffect } from "@react-navigation/native";
+import { usePathname } from "expo-router";
+import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { useSelector } from "react-redux";
@@ -10,18 +12,26 @@ import PostCard2 from "../components/ui/postcard2";
 import { Posts, type Post } from "../lib/api";
 
 export default function Postlist() {
-const token = useSelector((s: RootState) => (s as any).auth?.token);
-const isLoggedIn = !!token;
+  const [storedIsLogin, setStoredIsLogin] = useState<boolean>(false);
 
   const [items, setItems] = useState<Post[]>([]);
   const [cursor, setCursor] = useState<string | undefined>();
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const loadingRef = useRef(false);
-
+  const pathname = usePathname();
   const [selectedProvince, setSelectedProvince] = useState("전체");
   const provinceFromRedux = useSelector((s: RootState) => s.region.selectedProvince);
 
+  const islogin = useCallback(async () => {
+    const [isLoginStr] = await Promise.all([
+      SecureStore.getItemAsync("isLogin"),
+
+    ]);
+    setStoredIsLogin(isLoginStr === "true");
+  }, []);
+
+  useEffect(() => { islogin(); }, [islogin]);
   useEffect(() => {
     setSelectedProvince(provinceFromRedux);
   }, [provinceFromRedux]);
@@ -71,7 +81,7 @@ const isLoggedIn = !!token;
     <View style={{ flex: 1 }}>
 
       <FlatList
-        style={{ flex: 1, backgroundColor: "#8C5A3C", paddingHorizontal:10, paddingTop: 3}}
+        style={{ flex: 1, backgroundColor: "#8C5A3C", paddingHorizontal: 10, paddingTop: 3 }}
         data={headData}
         keyExtractor={(p) => String(p.id)}
 
@@ -99,7 +109,7 @@ const isLoggedIn = !!token;
               <Text style={{ color: "black", fontSize: 20, fontWeight: "bold", textAlign: "center" }}>
                 (주)대원파트너스
               </Text>
-              <Text style={{ color: "black", fontSize: 18, fontWeight: "bold", textAlign: "center", marginTop:5 }}>
+              <Text style={{ color: "black", fontSize: 18, fontWeight: "bold", textAlign: "center", marginTop: 5 }}>
                 대행문의
               </Text>
             </View>
@@ -124,9 +134,9 @@ const isLoggedIn = !!token;
               }}
             >
               <Text style={{ color: "black", fontSize: 20, fontWeight: "bold", textAlign: "center" }}>
-                문자프로 
+                문자프로
               </Text>
-              <Text style={{ color: "black", fontSize: 18, fontWeight: "bold", textAlign: "center", marginTop:5 }}>
+              <Text style={{ color: "black", fontSize: 18, fontWeight: "bold", textAlign: "center", marginTop: 5 }}>
                 저렴한 대량문자
               </Text>
             </View>
@@ -141,12 +151,12 @@ const isLoggedIn = !!token;
               padding: 1,
             }}
           ><GuardedTouch
-              enabled={!isLoggedIn}
-              onRequireLogin={() => {
-                Alert.alert("에러", "로그인 해주세요.");
-              }}
-            >
-            <PostCard post={item} /></GuardedTouch>
+            enabled={!storedIsLogin}
+            onRequireLogin={() => {
+              Alert.alert("알림", "로그인이 필요합니다.");
+            }}
+          >
+              <PostCard post={item} /></GuardedTouch>
           </View>
         )}
         refreshControl={
@@ -179,12 +189,12 @@ const isLoggedIn = !!token;
                   padding: 1,
                 }}
               ><GuardedTouch
-              enabled={!isLoggedIn}
-              onRequireLogin={() => {
-                Alert.alert("에러", "로그인 해주세요.");
-              }}
-            >
-                <PostCard2 post={item} /></GuardedTouch>
+                enabled={!storedIsLogin}
+                onRequireLogin={() => {
+                  Alert.alert("알림", "로그인이 필요합니다.");
+                }}
+              >
+                  <PostCard2 post={item} /></GuardedTouch>
               </View>
             ))}
             {loadingMore ? (
@@ -201,9 +211,9 @@ const isLoggedIn = !!token;
 }
 
 function GuardedTouch({
-  enabled,                    // true면 가로채기(=비로그인)
+  enabled,
   children,
-  onRequireLogin,             // 가로챌 때 실행 (Alert 등)
+  onRequireLogin,
 }: {
   enabled: boolean;
   children: React.ReactNode;
@@ -212,7 +222,6 @@ function GuardedTouch({
   return (
     <View style={{ position: "relative" }}>
       {children}
-      {/* enabled일 때만 터치 가로채기 */}
       {enabled ? (
         <Pressable
           onPress={onRequireLogin}

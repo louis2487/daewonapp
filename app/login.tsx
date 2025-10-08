@@ -26,14 +26,16 @@ export default function LoginScreen() {
       const res = await Auth.logIn(username, password);
       if (!res?.token) throw new Error("NO_TOKEN");
       Alert.alert("알림", "로그인 성공!");
-      await SecureStore.setItemAsync('isLogin', 'true');
-      await SecureStore.setItemAsync("username", username);
+      await Promise.all([
+        SecureStore.setItemAsync('isLogin', 'true'),
+        SecureStore.setItemAsync('username', username),
+      ]);
       dispatch(setToken({ token: res.token, username: username }));
       router.replace("/list");
     } catch (e: any) {
       Alert.alert("로그인 실패", e?.response?.data?.detail ?? "아이디 또는 비밀번호를 확인하세요");
     }
-  }, [username, password, dispatch]);
+  }, [username, password, dispatch, router]);
 
   return (
     <View style={{ padding: 20, gap: 16, backgroundColor: colors.background, flex: 1 }}>

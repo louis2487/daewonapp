@@ -1,7 +1,7 @@
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { MD3DarkTheme, MD3LightTheme, PaperProvider } from "react-native-paper";
 import 'react-native-reanimated';
@@ -12,6 +12,7 @@ import { store } from "../store";
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const paperTheme = colorScheme === "dark" ? MD3DarkTheme : MD3LightTheme;
+    const pathname = usePathname();
   const [loaded] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
@@ -23,7 +24,7 @@ export default function RootLayout() {
     <Provider store={store}>
       <PaperProvider theme={paperTheme}>
         <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-           <SafeAreaView style={{ flex: 1, paddingBottom: 16}}edges={['top', 'bottom']}>
+           <SafeAreaView style={{ flex: 1, paddingTop: 20}}edges={['top']}>
            <TopBar />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -34,6 +35,8 @@ export default function RootLayout() {
             <Stack.Screen name="[id]" options={{ title: "상세", headerBackButtonDisplayMode: "minimal" }} />
             <Stack.Screen name="write" options={{ title: "작성", headerBackButtonDisplayMode: "minimal" }} />
             <Stack.Screen name="mypage" options={{ title: "마이페이지", headerBackButtonDisplayMode: "minimal" }} />
+
+            
           </Stack>
      
           <StatusBar style="auto" /></SafeAreaView>

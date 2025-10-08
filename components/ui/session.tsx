@@ -1,31 +1,43 @@
-import type { RootState } from "@/store";
 import { clearToken } from "@/store/authSlice";
-import { useRouter } from "expo-router";
+import { usePathname, useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
+import { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, Text, View, useColorScheme } from "react-native";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 export default function SessionPill() {
   const dispatch = useDispatch();
-  const username = useSelector((s: RootState) => s.auth.username);
   const router = useRouter();
-   const scheme = useColorScheme();
+  const scheme = useColorScheme();
+  const pathname = usePathname();
+  const [storedUsername, setStoredUsername] = useState<string | null>(null);
+  const [storedIsLogin, setStoredIsLogin] = useState<boolean>(false);
   const isDark = scheme === "dark";
 
- const colors = {
-    background: isDark ? "#000" : "#fff",
+  const colors = {
+    background: "#8C5A3C",
     card: isDark ? "#1c1c1e" : "#fff",
-    text: isDark ? "#fff" : "#000",
+    text: "#fff",
     border: isDark ? "#000" : "#fff",
     primary: "#4A6CF7",
     link: isDark ? "#90caf9" : "blue",
   };
 
+  const reload = useCallback(async () => {
+    const [isLoginStr, name] = await Promise.all([
+      SecureStore.getItemAsync("isLogin"),
+      SecureStore.getItemAsync("username"),
+    ]);
+    setStoredIsLogin(isLoginStr === "true");
+    setStoredUsername(name ?? null);
+  }, []);
+
+  useEffect(() => { reload(); }, [pathname, reload]);
+
   const onPress = () => {
-    if (!username) {
+    if (!storedIsLogin) {
       router.push({ pathname: "/login" });
       return
     }
-
     else {
       Alert.alert("로그아웃", "정말 로그아웃할까요?", [
         { text: "취소", style: "cancel" },
@@ -33,39 +45,41 @@ export default function SessionPill() {
           text: "로그아웃",
           style: "destructive",
           onPress: () => {
-            SecureStore.deleteItemAsync('isLogin');
-            SecureStore.deleteItemAsync("username");
-            dispatch(clearToken());
+            (async () => {
+              await Promise.all([
+                SecureStore.deleteItemAsync("isLogin"),
+                SecureStore.deleteItemAsync("username"),
+              ]);
+              dispatch(clearToken());
+              setStoredIsLogin(false);
+              setStoredUsername(null);
+            })();
           },
         },
       ]);
     }
   }
- return (
+  return (
     <Pressable
       onPress={onPress}
-      hitSlop={10}
       style={{
-        marginLeft: 12,
-        borderWidth: 1,
-        padding: 10,
-        borderRadius: 6,
-        borderColor: colors.border,
-        marginTop: -20,
-        backgroundColor: colors.card,
+        flex: 1,
+        alignItems: "center",
+        marginTop: -16,
+        backgroundColor: "#8C5A3C",
       }}
     >
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
+      <View style={{ flexDirection: "row", alignItems: "center", gap: 4, }}>
         <View
           style={{
             width: 10,
             height: 10,
             borderRadius: 6,
-            backgroundColor: username ? "#10b981" : "#ef4444",
+            backgroundColor: storedIsLogin ? "#10b981" : "#ef4444",
           }}
         />
-        <Text style={{ fontSize: 14, fontWeight: "bold", color: colors.text }}>
-          {username ? username : "로그인"}
+        <Text style={{ fontSize: 15, fontWeight: "bold", color: colors.text }}>
+          {storedIsLogin ? storedUsername : "로그인"}
         </Text>
       </View>
     </Pressable>

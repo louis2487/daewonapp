@@ -13,7 +13,7 @@ const API_BASE_URL =
 const config: ExpoConfig = {
   name: "분양프로",
   slug: "mvp",
-  version: "1.0.0",
+  version: "1.0.1",
   orientation: "portrait",
   icon: "./assets/images/logo10.png",
   scheme: "분양프로",
@@ -66,7 +66,7 @@ const config: ExpoConfig = {
   updates: {
     url: `https://u.expo.dev/${projectId}`
   },
-  runtimeVersion: { policy: "appVersion" },
+  runtimeVersion: "1.0.0",
   extra: {
     router: {},
     eas: { projectId },

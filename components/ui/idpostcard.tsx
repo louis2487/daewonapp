@@ -25,7 +25,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
   const colors = {
-    background: isDark ? "#000" : "#fff",
+    background:"#8C5A3C",
     card: isDark ? "#1c1c1e" : "#f9f9f9",
     text: isDark ? "#fff" : "#000",
     border: isDark ? "#333" : "#ddd",
