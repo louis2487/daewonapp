@@ -13,7 +13,17 @@ export default function Postcard({ post }: { post: Post }) {
 
   return (
     <Link href={{ pathname: "/[id]", params: { id: post.id } }} asChild>
-      <Pressable style={{ paddingVertical: 0, borderWidth: 1, borderColor: "#eee" }}>
+      <Pressable style={{ paddingVertical: 0, borderWidth: 1, borderColor: "#eee", position: "relative", }}>
+
+        <Heart
+          style={{
+            position: "absolute",
+            top: 3,
+            right: 3,
+            zIndex: 10,
+          }}
+        />
+
         <View style={{ flexDirection: "row" }}>
           {post.image_url && (
             <Image
@@ -22,7 +32,7 @@ export default function Postcard({ post }: { post: Post }) {
             />
           )}
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: "bold", fontSize: 19, color: "black", marginTop:5 }} numberOfLines={1}>
+            <Text style={{ fontWeight: "bold", fontSize: 19, color: "black", marginTop: 5 }} numberOfLines={1}>
               {post.title}
             </Text>
 
@@ -32,7 +42,7 @@ export default function Postcard({ post }: { post: Post }) {
 
             <View
               style={{
-                flexDirection: "row",           
+                flexDirection: "row",
                 alignItems: "center",
                 marginTop: 2,
               }}
@@ -40,11 +50,10 @@ export default function Postcard({ post }: { post: Post }) {
               <Text style={{ fontSize: 16, color: "#8B0000", fontWeight: "bold", marginTop: 2 }} numberOfLines={1}>
                 {post.job_category}/{formatToMan(post.contract_fee)}
               </Text>
-              <Heart />
             </View>
           </View>
         </View>
-        <Text style={{ color: "#666", fontSize: 15, fontWeight: "bold" }}>
+        <Text style={{ color: "#666", fontSize: 16, fontWeight: "bold" }}>
           1차 분양 마감에 따른 추가 파격 조건 변경
         </Text>
 

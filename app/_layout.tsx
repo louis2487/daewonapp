@@ -24,7 +24,7 @@ export default function RootLayout() {
     <Provider store={store}>
       <PaperProvider theme={paperTheme}>
         <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-           <SafeAreaView style={{ flex: 1, paddingTop: 20}}edges={['top']}>
+           <SafeAreaView style={{ flex: 1, paddingTop: 0}}edges={['top']}>
            <TopBar />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

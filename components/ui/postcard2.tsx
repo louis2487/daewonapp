@@ -6,7 +6,15 @@ export default function Postcard({ post }: { post: Post }) {
 
   return (
     <Link href={{ pathname: "/[id]", params: { id: post.id } }} asChild>
-      <Pressable style={{ paddingVertical: 0, borderWidth: 1, borderColor: "#eee" }}>
+      <Pressable style={{ paddingVertical: 0, borderWidth: 1, borderColor: "#eee", position: "relative" }}>
+        <Heart
+          style={{
+            position: "absolute",
+            top: 3,
+            right: 3,
+            zIndex: 10,
+          }}
+        />
         <View style={{ flexDirection: "row" }}>
           {post.image_url && (
             <Image
@@ -19,24 +27,23 @@ export default function Postcard({ post }: { post: Post }) {
               {post.title}
             </Text>
 
-            <Text style={{ fontSize: 14, color: "#003366", fontWeight: "bold", marginTop:4 }} numberOfLines={1}>
+            <Text style={{ fontSize: 14, color: "#003366", fontWeight: "bold", marginTop: 4 }} numberOfLines={1}>
               {post.job_industry}/{simpleProvince(post.province)}/{post.city}
             </Text>
 
             <View
               style={{
-                flexDirection: "row",           
-                 marginTop:3,
+                flexDirection: "row",
+                marginTop: 3,
               }}
             >
-              <Text style={{ fontSize: 14, color: "#8B0000", fontWeight: "bold"}} numberOfLines={1}>
+              <Text style={{ fontSize: 14, color: "#8B0000", fontWeight: "bold" }} numberOfLines={1}>
                 {post.job_category}/{formatToMan(post.contract_fee)}
               </Text>
-              <Heart />
             </View>
           </View>
         </View>
-    
+
 
       </Pressable>
     </Link >

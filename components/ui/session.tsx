@@ -1,4 +1,4 @@
-import { clearToken } from "@/store/authSlice";
+import { clearToken, setToken } from "@/store/authSlice";
 import { usePathname, useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useCallback, useEffect, useState } from "react";
@@ -27,9 +27,16 @@ export default function SessionPill() {
       SecureStore.getItemAsync("isLogin"),
       SecureStore.getItemAsync("username"),
     ]);
-    setStoredIsLogin(isLoginStr === "true");
+    const isLogin = isLoginStr === "true";
+    setStoredIsLogin(isLogin);
     setStoredUsername(name ?? null);
-  }, []);
+
+    if (isLogin && name) {
+      dispatch(setToken({ token: "secure", username: name }));
+    } else {
+      dispatch(clearToken());
+    }
+  }, [dispatch]);
 
   useEffect(() => { reload(); }, [pathname, reload]);
 

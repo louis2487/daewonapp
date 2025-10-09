@@ -31,9 +31,10 @@ export default function PostWrite() {
 
   const [contractFee, setContractFee] = useState<string | undefined>(undefined);
   const [onetoking, setOneToking] = useState<string | undefined>(undefined);
+  const [textColor, setTextColor] = useState("#111111");
+
   const [showWorkModal, setShowWorkModal] = useState(false);
   const [showBizModal, setShowBizModal] = useState(false);
-
 
   const [workplaceAddress, setWorkplaceAddress] = useState<string | undefined>(undefined);
   const [workplaceMapUrl, setWorkplaceMapUrl] = useState<string | undefined>(undefined);
@@ -54,8 +55,35 @@ export default function PostWrite() {
   const [paySupport, setPaySupport] = useState(false);
   const [mealSupport, setMealSupport] = useState(false);
   const [houseSupport, setHouseSupport] = useState(false);
-  const ROLES = ["본부장", "팀장", "팀원"] as const;
+
+
+
+
+  const ROLES = ["총괄", "본부장", "팀장", "팀원"] as const;
   type Role = typeof ROLES[number];
+
+  const ROLES2 = ["일비", "케터링", "지원1", "지원2", "지원3"] as const;
+  type Role2 = typeof ROLES2[number];
+
+  const EXTRA_ROLES = ["지원1", "지원2", "지원3"] as const;
+  type ExtraRole = typeof EXTRA_ROLES[number];
+
+
+  const [fees2, setFees2] = useState<Record<"일비", string>>({ 일비: "" });
+
+  // 케터링: 예/아니오
+  const [cateringYes, setCateringYes] = useState<"예" | "아니오" | null>(null);
+
+  // 지원1~3: 항목 + 금액
+  const [extraSupport, setExtraSupport] = useState<
+    Record<ExtraRole, { item: string; amount: string }>
+  >({
+    지원1: { item: "", amount: "" },
+    지원2: { item: "", amount: "" },
+    지원3: { item: "", amount: "" },
+  });
+
+
 
   const [regionModalVisible, setRegionModalVisible] = useState(false);
   const [selectedRegion, setSelectedRegion] = useState<{
@@ -63,10 +91,10 @@ export default function PostWrite() {
     city: string;
   } | null>(null);
 
- const scheme = useColorScheme();
+  const scheme = useColorScheme();
   const isDark = scheme === "dark";
 
-const colors = {
+  const colors = {
     background: isDark ? "#000" : "#fff",
     card: isDark ? "#1c1c1e" : "#fff",
     text: isDark ? "#fff" : "#000",
@@ -82,6 +110,12 @@ const colors = {
     backgroundColor: colors.card,
     color: colors.text,
   } as const;
+
+  const tokingcolors = [
+    "#111111", "#E11D48", "#2563EB", "#22C55E", "#14B8A6",
+    "#F59E0B", "#F97316", "#A855F7", "#71717A",
+
+  ];
 
   const label = { fontSize: 16, fontWeight: "bold", color: colors.text } as const;
 
@@ -220,11 +254,13 @@ const colors = {
 
   const [selected, setSelected] = useState<Set<Role>>(new Set());
   const [fees, setFees] = useState<Record<Role, string>>({
+    총괄: "",
     본부장: "",
     팀장: "",
     팀원: "",
   });
 
+  const [selected2, setSelected2] = useState<Set<Role2>>(new Set());
   const toggleRole = (role: Role) => {
     setSelected(prev => {
       const next = new Set(prev);
@@ -233,10 +269,28 @@ const colors = {
     });
   };
 
+  const onChangeDailyFee = (v: string) =>
+    setFees2(prev => ({ ...prev, 일비: v }));
+
+  const onChangeExtraItem = (role: ExtraRole, v: string) =>
+    setExtraSupport(prev => ({ ...prev, [role]: { ...prev[role], item: v } }));
+
+  const onChangeExtraAmount = (role: ExtraRole, v: string) =>
+    setExtraSupport(prev => ({ ...prev, [role]: { ...prev[role], amount: v } }));
+
+
+  const toggleRole2 = (role: Role2) => {
+    setSelected2(prev2 => {
+      const next = new Set(prev2);
+      next.has(role) ? next.delete(role) : next.add(role);
+      return next;
+    });
+  };
+
   const onChangeFee = (role: Role, v: string) =>
     setFees(prev => ({ ...prev, [role]: v }));
 
-  
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <KeyboardAvoidingView
@@ -247,24 +301,14 @@ const colors = {
         <ScrollView contentContainerStyle={{ padding: 16, gap: 0, backgroundColor: colors.background }}>
 
           <Text style={{ fontSize: 18, fontWeight: "bold", marginBottom: 10, color: colors.text }}>
-            구인공고를 위해 입력해주세요
+            구인등록을 위해 입력해주세요
           </Text>
 
-          {/* 제목 */}
-          <View>
-            <Text style={[label, { marginBottom: 10 }]}>제목</Text>
-            <TextInput
-              placeholder="예시)평택신영지웰분양"
-              placeholderTextColor={placeholder}
-              value={title}
-              onChangeText={setTitle}
-              style={inputStyle}
-            />
-          </View>
+
 
           {/* 소개 이미지 */}
           <View>
-            <Text style={[label, { marginBottom: 12, marginTop: 15 }]}>소개 이미지</Text>
+            <Text style={[label, { marginBottom: 12, marginTop: 10 }]}>소개 이미지</Text>
             {imageUri && (
               <Image
                 source={{ uri: imageUri }}
@@ -286,18 +330,65 @@ const colors = {
             </TouchableOpacity>
           </View>
 
-          {/* 현장 한마디 */}
+          {/* 제목 */}
           <View>
-            <Text style={[label, { marginTop: 10 }]}>현장 한마디</Text>
+            <Text style={[label, { marginTop: 10, marginBottom: 10 }]}>제목</Text>
             <TextInput
-              placeholder="예시)현장 한마디"
+              placeholder="예시)평택신영지웰분양"
               placeholderTextColor={placeholder}
-              value={onetoking}
-              onChangeText={setOneToking}
-              style={[inputStyle, { marginTop: 10 }]}
+              value={title}
+              onChangeText={setTitle}
+              style={inputStyle}
             />
           </View>
 
+          {/* 현장 한마디 */}
+          <View style={{ marginTop: 20 }}>
+            <Text style={{ fontWeight: "700", fontSize: 16, marginBottom: 8 }}>
+              현장 한마디
+            </Text>
+
+            {/* 색상 팔레트 */}
+            <View
+              style={{
+                flexDirection: "row",
+                flexWrap: "wrap",
+                gap: 10,
+                marginBottom: 10,
+              }}
+            >
+              {tokingcolors.map((c) => (
+                <TouchableOpacity
+                  key={c}
+                  onPress={() => setTextColor(c)}
+                  style={{
+                    width: 28,
+                    height: 28,
+                    borderRadius: 14,
+                    backgroundColor: c,
+                    borderWidth: textColor === c ? 2 : 0,
+                    borderColor: "#000",
+                  }}
+                />
+              ))}
+            </View>
+
+            {/* 입력창 */}
+            <TextInput
+              placeholder="예시) 현장 한마디"
+              placeholderTextColor="#999"
+              value={onetoking}
+              onChangeText={setOneToking}
+              style={{
+                borderWidth: 1,
+                borderColor: "#E5E7EB",
+                borderRadius: 12,
+                padding: 12,
+                fontSize: 15,
+                color: textColor, // 선택한 색상 반영
+              }}
+            />
+          </View>
           {/* 업종 */}
           <View>
             <Text style={[label, { marginTop: 10 }]}>업종</Text>
@@ -426,42 +517,104 @@ const colors = {
             />
           </View>
 
-          {/* 후생 */}
           <View>
-            <Text style={[label, { marginTop: 15 }]}>근무 후생</Text>
-            <View style={{ padding: 8 }}>
-              <View style={{ flexDirection: "row", marginBottom: 12, marginTop: 6, alignItems: "center" }}>
-                <Text style={{ marginRight: 50, fontSize: 15, color: colors.text }}>일비 지원</Text>
-                <RadioButton
-                  label="아니오"
-                  selected={paySupport === false}
-                  onPress={() => setPaySupport(false)}
-                  activeColor="#27AE60"
-                  inactiveColor="#BDC3C7"
-                  // labelColor={colors.text} // <- RadioButton 컴포넌트가 지원한다면 추가
-                />
-                <RadioButton
-                  label="예"
-                  selected={paySupport === true}
-                  onPress={() => setPaySupport(true)}
-                  activeColor="#27AE60"
-                  inactiveColor="#BDC3C7"
-                  // labelColor={colors.text}
-                />
-              </View>
-
-              <View style={{ flexDirection: "row", marginBottom: 12, alignItems: "center" }}>
-                <Text style={{ marginRight: 50, fontSize: 15, color: colors.text }}>점심 지원</Text>
-                <RadioButton label="아니오" selected={mealSupport === false} onPress={() => setMealSupport(false)} activeColor="#27AE60" inactiveColor="#BDC3C7" /* labelColor={colors.text} */ />
-                <RadioButton label="예" selected={mealSupport === true} onPress={() => setMealSupport(true)} activeColor="#27AE60" inactiveColor="#BDC3C7" /* labelColor={colors.text} */ />
-              </View>
-
-              <View style={{ flexDirection: "row", marginBottom: 12, alignItems: "center" }}>
-                <Text style={{ marginRight: 50, fontSize: 15, color: colors.text }}>숙소 지원</Text>
-                <RadioButton label="아니오" selected={houseSupport === false} onPress={() => setHouseSupport(false)} activeColor="#27AE60" inactiveColor="#BDC3C7" /* labelColor={colors.text} */ />
-                <RadioButton label="예" selected={houseSupport === true} onPress={() => setHouseSupport(true)} activeColor="#27AE60" inactiveColor="#BDC3C7" /* labelColor={colors.text} */ />
-              </View>
+            <Text style={[label, { marginBottom: 8, marginTop: 10 }]}>근무후생</Text>
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+              {ROLES2.map((role) => {
+                const active = selected2.has(role);
+                return (
+                  <TouchableOpacity
+                    key={role}
+                    onPress={() => toggleRole2(role)}
+                    style={{
+                      paddingVertical: 10,
+                      paddingHorizontal: 16,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: active ? colors.primary : colors.border,
+                      backgroundColor: active ? colors.primary : colors.card,
+                    }}
+                  >
+                    <Text style={{ color: active ? "#fff" : colors.text, fontWeight: "600" }}>
+                      {active ? "✓ " : ""}
+                      {role}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
+
+
+            {selected2.has("일비") && (
+              <View style={{ marginBottom: 12 }}>
+                <Text style={[label, { marginBottom: 6 }]}>일비 지원</Text>
+                <TextInput
+                  placeholder="예: 10,000"
+                  placeholderTextColor={placeholder}
+                  value={fees2.일비}
+                  onChangeText={onChangeDailyFee}
+                  style={inputStyle}
+                  keyboardType="number-pad"
+                />
+              </View>
+            )}
+
+            {/* 케터링: 예/아니오 토글 */}
+            {selected2.has("케터링") && (
+              <View style={{ marginBottom: 12 }}>
+                <Text style={[label, { marginBottom: 6 }]}>케터링 지원</Text>
+                <View style={{ flexDirection: "row", gap: 8 }}>
+                  {(["예", "아니오"] as const).map(opt => {
+                    const active = cateringYes === opt;
+                    return (
+                      <TouchableOpacity
+                        key={opt}
+                        onPress={() => setCateringYes(opt)}
+                        style={{
+                          paddingVertical: 10,
+                          paddingHorizontal: 16,
+                          borderRadius: 12,
+                          borderWidth: 1,
+                          borderColor: active ? colors.primary : colors.border,
+                          backgroundColor: active ? colors.primary : colors.card,
+                        }}
+                      >
+                        <Text style={{ color: active ? "#fff" : colors.text, fontWeight: "600" }}>
+                          {opt}
+                        </Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              </View>
+            )}
+
+            {/* 지원1~3: 항목 + 금액 */}
+            {EXTRA_ROLES.map((role) =>
+              selected2.has(role) ? (
+                <View key={role} style={{ marginBottom: 12 }}>
+                  <Text style={[label, { marginBottom: 6 }]}>{role}</Text>
+                  <View style={{ gap: 8 }}>
+                    <TextInput
+                      placeholder="항목 (예: 교통비)"
+                      placeholderTextColor={placeholder}
+                      value={extraSupport[role].item}
+                      onChangeText={v => onChangeExtraItem(role, v)}
+                      style={inputStyle}
+                      keyboardType="default"
+                    />
+                    <TextInput
+                      placeholder="금액 (예: 20,000)"
+                      placeholderTextColor={placeholder}
+                      value={extraSupport[role].amount}
+                      onChangeText={v => onChangeExtraAmount(role, v)}
+                      style={inputStyle}
+                      keyboardType="number-pad"
+                    />
+                  </View>
+                </View>
+              ) : null
+            )}
           </View>
 
           {/* 상세 내용 */}
@@ -567,7 +720,7 @@ const colors = {
           initial={{ address: businessAddress || "" }}
         />
       </KeyboardAvoidingView>
-    </SafeAreaView>
+    </SafeAreaView >
   );
 }
 export type RadioButtonProps = {

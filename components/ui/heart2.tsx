@@ -1,22 +1,32 @@
+// HeartButton.tsx
 import React, { useState } from "react";
-import { Pressable, Text } from "react-native";
+import { Pressable, Text, ViewStyle } from "react-native";
 
 const DEEP_RED = "#8B0000";
 
-export default function HeartButton() {
+export default function HeartButton({
+  style,
+  size = 20,
+  color = DEEP_RED,
+}: {
+  style?: ViewStyle;
+  size?: number;
+  color?: string;
+}) {
   const [favorite, setFavorite] = useState(false);
 
   return (
     <Pressable
       onPress={(e) => {
-        e.stopPropagation();         
+        e.stopPropagation();
         setFavorite((prev) => !prev);
       }}
-      style={{ marginLeft: 2, marginTop:1 }}
+      hitSlop={8}
+      style={style}
+      accessibilityRole="button"
+      accessibilityLabel={favorite ? "관심 해제" : "관심 등록"}
     >
-      <Text style={{ fontSize: 14, color: DEEP_RED }}>
-        {favorite ? "❤️" : "🤍"}
-      </Text>
+      <Text style={{ fontSize: size, color }}>{favorite ? "❤️" : "🤍"}</Text>
     </Pressable>
   );
 }
