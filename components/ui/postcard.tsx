@@ -18,7 +18,7 @@ export default function Postcard({ post }: { post: Post }) {
         <Heart
           style={{
             position: "absolute",
-            top: 3,
+            top: 50,
             right: 3,
             zIndex: 10,
           }}
@@ -53,7 +53,7 @@ export default function Postcard({ post }: { post: Post }) {
             </View>
           </View>
         </View>
-        <Text style={{ color: "#666", fontSize: 16, fontWeight: "bold" }}>
+        <Text style={{ color: "#666", fontSize: 16, fontWeight: "bold", marginStart:10 }}>
           1차 분양 마감에 따른 추가 파격 조건 변경
         </Text>
 

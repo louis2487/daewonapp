@@ -25,7 +25,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
   const colors = {
-    background: "#8C5A3C",
+    background: "#D3D3D3",
     card: isDark ? "#1c1c1e" : "#f9f9f9",
     text: isDark ? "#fff" : "#000",
     border: isDark ? "#333" : "#ddd",
@@ -136,10 +136,10 @@ export default function Postcard_detail({ post }: { post: Post }) {
           <Card mode="elevated" style={sectionCard}>
             <Card.Content>
               <Text style={label}>
-                업종: <Text style={valueDark}>{post.job_industry ?? "-"}</Text>
+                업종 : <Text style={valueDark}>{post.job_industry ?? "-"}</Text>
               </Text>
               <Text style={[label, { paddingTop: 15 }]}>
-                지역: <Text style={valueDark}>{post.province} {post.city}</Text>
+                지역 : <Text style={valueDark}>{post.province} {post.city}</Text>
               </Text>
             </Card.Content>
           </Card>
@@ -148,16 +148,16 @@ export default function Postcard_detail({ post }: { post: Post }) {
           <Card mode="elevated" style={sectionCard}>
             <Card.Content>
               <Text style={label}>
-                모집: <Text style={valueDark}>{post.job_category ?? "-"}</Text>
+                모집 : <Text style={valueDark}>{post.job_category ?? "-"}</Text>
               </Text>
               <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
-                본부장: <Text style={valueDark}>미정</Text>
+                본부장 : <Text style={valueDark}>미정</Text>
               </Text>
               <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
-                팀장: <Text style={valueDark}>{divideFee(post.contract_fee ?? "-", 2)}원</Text>
+                팀장 : <Text style={valueDark}>{divideFee(post.contract_fee ?? "-", 2)}원</Text>
               </Text>
               <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
-                팀원: <Text style={valueDark}>{post.contract_fee ?? "-"}원</Text>
+                팀원 : <Text style={valueDark}>{post.contract_fee ?? "-"}원</Text>
               </Text>
             </Card.Content>
           </Card>
@@ -166,16 +166,16 @@ export default function Postcard_detail({ post }: { post: Post }) {
           <Card mode="elevated" style={sectionCard}>
             <Card.Content>
               <Text style={label}>
-                시행사: <Text style={valueDark}>{post.company_developer ?? "-"}</Text>
+                시행사 : <Text style={valueDark}>{post.company_developer ?? "-"}</Text>
               </Text>
               <Text style={[label, { paddingTop: 15 }]}>
-                시공사: <Text style={valueDark}>{post.company_constructor ?? "-"}</Text>
+                시공사 : <Text style={valueDark}>{post.company_constructor ?? "-"}</Text>
               </Text>
               <Text style={[label, { paddingTop: 15 }]}>
-                신탁사: <Text style={valueDark}>{post.company_trustee ?? "-"}</Text>
+                신탁사 : <Text style={valueDark}>{post.company_trustee ?? "-"}</Text>
               </Text>
               <Text style={[label, { paddingTop: 15 }]}>
-                대행사: <Text style={valueDark}>{post.company_agency ?? "-"}</Text>
+                대행사 : <Text style={valueDark}>{post.company_agency ?? "-"}</Text>
               </Text>
             </Card.Content>
           </Card>
@@ -184,13 +184,13 @@ export default function Postcard_detail({ post }: { post: Post }) {
           <Card mode="elevated" style={sectionCard}>
             <Card.Content>
               <Text style={label}>
-                일비: <Text style={valueDark}>{post.pay_support ? "지원" : "미지원"}</Text>
+                일비 : <Text style={valueDark}>{post.pay_support ? "지원" : "미지원"}</Text>
               </Text>
               <Text style={[label, { paddingTop: 15 }]}>
-                식비: <Text style={valueDark}>{post.meal_support ? "지원" : "미지원"}</Text>
+                식비 : <Text style={valueDark}>{post.meal_support ? "지원" : "미지원"}</Text>
               </Text>
               <Text style={[label, { paddingTop: 15 }]}>
-                숙소: <Text style={valueDark}>{post.house_support ? "지원" : "미지원"}</Text>
+                숙소 : <Text style={valueDark}>{post.house_support ? "지원" : "미지원"}</Text>
               </Text>
             </Card.Content>
           </Card>

@@ -2,6 +2,7 @@ import type { RootState } from "@/store";
 import { Province, setProvince } from "@/store/regionSlice";
 import { Ionicons } from '@expo/vector-icons';
 import { Picker } from "@react-native-picker/picker";
+import { router } from "expo-router";
 import React, { useMemo, useState } from "react";
 import { Alert, Modal, Pressable, Text, View, useColorScheme } from "react-native";
 import { Appbar } from "react-native-paper";
@@ -49,12 +50,11 @@ export default function BottomBar() {
     <SafeAreaView style={{ paddingBottom:0}}edges={['bottom']}>
     <Appbar.Header mode="center-aligned" style={{
       height: 35,
-      backgroundColor: "#8C5A3C",
-      borderColor:"#8C5A3C",
+      backgroundColor: "#002147",
       justifyContent: "space-around",
     }}>
       <Pressable
-        onPress={() => { }}
+        onPress={() => { router.replace("/check")}}
         style={{
           flex: 1,
           alignItems: "center",

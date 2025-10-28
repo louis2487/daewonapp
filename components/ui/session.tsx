@@ -14,7 +14,7 @@ export default function SessionPill() {
   const isDark = scheme === "dark";
 
   const colors = {
-    background: "#8C5A3C",
+    background: "black",
     card: isDark ? "#1c1c1e" : "#fff",
     text: "#fff",
     border: isDark ? "#000" : "#fff",
@@ -73,7 +73,7 @@ export default function SessionPill() {
         flex: 1,
         alignItems: "center",
         marginTop: -16,
-        backgroundColor: "#8C5A3C",
+        backgroundColor: "#002147",
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4, }}>

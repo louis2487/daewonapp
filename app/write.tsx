@@ -62,10 +62,10 @@ export default function PostWrite() {
   const ROLES = ["총괄", "본부장", "팀장", "팀원"] as const;
   type Role = typeof ROLES[number];
 
-  const ROLES2 = ["일비", "케터링", "지원1", "지원2", "지원3"] as const;
+  const ROLES2 = ["일비", "케터링", "지원1", "지원2", "지원3", "지원4"] as const;
   type Role2 = typeof ROLES2[number];
 
-  const EXTRA_ROLES = ["지원1", "지원2", "지원3"] as const;
+  const EXTRA_ROLES = ["지원1", "지원2", "지원3", "지원4"] as const;
   type ExtraRole = typeof EXTRA_ROLES[number];
 
 
@@ -81,6 +81,7 @@ export default function PostWrite() {
     지원1: { item: "", amount: "" },
     지원2: { item: "", amount: "" },
     지원3: { item: "", amount: "" },
+    지원4: { item: "", amount: "" },
   });
 
 
@@ -112,8 +113,8 @@ export default function PostWrite() {
   } as const;
 
   const tokingcolors = [
-    "#111111", "#E11D48", "#2563EB", "#22C55E", "#14B8A6",
-    "#F59E0B", "#F97316", "#A855F7", "#71717A",
+    "#111111", "#E11D48", "#2563EB", "#14B8A6",
+    "#F97316", "#A855F7", "#71717A",
 
   ];
 
@@ -520,7 +521,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 8, marginTop: 10 }]}>근무후생</Text>
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-              {ROLES2.map((role) => {
+              {(["일비", "케터링"] as const).map((role) => {
                 const active = selected2.has(role);
                 return (
                   <TouchableOpacity
@@ -543,79 +544,104 @@ export default function PostWrite() {
                 );
               })}
             </View>
-
-
-            {selected2.has("일비") && (
-              <View style={{ marginBottom: 12 }}>
-                <Text style={[label, { marginBottom: 6 }]}>일비 지원</Text>
-                <TextInput
-                  placeholder="예: 10,000"
-                  placeholderTextColor={placeholder}
-                  value={fees2.일비}
-                  onChangeText={onChangeDailyFee}
-                  style={inputStyle}
-                  keyboardType="number-pad"
-                />
-              </View>
-            )}
-
-            {/* 케터링: 예/아니오 토글 */}
-            {selected2.has("케터링") && (
-              <View style={{ marginBottom: 12 }}>
-                <Text style={[label, { marginBottom: 6 }]}>케터링 지원</Text>
-                <View style={{ flexDirection: "row", gap: 8 }}>
-                  {(["예", "아니오"] as const).map(opt => {
-                    const active = cateringYes === opt;
-                    return (
-                      <TouchableOpacity
-                        key={opt}
-                        onPress={() => setCateringYes(opt)}
-                        style={{
-                          paddingVertical: 10,
-                          paddingHorizontal: 16,
-                          borderRadius: 12,
-                          borderWidth: 1,
-                          borderColor: active ? colors.primary : colors.border,
-                          backgroundColor: active ? colors.primary : colors.card,
-                        }}
-                      >
-                        <Text style={{ color: active ? "#fff" : colors.text, fontWeight: "600" }}>
-                          {opt}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+              {(["지원1", "지원2", "지원3", "지원4"] as const).map((role) => {
+                const active = selected2.has(role);
+                return (
+                  <TouchableOpacity
+                    key={role}
+                    onPress={() => toggleRole2(role)}
+                    style={{
+                      paddingVertical: 10,
+                      paddingHorizontal: 16,
+                      borderRadius: 12,
+                      borderWidth: 1,
+                      borderColor: active ? colors.primary : colors.border,
+                      backgroundColor: active ? colors.primary : colors.card,
+                    }}
+                  >
+                    <Text style={{ color: active ? "#fff" : colors.text, fontWeight: "600" }}>
+                      {active ? "✓ " : ""}
+                      {role}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <View>
+              {selected2.has("일비") && (
+                <View style={{ marginBottom: 12 }}>
+                  <Text style={[label, { marginBottom: 6 }]}>일비 지원</Text>
+                  <TextInput
+                    placeholder="예: 10,000"
+                    placeholderTextColor={placeholder}
+                    value={fees2.일비}
+                    onChangeText={onChangeDailyFee}
+                    style={inputStyle}
+                    keyboardType="number-pad"
+                  />
                 </View>
-              </View>
-            )}
+              )}
 
-            {/* 지원1~3: 항목 + 금액 */}
-            {EXTRA_ROLES.map((role) =>
-              selected2.has(role) ? (
-                <View key={role} style={{ marginBottom: 12 }}>
-                  <Text style={[label, { marginBottom: 6 }]}>{role}</Text>
-                  <View style={{ gap: 8 }}>
-                    <TextInput
-                      placeholder="항목 (예: 교통비)"
-                      placeholderTextColor={placeholder}
-                      value={extraSupport[role].item}
-                      onChangeText={v => onChangeExtraItem(role, v)}
-                      style={inputStyle}
-                      keyboardType="default"
-                    />
-                    <TextInput
-                      placeholder="금액 (예: 20,000)"
-                      placeholderTextColor={placeholder}
-                      value={extraSupport[role].amount}
-                      onChangeText={v => onChangeExtraAmount(role, v)}
-                      style={inputStyle}
-                      keyboardType="number-pad"
-                    />
+              {/* 케터링: 예/아니오 토글 */}
+              {selected2.has("케터링") && (
+                <View style={{ marginBottom: 12 }}>
+                  <Text style={[label, { marginBottom: 6 }]}>케터링 지원</Text>
+                  <View style={{ flexDirection: "row", gap: 8 }}>
+                    {(["예", "아니오"] as const).map(opt => {
+                      const active = cateringYes === opt;
+                      return (
+                        <TouchableOpacity
+                          key={opt}
+                          onPress={() => setCateringYes(opt)}
+                          style={{
+                            paddingVertical: 10,
+                            paddingHorizontal: 16,
+                            borderRadius: 12,
+                            borderWidth: 1,
+                            borderColor: active ? colors.primary : colors.border,
+                            backgroundColor: active ? colors.primary : colors.card,
+                          }}
+                        >
+                          <Text style={{ color: active ? "#fff" : colors.text, fontWeight: "600" }}>
+                            {opt}
+                          </Text>
+                        </TouchableOpacity>
+                      );
+                    })}
                   </View>
                 </View>
-              ) : null
-            )}
-          </View>
+              )}</View>
+
+
+            <View>
+              {/* 지원1~3: 항목 + 금액 */}
+              {EXTRA_ROLES.map((role) =>
+                selected2.has(role) ? (
+                  <View key={role} style={{ marginBottom: 12 }}>
+                    <Text style={[label, { marginBottom: 6 }]}>{role}</Text>
+                    <View style={{ gap: 8 }}>
+                      <TextInput
+                        placeholder="항목 (예: 교통비)"
+                        placeholderTextColor={placeholder}
+                        value={extraSupport[role].item}
+                        onChangeText={v => onChangeExtraItem(role, v)}
+                        style={inputStyle}
+                        keyboardType="default"
+                      />
+                      <TextInput
+                        placeholder="금액 (예: 20,000)"
+                        placeholderTextColor={placeholder}
+                        value={extraSupport[role].amount}
+                        onChangeText={v => onChangeExtraAmount(role, v)}
+                        style={inputStyle}
+                        keyboardType="number-pad"
+                      />
+                    </View>
+                  </View>
+                ) : null
+              )}
+            </View></View>
 
           {/* 상세 내용 */}
           <View>

@@ -67,21 +67,20 @@ export default function Postlist() {
     }, [load])
   );
 
-  const { headData, tailData } = useMemo(() => {
-    const LAST_N = 7;
-    if (!items || items.length === 0) return { headData: [], tailData: [] as Post[] };
-    const headLen = Math.max(0, items.length - LAST_N);
-    return {
-      headData: items.slice(0, headLen),
-      tailData: items.slice(-LAST_N),
-    };
-  }, [items]);
+ const { headData, tailData } = useMemo(() => {
+  const FIRST_N = 30; 
+  if (!items || items.length === 0) return { headData: [], tailData: [] as Post[] };
+  return {
+    headData: items.slice(0, FIRST_N),
+    tailData: items.slice(FIRST_N),
+  };
+}, [items]);
 
   return (
     <View style={{ flex: 1 }}>
 
       <FlatList
-        style={{ flex: 1, backgroundColor: "#8C5A3C", paddingHorizontal: 10, paddingTop: 3 }}
+        style={{ flex: 1, backgroundColor: "#D3D3D3", paddingHorizontal: 10, paddingTop: 3 }}
         data={headData}
         keyExtractor={(p) => String(p.id)}
 
@@ -93,7 +92,7 @@ export default function Postlist() {
                 left: 0,
                 right: 0,
                 height: 70,
-                backgroundColor: "#fff",
+                backgroundColor: "#C19A6B",
                 borderWidth: 1,
                 borderColor: "black",
                 zIndex: 20,
@@ -102,15 +101,15 @@ export default function Postlist() {
                 shadowColor: "#000",
                 borderRadius: 6,
                 shadowOpacity: 0.2,
-                marginBottom: 6,
+                marginBottom: 5,
                 shadowRadius: 4,
               }}
             >
               <Text style={{ color: "black", fontSize: 20, fontWeight: "bold", textAlign: "center" }}>
-                (주)대원파트너스
+                분양프로에 오신 여러분
               </Text>
-              <Text style={{ color: "black", fontSize: 18, fontWeight: "bold", textAlign: "center", marginTop: 5 }}>
-                대행문의
+              <Text style={{ color: "black", fontSize: 20, fontWeight: "bold", textAlign: "center", marginTop: 5 }}>
+                환영합니다! ^-^
               </Text>
             </View>
 
@@ -120,7 +119,7 @@ export default function Postlist() {
                 left: 0,
                 right: 0,
                 height: 70,
-                backgroundColor: "#fff",
+                backgroundColor: "#B57EDC",
                 borderWidth: 1,
                 borderColor: "black",
                 zIndex: 20,
@@ -129,15 +128,15 @@ export default function Postlist() {
                 shadowColor: "#000",
                 borderRadius: 6,
                 shadowOpacity: 0.2,
-                marginBottom: 6,
+                marginBottom: 9,
                 shadowRadius: 4,
               }}
             >
               <Text style={{ color: "black", fontSize: 20, fontWeight: "bold", textAlign: "center" }}>
-                문자프로
+                배너광고
               </Text>
-              <Text style={{ color: "black", fontSize: 18, fontWeight: "bold", textAlign: "center", marginTop: 5 }}>
-                저렴한 대량문자
+              <Text style={{ color: "black", fontSize: 20, fontWeight: "bold", textAlign: "center", marginTop: 5 }}>
+                연락주세요!
               </Text>
             </View>
           </View>
@@ -149,9 +148,11 @@ export default function Postlist() {
               borderRadius: 3,
               marginBottom: 4,
               padding: 1,
+              borderWidth: 1,
+              borderColor: "black",
             }}
           ><GuardedTouch
-            enabled={!storedIsLogin}
+            enabled={!Boolean(storedIsLogin)}
             onRequireLogin={() => {
               Alert.alert("알림", "로그인이 필요합니다.");
             }}
@@ -187,6 +188,8 @@ export default function Postlist() {
                   borderRadius: 3,
                   marginBottom: 4,
                   padding: 1,
+                  borderWidth: 1,
+                  borderColor: "black",
                 }}
               ><GuardedTouch
                 enabled={!storedIsLogin}
