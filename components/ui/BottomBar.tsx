@@ -54,7 +54,7 @@ export default function BottomBar() {
       justifyContent: "space-around",
     }}>
       <Pressable
-        onPress={() => { router.replace("/check")}}
+        onPress={() => { router.push("/textsearch")}}
         style={{
           flex: 1,
           alignItems: "center",
