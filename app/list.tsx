@@ -67,14 +67,14 @@ export default function Postlist() {
     }, [load])
   );
 
- const { headData, tailData } = useMemo(() => {
-  const FIRST_N = 30; 
-  if (!items || items.length === 0) return { headData: [], tailData: [] as Post[] };
-  return {
-    headData: items.slice(0, FIRST_N),
-    tailData: items.slice(FIRST_N),
-  };
-}, [items]);
+  const { headData, tailData } = useMemo(() => {
+    const FIRST_N = 30;
+    if (!items || items.length === 0) return { headData: [], tailData: [] as Post[] };
+    return {
+      headData: items.slice(0, FIRST_N),
+      tailData: items.slice(FIRST_N),
+    };
+  }, [items]);
 
   return (
     <View style={{ flex: 1 }}>
@@ -192,7 +192,7 @@ export default function Postlist() {
                   borderColor: "black",
                 }}
               ><GuardedTouch
-                enabled={!storedIsLogin}
+                enabled={!Boolean(storedIsLogin)}
                 onRequireLogin={() => {
                   Alert.alert("알림", "로그인이 필요합니다.");
                 }}
