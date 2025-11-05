@@ -15,14 +15,14 @@ export default function TopBar() {
     <View style={{ position: "relative" }}>
       <Appbar.Header mode="center-aligned" style={{
         height: 35,
-        backgroundColor: "#002147",
+        backgroundColor: "#996633",
         justifyContent: "space-around",
         borderBottomWidth: 1,
         borderColor: "black",
         overflow: "visible"
       }}>
         <Pressable
-          onPress={() => router.replace("/list")}
+          onPress={() => router.push("/list")}
           style={{
             flex: 1,
             alignItems: "center",
@@ -40,11 +40,12 @@ export default function TopBar() {
         <Session />
 
         <Pressable
-          onPress={() => router.replace("/write")}
+          onPress={() => router.push("/write")}
           style={{
             flex: 1,
             alignItems: "center",
             justifyContent: "center",
+            paddingVertical: 10,
             marginTop: -16,
           }}
         >
@@ -55,12 +56,13 @@ export default function TopBar() {
         </Pressable>
 
 
-       <Pressable
+        <Pressable
           onPress={() => setOpen((v) => !v)}
           style={{
             flex: 1,
             alignItems: "center",
             justifyContent: "center",
+            paddingVertical: 10,
             marginTop: -16,
           }}
         >
@@ -73,15 +75,16 @@ export default function TopBar() {
         <Pressable
           onPress={() => {
             if (username)
-              router.replace("/mypage");
+              router.push("/mypage");
             else
-              router.replace("/check");
+              router.push("/check");
           }}
           style={{
             flex: 1,
             alignItems: "center",
             justifyContent: "center",
             marginTop: -16,
+            paddingVertical: 10,
           }}
         >
           <Ionicons name="person" size={24} color="white" />
@@ -103,7 +106,7 @@ export default function TopBar() {
               onPress={(e) => e.stopPropagation()}
               style={{
                 position: "absolute",
-                height : 260,
+                height: 260,
                 top: (insets?.top ?? 0) + 35 + 6,
                 right: 8,
                 width: 260,

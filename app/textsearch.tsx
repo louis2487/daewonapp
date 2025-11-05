@@ -1,114 +1,147 @@
-import { useRouter } from "expo-router";
-import React, { useEffect, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, Text, TextInput, View } from "react-native";
+// app/search.tsx
+import * as SecureStore from "expo-secure-store";
+import React, { useState } from "react";
+import {
+  ActivityIndicator,
+  Alert,
+  FlatList,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
+} from "react-native";
+import PostCard2 from "../components/ui/postcard2";
+import { Posts, type Post } from "../lib/api";
 
-function useDebounced<T>(value: T, delay = 350) {
-  const [v, setV] = useState(value);
-  useEffect(() => { const t = setTimeout(() => setV(value), delay); return () => clearTimeout(t); }, [value, delay]);
-  return v;
-}
-
-type Item = { id: number; title: string; summary?: string | null; content?: string | null; created_at?: string | null; };
-
-export default function TextSearchScreen() {
-  const router = useRouter();
-  const [q, setQ] = useState("");
-  const dq = useDebounced(q, 350);
-
-  const [items, setItems] = useState<Item[]>([]);
+export default function SearchScreen() {
+  const [query, setQuery] = useState("");
+  const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
-  const [nextCursor, setNextCursor] = useState<number | null>(null);
-  const [refreshing, setRefreshing] = useState(false);
-  const [firstLoaded, setFirstLoaded] = useState(false);
+  const [storedIsLogin, setStoredIsLogin] = useState(false);
 
-  const API = process.env.EXPO_PUBLIC_API_URL; 
+  React.useEffect(() => {
+    (async () => {
+      const isLoginStr = await SecureStore.getItemAsync("isLogin");
+      setStoredIsLogin(isLoginStr === "true");
+    })();
+  }, []);
 
-  const fetchList = async (reset = false) => {
-    if (loading) return;
+  const handleSearch = async () => {
+    if (!query.trim()) return Alert.alert("알림", "검색어를 입력하세요.");
     setLoading(true);
     try {
-      const params = new URLSearchParams();
-      if (dq) params.set("q", dq);
-      if (!reset && nextCursor) params.set("after_id", String(nextCursor));
-      params.set("limit", "20");
-
-      const res = await fetch(`${API}/search?${params.toString()}`);
-      const data = await res.json();
-      setItems(reset ? data.items : [...items, ...data.items]);
-      setNextCursor(data.next_cursor ?? null);
-      if (!firstLoaded) setFirstLoaded(true);
+      const { items: fetchedItems = [] } = await Posts.search({ q: query });
+      console.log("SEARCH_RESULT", query, fetchedItems.length, fetchedItems[0]);
+      setItems(fetchedItems);
+    } catch (err) {
+      console.error(err);
+      Alert.alert("오류", "검색 중 문제가 발생했습니다.");
     } finally {
       setLoading(false);
     }
   };
 
-  // 검색어가 바뀔 때마다 첫 페이지 리셋
-  useEffect(() => {
-    (async () => {
-      setNextCursor(null);
-      await fetchList(true);
-    })();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dq]);
-
-  const onEndReached = () => {
-    if (!loading && nextCursor) fetchList(false);
-  };
-
-  const onRefresh = async () => {
-    setRefreshing(true);
-    setNextCursor(null);
-    await fetchList(true);
-    setRefreshing(false);
-  };
-
   return (
-    <View style={{ flex: 1, padding: 12, gap: 8, backgroundColor: "#F4F6F8" }}>
-      <TextInput
-        placeholder="제목을 입력하세요"
-        value={q}
-        onChangeText={setQ}
-        autoFocus
+    <View style={{ flex: 1, backgroundColor: "#E5C196", padding: 10 }}>
+      <View
         style={{
-          height: 44, paddingHorizontal: 12,
-          borderRadius: 10, backgroundColor: "white",
-          borderWidth: 1, borderColor: "#E5E7EB",
+          flexDirection: "row",
+          backgroundColor: "white",
+          borderWidth: 1,
+          borderColor: "black",
+          borderRadius: 8,
+          paddingHorizontal: 8,
+          alignItems: "center",
+          marginBottom: 10,
         }}
-      />
+      >
+        <TextInput
+          style={{ flex: 1, height: 45, fontSize: 16 }}
+          placeholder="제목 검색..."
+          value={query}
+          onChangeText={setQuery}
+          onSubmitEditing={handleSearch}
+        />
+        <TouchableOpacity
+          onPress={handleSearch}
+          style={{
+            backgroundColor: "#4A6CF7",
+            paddingHorizontal: 16,
+            paddingVertical: 10,
+            borderRadius: 6,
+          }}
+        >
+          <Text style={{ color: "white", fontWeight: "bold" }}>검색</Text>
+        </TouchableOpacity>
+      </View>
 
+      {/* 로딩 중 */}
+      {loading && <ActivityIndicator style={{ marginTop: 20 }} />}
+
+      {/* 결과 목록 */}
       <FlatList
         data={items}
-        keyExtractor={(it) => String(it.id)}
-        contentContainerStyle={{ paddingVertical: 4 }}
+        keyExtractor={(item) => String(item.id)}
         renderItem={({ item }) => (
-          <Pressable
-            onPress={() => router.push(`/post/${item.id}`)}
+          <View
             style={{
-              backgroundColor: "white", borderRadius: 10, padding: 12,
-              borderWidth: 1, borderColor: "#EAECF0", marginBottom: 8,
+              backgroundColor: "#fff",
+              borderRadius: 12,
+              marginBottom: 6,
+              overflow: "hidden",
+              borderWidth: 1,
+              borderColor: "black",
             }}
           >
-            <Text style={{ fontWeight: "700", fontSize: 15 }}>{item.title}</Text>
-            {!!item.summary && (
-              <Text numberOfLines={2} style={{ marginTop: 6, color: "#4B5563" }}>
-                {item.summary}
-              </Text>
-            )}
-          </Pressable>
+            <GuardedTouch
+              enabled={!Boolean(storedIsLogin)}
+              onRequireLogin={() => Alert.alert("알림", "로그인이 필요합니다.")}
+            >
+              <PostCard2 post={item} />
+            </GuardedTouch>
+          </View>
         )}
-        onEndReachedThreshold={0.3}
-        onEndReached={onEndReached}
-        refreshing={refreshing}
-        onRefresh={onRefresh}
-        ListFooterComponent={loading ? <View style={{ padding: 16 }}><ActivityIndicator /></View> : null}
         ListEmptyComponent={
-          firstLoaded && !loading ? (
-            <View style={{ alignItems: "center", padding: 24 }}>
-              <Text>검색 결과가 없습니다.</Text>
-            </View>
+          !loading ? (
+            <Text
+              style={{
+                textAlign: "center",
+                marginTop: 40,
+                color: "black",
+                fontSize: 16,
+              }}
+            >
+              검색 결과가 없습니다.
+            </Text>
           ) : null
         }
       />
+    </View>
+  );
+}
+
+function GuardedTouch({
+  enabled,
+  children,
+  onRequireLogin,
+}: {
+  enabled: boolean;
+  children: React.ReactNode;
+  onRequireLogin?: () => void;
+}) {
+  return (
+    <View style={{ position: "relative" }}>
+      {children}
+      {enabled ? (
+        <TouchableOpacity
+          onPress={onRequireLogin}
+          style={{
+            position: "absolute",
+            inset: 0,
+            backgroundColor: "transparent",
+          }}
+        />
+      ) : null}
     </View>
   );
 }

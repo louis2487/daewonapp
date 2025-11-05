@@ -1,16 +1,8 @@
 import { Link } from "expo-router";
-import { useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import type { Post } from "../../lib/api";
 import Heart from "./heart";
 export default function Postcard({ post }: { post: Post }) {
-  const [favorite, setFavorite] = useState(false);
-
-  const toggleFavorite = () => {
-    setFavorite((prev) => !prev);
-    console.log(`${post.id} 즐겨찾기: ${!favorite}`);
-  };
-
   return (
     <Link href={{ pathname: "/[id]", params: { id: post.id } }} asChild>
       <Pressable style={{ paddingVertical: 0, borderWidth: 1, borderColor: "#eee", position: "relative", }}>
@@ -32,7 +24,7 @@ export default function Postcard({ post }: { post: Post }) {
             />
           )}
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: "bold", fontSize: 19, color: "black", marginTop: 5 }} numberOfLines={1}>
+            <Text style={{ fontWeight: "bold", fontSize: 19, color: "black", marginTop: 5 }} numberOfLines={2}>
               {post.title}
             </Text>
 

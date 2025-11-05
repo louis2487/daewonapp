@@ -33,6 +33,7 @@ export default function AddressSection({
           style={{
             borderWidth: 1,
             borderColor: "#ddd",
+            color:"#000",
             borderRadius: 12,
             padding: 12,
             backgroundColor: "#fff",

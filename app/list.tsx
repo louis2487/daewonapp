@@ -40,7 +40,6 @@ export default function Postlist() {
     async (reset = false) => {
       if (loadingRef.current) return;
       loadingRef.current = true;
-
       const { items: fetchedItems = [], next_cursor } = await Posts.list(
         reset ? { status: "published" } : { cursor, status: "published" }
       );
@@ -80,7 +79,7 @@ export default function Postlist() {
     <View style={{ flex: 1 }}>
 
       <FlatList
-        style={{ flex: 1, backgroundColor: "#D3D3D3", paddingHorizontal: 10, paddingTop: 3 }}
+        style={{ flex: 1, backgroundColor: "#E5C196", paddingHorizontal: 10, paddingTop: 3 }}
         data={headData}
         keyExtractor={(p) => String(p.id)}
 
@@ -92,7 +91,7 @@ export default function Postlist() {
                 left: 0,
                 right: 0,
                 height: 70,
-                backgroundColor: "#C19A6B",
+                backgroundColor: "white",
                 borderWidth: 1,
                 borderColor: "black",
                 zIndex: 20,
@@ -105,48 +104,87 @@ export default function Postlist() {
                 shadowRadius: 4,
               }}
             >
-              <Text style={{ color: "black", fontSize: 20, fontWeight: "bold", textAlign: "center" }}>
-                분양프로에 오신 여러분
+              <Text style={{ color: "black", fontSize: 20, fontWeight: "bold", textAlign: "center", marginTop: -3, }}>
+                분양프로 무료 구인
               </Text>
-              <Text style={{ color: "black", fontSize: 20, fontWeight: "bold", textAlign: "center", marginTop: 5 }}>
-                환영합니다! ^-^
-              </Text>
+
             </View>
 
             <View
               style={{
-                top: 0,
-                left: 0,
-                right: 0,
-                height: 70,
-                backgroundColor: "#B57EDC",
-                borderWidth: 1,
-                borderColor: "black",
-                zIndex: 20,
-                justifyContent: "center",
-                elevation: 4,
-                shadowColor: "#000",
-                borderRadius: 6,
-                shadowOpacity: 0.2,
+                flexDirection: "row", // ← 가로 정렬
+                justifyContent: "space-between", // ← 두 배너 간격
                 marginBottom: 9,
-                shadowRadius: 4,
               }}
             >
-              <Text style={{ color: "black", fontSize: 20, fontWeight: "bold", textAlign: "center" }}>
-                배너광고
-              </Text>
-              <Text style={{ color: "black", fontSize: 20, fontWeight: "bold", textAlign: "center", marginTop: 5 }}>
-                연락주세요!
-              </Text>
+              <View
+                style={{
+                  flex: 1,
+                  height: 70,
+                  backgroundColor: "white",
+                  borderWidth: 1,
+                  borderColor: "black",
+                  zIndex: 20,
+                  justifyContent: "center",   // 세로 가운데
+                  alignItems: "center",        // 가로 가운데
+                  elevation: 4,
+                  shadowColor: "#000",
+                  borderRadius: 6,
+                  shadowOpacity: 0.2,
+                  shadowRadius: 4,
+                  marginRight: 5,
+                }}
+              >
+                <Text
+                  style={{
+                    color: "black",
+                    fontSize: 20,
+                    marginTop: -3,
+                    fontWeight: "bold",
+                    textAlign: "center",
+                  }}
+                >
+                  배너광고
+                </Text>
+              </View>
+              {/* 두 번째 배너 */}
+              <View
+                style={{
+                  flex: 1,
+                  height: 70,
+                  backgroundColor: "white",
+                  borderWidth: 1,
+                  borderColor: "black",
+                  zIndex: 20,
+                  justifyContent: "center",
+                  elevation: 4,
+                  shadowColor: "#000",
+                  borderRadius: 6,
+                  shadowOpacity: 0.2,
+                  shadowRadius: 4,
+                  marginLeft: 5, // 배너 간 여백
+                }}
+              >
+                <Text style={{ color: "black", fontSize: 20, fontWeight: "bold", textAlign: "center" }}>
+                  분양프로
+                </Text>
+                <Text style={{ color: "black", fontSize: 20, fontWeight: "bold", textAlign: "center" }}>
+                  공유하기
+                </Text>
+              </View>
             </View>
           </View>
         }
+
+
+
         renderItem={({ item }) => (
           <View
             style={{
               backgroundColor: "#fff",
-              borderRadius: 3,
+              borderRadius: 15,
               marginBottom: 4,
+              overflow: 'hidden',
               padding: 1,
               borderWidth: 1,
               borderColor: "black",
@@ -160,6 +198,8 @@ export default function Postlist() {
               <PostCard post={item} /></GuardedTouch>
           </View>
         )}
+
+
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -178,18 +218,21 @@ export default function Postlist() {
           await load(false);
           setLoadingMore(false);
         }}
+
+
         ListFooterComponent={
           <View style={{ paddingBottom: 3 }}>
             {tailData.map((item) => (
               <View
                 key={String(item.id)}
                 style={{
-                  backgroundColor: "#fff",
-                  borderRadius: 3,
+                  overflow: "hidden",
+                  borderRadius: 10,
                   marginBottom: 4,
-                  padding: 1,
                   borderWidth: 1,
                   borderColor: "black",
+                  backgroundColor: "white",
+                  padding: 0,
                 }}
               ><GuardedTouch
                 enabled={!Boolean(storedIsLogin)}

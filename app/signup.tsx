@@ -84,18 +84,7 @@ export default function SignupScreen() {
             style={inputStyle}
           />
         </View>
-
-        <View>
-          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>직책</Text>
-          <TextInput
-            placeholder="팀장"
-            placeholderTextColor={isDark ? "#888" : "#666"}
-            value={position}
-            onChangeText={setPosition}
-            style={inputStyle}
-          />
-        </View>
-
+        
         <View>
           <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>전화번호</Text>
           <TextInput

@@ -25,14 +25,14 @@ export default function Postcard_detail({ post }: { post: Post }) {
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
   const colors = {
-    background: "#D3D3D3",
+    background: "#E5C196",
     card: isDark ? "#1c1c1e" : "#f9f9f9",
     text: isDark ? "#fff" : "#000",
     border: isDark ? "#333" : "#ddd",
     primary: "#4A6CF7",
     link: isDark ? "#90caf9" : "blue",
   };
-  const valueDark = { color: "#374151" } as const; 
+  const valueDark = {color: isDark ? "#fff" : "#000" } as const; 
 
   const sectionCard = {
     borderRadius: 8,
@@ -57,12 +57,11 @@ export default function Postcard_detail({ post }: { post: Post }) {
 
 
   const label = { fontSize: 16, color: colors.text } as const;
-  const sub = { color: isDark ? "#aaa" : "#666" } as const;
-  const small = { fontSize: 12, color: isDark ? "#aaa" : "#888" } as const;
+  const sub = { color: isDark ? "#fff" : "#000" } as const;
 
  return (
   <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-    <ScrollView style={{ backgroundColor: colors.background }}>
+    <ScrollView style={{ backgroundColor: colors.background , paddingHorizontal: 10}}>
       <Link href={{ pathname: "/[id]", params: { id: post.id } }} asChild>
         <Pressable
           style={{
@@ -90,7 +89,8 @@ export default function Postcard_detail({ post }: { post: Post }) {
               </Text>
             </View>
           </View>
-
+          
+      
           {post.image_url && <DynamicImage uri={post.image_url} />}
 
           <Card mode="elevated" style={sectionCard2}>
@@ -297,10 +297,12 @@ export default function Postcard_detail({ post }: { post: Post }) {
 
 function DynamicImage({ uri }: { uri: string }) {
   const [height, setHeight] = useState(200);
+  const horizontalPadding = 10; // 
+  const cardWidth = screenWidth - horizontalPadding * 2;
 
   useEffect(() => {
     Image.getSize(uri, (width, height) => {
-      const scale = screenWidth / width;
+      const scale = cardWidth / width; // 
       setHeight(height * scale);
     });
   }, [uri]);
@@ -309,10 +311,12 @@ function DynamicImage({ uri }: { uri: string }) {
     <Image
       source={{ uri }}
       style={{
-        width: screenWidth,
+        width: cardWidth,
         height,
         resizeMode: "cover",
-        alignSelf: "center",
+  
+        alignSelf: "center",      
+        
       }}
     />
   );

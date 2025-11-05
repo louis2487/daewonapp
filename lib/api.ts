@@ -133,7 +133,7 @@ export const Posts = {
   changeStatus: async (id: number, status: StatusType, token: string): Promise<Post> => {
     const { data } = await api.put(
       `/community/posts/${id}`,
-      { status }, 
+      { status },
       { headers: { Authorization: `Bearer ${token}` } }
     );
     return data;
@@ -145,7 +145,22 @@ export const Posts = {
     });
     return data;
   },
+  
+  search: async (
+    opts?: { q?: string; after_id?: number; limit?: number }
+  ): Promise<{ items: Post[]; next_cursor?: string }> => {
+    const params: Record<string, any> = {};
+    if (opts?.q) params.q = opts.q;
+    if (opts?.after_id) params.after_id = opts.after_id;
+    if (opts?.limit) params.limit = opts.limit;
 
+    try {
+      const { data } = await api.get("/search", { params });
+      return data ?? { items: [], next_cursor: undefined };
+    } catch (e) {
+      return { items: [], next_cursor: undefined };
+    }
+  },
 
 };
 export type Comment = {
