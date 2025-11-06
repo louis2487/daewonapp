@@ -1,15 +1,6 @@
-// app/search.tsx
 import * as SecureStore from "expo-secure-store";
 import React, { useState } from "react";
-import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
-} from "react-native";
+import { ActivityIndicator, Alert, FlatList, Text, TextInput, TouchableOpacity, View } from "react-native";
 import PostCard2 from "../components/ui/postcard2";
 import { Posts, type Post } from "../lib/api";
 
@@ -18,7 +9,7 @@ export default function SearchScreen() {
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
   const [storedIsLogin, setStoredIsLogin] = useState(false);
-
+  
   React.useEffect(() => {
     (async () => {
       const isLoginStr = await SecureStore.getItemAsync("isLogin");
@@ -26,15 +17,36 @@ export default function SearchScreen() {
     })();
   }, []);
 
+  // 전체 글을 커서 끝까지 끌어온 뒤 제목 부분일치로 필터링
   const handleSearch = async () => {
-    if (!query.trim()) return Alert.alert("알림", "검색어를 입력하세요.");
+    const q = query.trim();
+    if (!q) return Alert.alert("알림", "검색어를 입력하세요.");
+
     setLoading(true);
     try {
-      const { items: fetchedItems = [] } = await Posts.search({ q: query });
-      console.log("SEARCH_RESULT", query, fetchedItems.length, fetchedItems[0]);
-      setItems(fetchedItems);
+      let cursor: string | undefined = undefined;
+      const all: Post[] = [];
+
+   
+      while (true) {
+        const { items: fetched = [], next_cursor } = await Posts.list({
+          status: "published",
+          cursor,
+        });
+        all.push(...fetched);
+        if (!next_cursor) break;
+        cursor = next_cursor;
+      }
+      
+      const lower = q.toLowerCase();
+      const filtered = all.filter(
+        (p) => (p.title ?? "").toLowerCase().includes(lower)
+      );
+
+      console.log("SEARCH_RESULT", q, filtered.length, filtered[0]);
+      setItems(filtered);
     } catch (err) {
-      console.error(err);
+      console.error("검색 실패:", err);
       Alert.alert("오류", "검색 중 문제가 발생했습니다.");
     } finally {
       setLoading(false);
@@ -61,6 +73,7 @@ export default function SearchScreen() {
           value={query}
           onChangeText={setQuery}
           onSubmitEditing={handleSearch}
+          returnKeyType="search"
         />
         <TouchableOpacity
           onPress={handleSearch}
@@ -75,10 +88,8 @@ export default function SearchScreen() {
         </TouchableOpacity>
       </View>
 
-      {/* 로딩 중 */}
       {loading && <ActivityIndicator style={{ marginTop: 20 }} />}
 
-      {/* 결과 목록 */}
       <FlatList
         data={items}
         keyExtractor={(item) => String(item.id)}
@@ -119,6 +130,7 @@ export default function SearchScreen() {
     </View>
   );
 }
+
 
 function GuardedTouch({
   enabled,
