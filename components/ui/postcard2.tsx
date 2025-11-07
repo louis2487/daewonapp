@@ -19,7 +19,7 @@ export default function Postcard({ post }: { post: Post }) {
           {post.image_url && (
             <Image
               source={{ uri: post.image_url }}
-              style={{ width: 70, height: 70, borderRadius: 4, margin: 4, marginBottom: 0 }}
+              style={{ width: 70, height: 70, borderRadius: 4, margin: 4, marginBottom: 4 }}
             />
           )}
           <View style={{ flex: 1 }}>
@@ -27,7 +27,7 @@ export default function Postcard({ post }: { post: Post }) {
               {post.title}
             </Text>
 
-            <Text style={{ fontSize: 14, color: "#003366", fontWeight: "bold", marginTop: 4 }} numberOfLines={1}>
+            <Text style={{ fontSize: 15, color: "#003366", fontWeight: "bold", marginTop: 4 }} numberOfLines={1}>
               {post.job_industry}/{simpleProvince(post.province)}/{post.city}
             </Text>
 
@@ -37,7 +37,7 @@ export default function Postcard({ post }: { post: Post }) {
                 marginTop: 3,
               }}
             >
-              <Text style={{ fontSize: 14, color: "#8B0000", fontWeight: "bold" }} numberOfLines={1}>
+              <Text style={{ fontSize: 15, color: "#8B0000", fontWeight: "bold" }} numberOfLines={1}>
                 {post.job_category}/{formatToMan(post.contract_fee)}
               </Text>
             </View>

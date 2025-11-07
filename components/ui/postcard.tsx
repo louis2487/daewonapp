@@ -1,8 +1,11 @@
 import { Link } from "expo-router";
+import React, { useState } from "react";
 import { Image, Pressable, Text, View } from "react-native";
 import type { Post } from "../../lib/api";
 import Heart from "./heart";
 export default function Postcard({ post }: { post: Post }) {
+  const [isSingleLine, setIsSingleLine] = useState(false);
+
   return (
     <Link href={{ pathname: "/[id]", params: { id: post.id } }} asChild>
       <Pressable style={{ paddingVertical: 0, borderWidth: 1, borderColor: "#eee", position: "relative", }}>
@@ -24,11 +27,16 @@ export default function Postcard({ post }: { post: Post }) {
             />
           )}
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: "bold", fontSize: 19, color: "black", marginTop: 5 }} numberOfLines={2}>
-              {post.title}
-            </Text>
+            <View style={{ paddingTop: isSingleLine ? 5 : 0, minHeight: isSingleLine ? 28 : 55, justifyContent: isSingleLine ? "center" : "flex-start", }}>
+              <Text style={{ fontWeight: "bold", fontSize: 19, color: "black" }} numberOfLines={2} ellipsizeMode="tail"
+                onTextLayout={(e) => {
+                  const lines = e.nativeEvent.lines.length;
+                  setIsSingleLine(lines === 1);
+                }}>
+                {post.title}
+              </Text></View>
 
-            <Text style={{ fontSize: 16, color: "#003366", fontWeight: "bold", marginTop: 10 }} numberOfLines={1}>
+            <Text style={{ fontSize: 17, color: "#003366", fontWeight: "bold", marginTop: isSingleLine ? 20 : 0 }} numberOfLines={1}>
               {post.job_industry}/{simpleProvince(post.province)}/{post.city}
             </Text>
 
@@ -39,13 +47,13 @@ export default function Postcard({ post }: { post: Post }) {
                 marginTop: 2,
               }}
             >
-              <Text style={{ fontSize: 16, color: "#8B0000", fontWeight: "bold", marginTop: 2 }} numberOfLines={1}>
+              <Text style={{ fontSize: 17, color: "#8B0000", fontWeight: "bold", marginTop: 0 }} numberOfLines={1}>
                 {post.job_category}/{formatToMan(post.contract_fee)}
               </Text>
             </View>
           </View>
         </View>
-        <Text style={{ color: "#666", fontSize: 16, fontWeight: "bold", marginStart:10 }}>
+        <Text style={{ color: "#666", fontSize: 16, fontWeight: "bold", marginStart: 10 }}>
           1차 분양 마감에 따른 추가 파격 조건 변경
         </Text>
 
