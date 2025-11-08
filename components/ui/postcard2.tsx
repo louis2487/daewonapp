@@ -23,7 +23,7 @@ export default function Postcard({ post }: { post: Post }) {
             />
           )}
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: "bold", fontSize: 17, color: "black" }} numberOfLines={1}>
+            <Text style={{ fontWeight: "bold", fontSize: 17, color: "black",includeFontPadding: false }} allowFontScaling={false} numberOfLines={1}>
               {post.title}
             </Text>
 

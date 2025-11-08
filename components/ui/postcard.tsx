@@ -36,7 +36,7 @@ export default function Postcard({ post }: { post: Post }) {
                 {post.title}
               </Text></View>
 
-            <Text style={{ fontSize: 17, color: "#003366", fontWeight: "bold", marginTop: isSingleLine ? 20 : 0 }} numberOfLines={1}>
+            <Text allowFontScaling={false} style={{ fontSize: 17, color: "#003366", fontWeight: "bold", marginTop: isSingleLine ? 20 : 0, includeFontPadding: false }} numberOfLines={1}>
               {post.job_industry}/{simpleProvince(post.province)}/{post.city}
             </Text>
 
