@@ -145,24 +145,39 @@ export const Posts = {
     });
     return data;
   },
-  
-  search: async (
-    opts?: { q?: string; after_id?: number; limit?: number }
-  ): Promise<{ items: Post[]; next_cursor?: string }> => {
-    const params: Record<string, any> = {};
-    if (opts?.q) params.q = opts.q;
-    if (opts?.after_id) params.after_id = opts.after_id;
-    if (opts?.limit) params.limit = opts.limit;
 
+  like: async (postId: number, username: string) => {
     try {
-      const { data } = await api.get("/search", { params });
-      return data ?? { items: [], next_cursor: undefined };
-    } catch (e) {
-      return { items: [], next_cursor: undefined };
+      const { data } = await api.post(`/community/posts/${postId}/like`, {
+        username,              
+      });
+      return data ?? { ok: true };
+    } catch {
+      return { ok: false };
     }
   },
 
+  unlike: async (postId: number, username: string) => {
+    try {
+      const { data } = await api.delete(`/community/posts/${postId}/like`, {
+        data: { username },  
+      });
+      return data ?? { ok: true };
+    } catch {
+      return { ok: false };
+    }
+  },
+
+  listLiked: async (opts: { username: string; cursor?: string; limit?: number }) => {
+    const params: Record<string, any> = { username: opts.username };
+    if (opts.cursor) params.cursor = opts.cursor;
+    if (opts.limit) params.limit = opts.limit;
+
+    const { data } = await api.get("/community/posts/liked", { params });
+    return data ?? { items: [], next_cursor: undefined };
+  },
 };
+
 export type Comment = {
   id: number;
   post_id: number;

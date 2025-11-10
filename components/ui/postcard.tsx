@@ -11,6 +11,7 @@ export default function Postcard({ post }: { post: Post }) {
       <Pressable style={{ paddingVertical: 0, borderWidth: 1, borderColor: "#eee", position: "relative", }}>
 
         <Heart
+          postId={post.id}
           style={{
             position: "absolute",
             top: 50,

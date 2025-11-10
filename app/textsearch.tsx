@@ -1,6 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import React, { useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, FlatList, Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
 import PostCard2 from "../components/ui/postcard2";
 import { Posts, type Post } from "../lib/api";
 
@@ -131,7 +131,6 @@ export default function SearchScreen() {
   );
 }
 
-
 function GuardedTouch({
   enabled,
   children,
@@ -143,14 +142,20 @@ function GuardedTouch({
 }) {
   return (
     <View style={{ position: "relative" }}>
-      {children}
+      <View pointerEvents={enabled ? "none" : "auto"}>
+        {children}
+      </View>
+
       {enabled ? (
-        <TouchableOpacity
+        <Pressable
           onPress={onRequireLogin}
           style={{
             position: "absolute",
-            inset: 0,
-            backgroundColor: "transparent",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 1,
           }}
         />
       ) : null}

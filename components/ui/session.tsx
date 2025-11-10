@@ -26,6 +26,7 @@ export default function SessionPill() {
     const [isLoginStr, name] = await Promise.all([
       SecureStore.getItemAsync("isLogin"),
       SecureStore.getItemAsync("username"),
+       SecureStore.getItemAsync("token"), 
     ]);
     const isLogin = isLoginStr === "true";
     setStoredIsLogin(isLogin);
@@ -56,6 +57,7 @@ export default function SessionPill() {
               await Promise.all([
                 SecureStore.deleteItemAsync("isLogin"),
                 SecureStore.deleteItemAsync("username"),
+                SecureStore.deleteItemAsync("token"),
               ]);
               dispatch(clearToken());
               setStoredIsLogin(false);

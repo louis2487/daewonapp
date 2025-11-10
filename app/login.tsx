@@ -29,6 +29,7 @@ export default function LoginScreen() {
       await Promise.all([
         SecureStore.setItemAsync('isLogin', 'true'),
         SecureStore.setItemAsync('username', username),
+        SecureStore.setItemAsync("token", res.token),
       ]);
       dispatch(setToken({ token: res.token, username: username }));
       router.replace("/list");

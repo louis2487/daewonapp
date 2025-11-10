@@ -103,7 +103,7 @@ export default function BottomBar() {
       </Pressable>
 
       <Pressable
-        onPress={() => { }}
+        onPress={() => { router.push("/like") }}
         style={{
           flex: 1,
           alignItems: "center",

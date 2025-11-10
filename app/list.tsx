@@ -267,14 +267,20 @@ function GuardedTouch({
 }) {
   return (
     <View style={{ position: "relative" }}>
-      {children}
+      <View pointerEvents={enabled ? "none" : "auto"}>
+        {children}
+      </View>
+
       {enabled ? (
         <Pressable
           onPress={onRequireLogin}
           style={{
             position: "absolute",
-            inset: 0,
-            backgroundColor: "transparent",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 1,
           }}
         />
       ) : null}
