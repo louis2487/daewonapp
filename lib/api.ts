@@ -72,8 +72,13 @@ export type Post = {
   province: string,
   city: string,
   status: string,
+  liked: boolean,
 };
 
+export type LikedListResponse<T = any> = {
+  items: T[];
+  next_cursor?: string;
+}
 
 export const Auth = {
   logIn: async (username: string, password: string): Promise<AuthResponse> => {
@@ -148,32 +153,35 @@ export const Posts = {
 
   like: async (postId: number, username: string) => {
     try {
-      const { data } = await api.post(`/community/posts/${postId}/like`, {
-        username,              
-      });
+      const { data } = await api.post(
+        `/community/posts/${postId}/like/${encodeURIComponent(username)}`
+      );
       return data ?? { ok: true };
-    } catch {
-      return { ok: false };
+    } catch (e) {
+      return { ok: false, error: (e as Error).message };
     }
   },
 
   unlike: async (postId: number, username: string) => {
     try {
-      const { data } = await api.delete(`/community/posts/${postId}/like`, {
-        data: { username },  
-      });
+      const { data } = await api.delete(
+        `/community/posts/${postId}/like/${encodeURIComponent(username)}`
+      );
       return data ?? { ok: true };
-    } catch {
-      return { ok: false };
+    } catch (e) {
+      return { ok: false, error: (e as Error).message };
     }
   },
 
-  listLiked: async (opts: { username: string; cursor?: string; limit?: number }) => {
-    const params: Record<string, any> = { username: opts.username };
+  listLiked: async <T = any>(opts: { username: string; cursor?: string; limit?: number }) => {
+    const params: Record<string, any> = {};
     if (opts.cursor) params.cursor = opts.cursor;
     if (opts.limit) params.limit = opts.limit;
 
-    const { data } = await api.get("/community/posts/liked", { params });
+    const { data } = await api.get<LikedListResponse<T>>(
+      `/community/posts/liked/${encodeURIComponent(opts.username)}`,
+      { params }
+    );
     return data ?? { items: [], next_cursor: undefined };
   },
 };

@@ -33,7 +33,7 @@ export default function Heart({
   }, []);
 
   const toggleLike = async () => {
-    if (loading || !username) return; // username 없으면 return
+    if (loading || !username) return; 
     setLoading(true);
     try {
       if (!favorite) {
@@ -51,7 +51,6 @@ export default function Heart({
     }
   };
 
-  // 아직 username 로드 중일 때는 빈 하트 표시
   if (username === null) return <Text style={{ fontSize: size }}>🤍</Text>;
 
   return (

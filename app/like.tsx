@@ -1,4 +1,3 @@
-// app/liked.tsx (또는 screens/LikedPostsScreen.tsx)
 import type { RootState } from "@/store";
 import { useFocusEffect } from "@react-navigation/native";
 import React, { useCallback, useState } from "react";
@@ -9,30 +8,31 @@ import type { Post } from "../lib/api";
 import { Posts } from "../lib/api";
 
 export default function LikedPostsScreen() {
-  // ✅ 로그인 판정: token X, username O
   const { username } = useSelector((state: RootState) => state.auth);
   const isLogin = Boolean(username);
-
   const [items, setItems] = useState<Post[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
-  // ✅ username 기반으로 수정
   const fetchLikedPosts = async (next?: string) => {
     if (!isLogin) return;
     setLoading(true);
     try {
       const { items: fetched = [], next_cursor } = await Posts.listLiked({
-        username: username!,            // ← 변경: username 전달
+        username: username!,
         cursor: next,
         limit: 10,
       });
 
+      const withLikedFlag = fetched.map((p: Post) => ({
+        ...p,
+        liked: true,
+      }));
 
       setItems((prev) => {
         const byId = new Map<number, Post>();
-        (next ? [...prev, ...fetched] : fetched).forEach((p: Post) => {
+        (next ? [...prev, ...withLikedFlag] : withLikedFlag).forEach((p: Post) => {
           byId.set(p.id, p);
         });
         return Array.from(byId.values());
@@ -48,14 +48,12 @@ export default function LikedPostsScreen() {
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await fetchLikedPosts(); // 처음부터 다시
+    await fetchLikedPosts();
     setRefreshing(false);
   };
 
-  // 화면 진입/포커스 때마다 최신화
   useFocusEffect(
     useCallback(() => {
-      // 첫 진입/재진입 시 초기화 후 재조회
       setItems([]);
       setCursor(null);
       fetchLikedPosts();
@@ -86,9 +84,23 @@ export default function LikedPostsScreen() {
         <FlatList
           data={items}
           keyExtractor={(item) => String(item.id)}
-          renderItem={({ item }) => <PostCard post={item} />}
+          renderItem={({ item }) =>
+            <View style={{
+              backgroundColor: "#fff",
+              borderRadius: 15,
+              marginBottom: 4,
+              overflow: 'hidden',
+              padding: 1,
+              borderWidth: 1,
+              borderColor: "black",
+            }}
+            >
+              <PostCard post={item} />
+            </View>
+          }
           onEndReached={loadMore}
           onEndReachedThreshold={0.5}
+
           refreshControl={
             <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
           }
