@@ -1,25 +1,64 @@
-// HeartButton.tsx
-import React, { useState } from "react";
-import { Pressable, Text, ViewStyle } from "react-native";
+import { Posts } from "@/lib/api";
+import * as SecureStore from "expo-secure-store";
+import React, { useEffect, useState } from "react";
+import { Alert, Pressable, Text, ViewStyle } from "react-native";
 
 const DEEP_RED = "#8B0000";
 
-export default function HeartButton({
+export default function Heart2({
+  postId,
   style,
   size = 20,
   color = DEEP_RED,
+  postLiked,
 }: {
+  postId: number;
   style?: ViewStyle;
   size?: number;
   color?: string;
+  postLiked?: boolean;
 }) {
-  const [favorite, setFavorite] = useState(false);
+  const [username, setUsername] = useState<string | null>(null);
+  const [favorite, setFavorite] = useState(!!postLiked);
+  const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const name = await SecureStore.getItemAsync("username");
+      setUsername(name);
+    })();
+  }, []);
+
+  useEffect(() => {
+    setFavorite(!!postLiked);
+  }, [postLiked]);
+
+  const toggleLike = async () => {
+    if (loading || !username) return;
+    setLoading(true);
+    try {
+      if (!favorite) {
+        const res = await Posts.like(postId, username);
+        if (res.ok) setFavorite(true);
+      } else {
+        const res = await Posts.unlike(postId, username);
+        if (res.ok) setFavorite(false);
+      }
+    } catch (err) {
+      console.error(err);
+      Alert.alert("에러", "좋아요 요청 실패");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (username === null) return <Text style={{ fontSize: size }}>🤍</Text>;
 
   return (
     <Pressable
       onPress={(e) => {
         e.stopPropagation();
-        setFavorite((prev) => !prev);
+        toggleLike();
       }}
       hitSlop={8}
       style={style}

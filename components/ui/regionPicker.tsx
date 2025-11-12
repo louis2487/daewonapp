@@ -6,6 +6,7 @@ import {
   StyleSheet,
   Text,
   View,
+  useColorScheme,
 } from "react-native";
 import { regions } from "../regions";
 
@@ -21,6 +22,8 @@ export default function RegionPickerModal({
   onSelect,
 }: RegionPickerModalProps) {
   const [selectedProvince, setSelectedProvince] = useState<string | null>(null);
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === "dark";
 
   const handleProvinceSelect = (province: string) => {
     setSelectedProvince(province);
@@ -37,8 +40,13 @@ export default function RegionPickerModal({
   return (
     <Modal visible={visible} transparent animationType="slide">
       <View style={styles.overlay}>
-        <View style={styles.container}>
-     
+        <View style={{
+          backgroundColor: isDark ? "#000" : "#fff",
+          borderRadius: 10,
+          maxHeight: "70%",
+          padding: 10,
+        }}>
+
           <View style={styles.header}>
             <Text style={styles.headerText}>
               {selectedProvince ? "시 / 군 선택" : "시 / 도 선택"}
@@ -76,18 +84,14 @@ export default function RegionPickerModal({
 }
 
 const styles = StyleSheet.create({
+
   overlay: {
     flex: 1,
     backgroundColor: "rgba(0,0,0,0.5)",
     justifyContent: "center",
     padding: 20,
   },
-  container: {
-    backgroundColor: "#fff",
-    borderRadius: 10,
-    maxHeight: "70%",
-    padding: 10,
-  },
+
   header: {
     flexDirection: "row",
     justifyContent: "space-between",
@@ -97,7 +101,7 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: "bold",
   },
-  closeText: {
+  closeText: { 
     color: "red",
     fontWeight: "bold",
   },

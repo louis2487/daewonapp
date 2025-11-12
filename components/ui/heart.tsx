@@ -1,5 +1,4 @@
 import { Posts } from "@/lib/api";
-import { useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useState } from "react";
 import { Alert, Pressable, Text, ViewStyle } from "react-native";
@@ -11,20 +10,19 @@ export default function Heart({
   style,
   size = 22,
   color = DEEP_RED,
-  defaultLiked = false,
+  postLiked,
 }: {
   postId: number;
   style?: ViewStyle;
   size?: number;
   color?: string;
-  defaultLiked?: boolean;
+  postLiked?: boolean;
 }) {
-  const router = useRouter();
+  
   const [username, setUsername] = useState<string | null>(null);
-  const [favorite, setFavorite] = useState(defaultLiked);
+  const [favorite, setFavorite] = useState(postLiked);
   const [loading, setLoading] = useState(false);
 
-  // ✅ useEffect로 비동기 username 로드
   useEffect(() => {
     (async () => {
       const name = await SecureStore.getItemAsync("username");
@@ -32,8 +30,12 @@ export default function Heart({
     })();
   }, []);
 
+  useEffect(() => {
+    setFavorite(postLiked);
+  }, [postLiked]);
+
   const toggleLike = async () => {
-    if (loading || !username) return; 
+    if (loading || !username) return;
     setLoading(true);
     try {
       if (!favorite) {
@@ -51,7 +53,13 @@ export default function Heart({
     }
   };
 
-  if (username === null) return <Text style={{ fontSize: size }}>🤍</Text>;
+  if (username === null) {
+  return (
+    <Pressable style={style}>
+      <Text style={{ fontSize: size }}>🤍</Text>
+    </Pressable>
+  );
+}
 
   return (
     <Pressable

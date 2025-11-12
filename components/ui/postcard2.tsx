@@ -8,6 +8,8 @@ export default function Postcard({ post }: { post: Post }) {
     <Link href={{ pathname: "/[id]", params: { id: post.id } }} asChild>
          <Pressable style={{ paddingVertical: 0, backgroundColor:"white", position: "relative", }}>
         <Heart
+         postId={post.id}
+          postLiked={post.liked} 
           style={{
             position: "absolute",
             top: 23,

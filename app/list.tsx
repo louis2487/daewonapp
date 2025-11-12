@@ -1,7 +1,6 @@
 // app/list.tsx
 import type { RootState } from "@/store";
 import { useFocusEffect } from "@react-navigation/native";
-import { usePathname } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
@@ -13,22 +12,22 @@ import { Posts, type Post } from "../lib/api";
 
 export default function Postlist() {
   const [storedIsLogin, setStoredIsLogin] = useState<boolean>(false);
-
+  const [username, setUsername] = useState<string | undefined>(undefined);
   const [items, setItems] = useState<Post[]>([]);
   const [cursor, setCursor] = useState<string | undefined>();
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const loadingRef = useRef(false);
-  const pathname = usePathname();
   const [selectedProvince, setSelectedProvince] = useState("전체");
   const provinceFromRedux = useSelector((s: RootState) => s.region.selectedProvince);
 
   const islogin = useCallback(async () => {
-    const [isLoginStr] = await Promise.all([
+    const [isLoginStr, storedUsername] = await Promise.all([
       SecureStore.getItemAsync("isLogin"),
-
+      SecureStore.getItemAsync("username"),
     ]);
     setStoredIsLogin(isLoginStr === "true");
+    setUsername(storedUsername ?? undefined);
   }, []);
 
   useEffect(() => { islogin(); }, [islogin]);
@@ -40,8 +39,11 @@ export default function Postlist() {
     async (reset = false) => {
       if (loadingRef.current) return;
       loadingRef.current = true;
+
       const { items: fetchedItems = [], next_cursor } = await Posts.list(
-        reset ? { status: "published" } : { cursor, status: "published" }
+        reset
+          ? { username, status: "published" } 
+          : { username, cursor, status: "published" } 
       );
 
       const filteredItems =
@@ -53,7 +55,7 @@ export default function Postlist() {
       setCursor(next_cursor);
       loadingRef.current = false;
     },
-    [cursor, selectedProvince]
+    [cursor, selectedProvince, username]
   );
 
   useFocusEffect(
@@ -104,16 +106,17 @@ export default function Postlist() {
                 shadowRadius: 4,
               }}
             >
-              <Text style={{ color: "black", fontSize: 20, fontWeight: "bold", textAlign: "center", marginTop: -3, }}>
-                분양프로 무료 구인
+              <Text style={{ color: "black", fontSize: 24, fontWeight: "bold", textAlign: "center", 
+                marginTop: -3, fontFamily: "Excluded-z8XrX", }}>
+                분양프로 구인 광고
               </Text>
 
             </View>
 
             <View
               style={{
-                flexDirection: "row", // ← 가로 정렬
-                justifyContent: "space-between", // ← 두 배너 간격
+                flexDirection: "row",
+                justifyContent: "space-between", 
                 marginBottom: 9,
               }}
             >
@@ -125,8 +128,8 @@ export default function Postlist() {
                   borderWidth: 1,
                   borderColor: "black",
                   zIndex: 20,
-                  justifyContent: "center",   // 세로 가운데
-                  alignItems: "center",        // 가로 가운데
+                  justifyContent: "center",   
+                  alignItems: "center",        
                   elevation: 4,
                   shadowColor: "#000",
                   borderRadius: 6,
@@ -138,13 +141,14 @@ export default function Postlist() {
                 <Text
                   style={{
                     color: "black",
-                    fontSize: 20,
+                    fontSize: 22,
                     marginTop: -3,
                     fontWeight: "bold",
+                    fontFamily: "Excluded-z8XrX",
                     textAlign: "center",
                   }}
                 >
-                  배너광고
+                  배너 광고
                 </Text>
               </View>
               {/* 두 번째 배너 */}
@@ -165,10 +169,10 @@ export default function Postlist() {
                   marginLeft: 5, // 배너 간 여백
                 }}
               >
-                <Text style={{ color: "black", fontSize: 20, fontWeight: "bold", textAlign: "center" }}>
+                <Text style={{ color: "black", fontSize: 22, fontWeight: "bold", textAlign: "center",fontFamily: "Excluded-z8XrX", }}>
                   분양프로
                 </Text>
-                <Text style={{ color: "black", fontSize: 20, fontWeight: "bold", textAlign: "center" }}>
+                <Text style={{ color: "black", fontSize: 22, fontWeight: "bold", textAlign: "center",fontFamily: "Excluded-z8XrX", marginBottom:6}}>
                   공유하기
                 </Text>
               </View>

@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useCallback, useMemo, useState } from "react";
-import { LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from "react-native";
 type Props = {
   onAgree: () => void;            // 동의 완료 시 호출 (다음 단계로 이동)
   onCancel?: () => void;          // 취소/뒤로가기 등
@@ -21,6 +21,13 @@ export default function TermsAgreementScreen({
   const [scrollH, setScrollH] = useState(0);                 // 스크롤 뷰 높이
 
   const canContinue = hasReachedEnd && checked;
+  const colorScheme = useColorScheme();
+  const isDark = colorScheme === "dark";
+
+  const theme = {
+    text: isDark ? "#fff" : "#000",    
+  };
+
 
   const onContentSizeChange = useCallback((_: number, contentHeight: number) => {
     setContentH(contentHeight);
@@ -46,7 +53,7 @@ export default function TermsAgreementScreen({
     <View style={styles.container}>
       {/* 헤더 */}
       <View style={styles.header}>
-        <Text style={styles.headerTitle}>{title}</Text>
+        <Text style={{fontSize: 18, fontWeight: "700", color:isDark?"#fff":"#000"}}>{title}</Text>
         {onCancel ? (
           <Pressable onPress={onCancel} hitSlop={10} style={styles.headerAction}>
             <Ionicons name="close" size={22} />
@@ -88,11 +95,11 @@ export default function TermsAgreementScreen({
         </Pressable>
 
         <Pressable
-       onPress={() => {
-        if (canContinue) {
-          router.replace("/signup"); 
-        }
-      }}
+          onPress={() => {
+            if (canContinue) {
+              router.replace("/signup");
+            }
+          }}
           disabled={!canContinue}
           style={[styles.primaryBtn, !canContinue && styles.primaryBtnDisabled]}
         >
@@ -204,7 +211,6 @@ const styles = StyleSheet.create({
     borderColor: "#D0D7DE",
     backgroundColor: "#FFFFFF",
   },
-  headerTitle: { fontSize: 18, fontWeight: "700" },
   headerAction: { position: "absolute", right: 14, padding: 6 },
 
   card: {
@@ -240,7 +246,7 @@ const styles = StyleSheet.create({
   progressDotOn: {
     borderColor: "#10B981", backgroundColor: "#D1FAE5",
   },
-  progressText: { fontSize: 12, color: "#4B5563" },
+  progressText: { fontSize: 14, color: "#4B5563" },
 
   actionBox: {
     paddingHorizontal: 12, paddingBottom: 14, gap: 10,
@@ -257,7 +263,7 @@ const styles = StyleSheet.create({
   checkboxOn: {
     borderColor: "#10B981", backgroundColor: "#A7F3D0",
   },
-  checkLabel: { fontSize: 14, color: "#111827" },
+  checkLabel: { fontSize: 15, color: "#111827", marginBottom: 5 },
 
   primaryBtn: {
     height: 48,

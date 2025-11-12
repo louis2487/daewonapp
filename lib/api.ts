@@ -10,12 +10,11 @@ import { store } from "../store";
 import { clearToken } from "../store/authSlice";
 
 export const API_URL = "https://api.smartgauge.co.kr";
-export type PostInput = Omit<Post, "id" | "author" | "created_at" | "province" | "city">;
+export type PostInput = Omit<Post, "id" | "author" | "created_at" | "province" | "city"| "liked">;
 export const api: AxiosInstance = axios.create({
   baseURL: API_URL,
   timeout: 10000,
 });
-
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const token = (store.getState() as RootState).auth.token;
 
@@ -98,9 +97,14 @@ export type StatusType = "published" | "closed";
 
 export const Posts = {
   list: async (
-    opts?: { cursor?: string; status?: "published" | "closed"; limit?: number }
+    opts?: {
+      username?: string; 
+      cursor?: string;
+      status?: "published" | "closed";
+      limit?: number }
   ): Promise<{ items: Post[]; next_cursor?: string }> => {
     const params: Record<string, any> = {};
+    if (opts?.username) params.username = opts.username;
     if (opts?.cursor) params.cursor = opts.cursor;
     if (opts?.status) params.status = opts.status;
     if (opts?.limit) params.limit = opts.limit;

@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Pressable, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
 import { WebView } from "react-native-webview";
 
 type Props = {
@@ -21,19 +21,30 @@ export default function AddressSection({
   under,
   onOpenModal,
 }: Props) {
+
+  const scheme = useColorScheme();
+  const isDark = scheme === "dark";
+
+  const colors = {
+    text: isDark ? "#EAEAEA" : "#000000",
+    background: isDark ? "#1C1C1E" : "#FFFFFF",
+    border: isDark ? "#333" : "#DDD",
+    placeholder: isDark ? "#999" : "#888",
+  };
+  
   return (
     <View style={{ gap:2 }}>
-      <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: under }}>{title}</Text>
+      <Text style={{ fontSize: 16, fontWeight: "bold", marginBottom: under, color: colors.text}}>{title}</Text>
       <TouchableOpacity onPress={onOpenModal}>
         <TextInput
           placeholder={placeholder}
           value={address ?? ""}
           editable={false}
           pointerEvents="none"
+          placeholderTextColor="#000000"
           style={{
             borderWidth: 1,
-            borderColor: "#ddd",
-            color:"#000",
+            borderColor: colors.border,
             borderRadius: 12,
             padding: 12,
             backgroundColor: "#fff",

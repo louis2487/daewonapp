@@ -66,7 +66,6 @@ export default function SignupScreen() {
           <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>비밀번호</Text>
           <TextInput
             placeholder="password"
-            secureTextEntry
             placeholderTextColor={isDark ? "#888" : "#666"}
             value={password}
             onChangeText={setPassword}

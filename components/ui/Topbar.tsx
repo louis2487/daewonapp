@@ -77,7 +77,7 @@ export default function TopBar() {
             if (username)
               router.push("/mypage");
             else
-              router.push("/check");
+              router.push("/check2");
           }}
           style={{
             flex: 1,

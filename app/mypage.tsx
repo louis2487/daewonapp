@@ -22,10 +22,10 @@ export default function MyPage() {
 
   // 간단 팔레트
   const colors = {
-    background: isDark ? "#000" : "#fff",
-    card: isDark ? "#1c1c1e" : "#f9f9f9",
-    text: isDark ? "#fff" : "#000",
-    border: isDark ? "#333" : "#ddd",
+    background: "#E5D7C4",
+    card:  "#fff",
+    text:  "#000",
+    border:  "#000",
     primary: "#4A6CF7",
     link: isDark ? "#90caf9" : "blue",
   };
@@ -38,22 +38,21 @@ export default function MyPage() {
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
-  // ✅ 토큰/유저명 로드: token은 'token' 키에서, me는 'username'
+
   useEffect(() => {
     (async () => {
       const [u, t] = await Promise.all([
         SecureStore.getItemAsync("username"),
-        SecureStore.getItemAsync("token"), // 기존엔 isLogin을 읽고 있어 삭제/상태변경시 실패 위험
+        SecureStore.getItemAsync("token"), 
       ]);
       setMe(u);
       setToken(t);
     })();
   }, []);
 
-  // ✅ me(로그인 사용자)와 tab이 준비된 뒤에만 목록 호출
   const fetchList = useCallback(
     async (reset = false) => {
-      if (loading || !me) return; // me가 없으면 필터 로직이 전부 걸러짐 → 기다렸다가 호출
+      if (loading || !me) return; 
       setLoading(true);
       try {
         const { items: list, next_cursor } = await Posts.list({
@@ -64,7 +63,6 @@ export default function MyPage() {
 
         const merged = reset ? list : [...items, ...list];
 
-        // Admin이면 전체, 아니면 내 글만
         const mine = me === "Admin" ? merged : merged.filter((p) => p.author.username === me);
 
         setItems(mine);
@@ -156,10 +154,10 @@ export default function MyPage() {
       }}
     >
       <Text style={{ fontSize: 16, fontWeight: "bold", color: colors.text }}>{item.title}</Text>
-      <Text numberOfLines={2} style={{ color: isDark ? "#bbb" : "#555" }}>
+      <Text numberOfLines={2} style={{ color: colors.text }}>
         {item.content}
       </Text>
-      <Text style={{ fontSize: 12, color: isDark ? "#aaa" : "#888" }}>
+      <Text style={{ fontSize: 12, color: colors.text }}>
         상태: {item.status} · 지역: {item.province} {item.city}
       </Text>
 
@@ -207,7 +205,7 @@ export default function MyPage() {
         ListFooterComponent={loading ? <ActivityIndicator style={{ marginTop: 12 }} /> : null}
         ListEmptyComponent={
           !loading ? (
-            <Text style={{ textAlign: "center", color: isDark ? "#aaa" : "#888", marginTop: 40 }}>
+            <Text style={{ textAlign: "center", color: colors.text, marginTop: 40 }}>
               내 글이 없습니다.
             </Text>
           ) : null

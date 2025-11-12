@@ -12,7 +12,7 @@ export default function Postcard({ post }: { post: Post }) {
 
         <Heart
           postId={post.id}
-          defaultLiked={post.liked === true}
+          postLiked={post.liked}
           style={{
             position: "absolute",
             top: 50,

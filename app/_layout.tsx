@@ -1,7 +1,7 @@
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
-import { Stack, usePathname } from 'expo-router';
+import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { MD3DarkTheme, MD3LightTheme, PaperProvider } from "react-native-paper";
 import 'react-native-reanimated';
@@ -12,7 +12,6 @@ import { store } from "../store";
 export default function RootLayout() {
   const colorScheme = useColorScheme();
   const paperTheme = colorScheme === "dark" ? MD3DarkTheme : MD3LightTheme;
-    const pathname = usePathname();
   const [loaded] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
   });
@@ -24,7 +23,7 @@ export default function RootLayout() {
     <Provider store={store}>
       <PaperProvider theme={paperTheme}>
         <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-           <SafeAreaView style={{ flex: 1, paddingTop: 0}}edges={['top']}>
+           <SafeAreaView style={{ flex: 1,  backgroundColor: colorScheme === "dark" ? "#000" : "#fff", paddingTop: 0}}edges={['top']}>
            <TopBar />
           <Stack screenOptions={{ headerShown: false }}>
             <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

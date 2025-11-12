@@ -1,0 +1,17 @@
+{
+  "migIndex": 1,
+  "data": [
+    {
+      "path": "assets/fonts/Excluded-z8XrX.ttf",
+      "sha1": "6eb10ecac66f5f3302c113ed1898ffc83a06740c"
+    },
+    {
+      "path": "assets/fonts/Excludeditalic-jEr99.ttf",
+      "sha1": "94c6d1508cc0458f1e6da27dd7b77bc842319228"
+    },
+    {
+      "path": "assets/fonts/SpaceMono-Regular.ttf",
+      "sha1": "fae3a5a43b50e0408fd61e14383d94a023d332b0"
+    }
+  ]
+}
