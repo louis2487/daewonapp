@@ -14,6 +14,7 @@ export default function RootLayout() {
   const paperTheme = colorScheme === "dark" ? MD3DarkTheme : MD3LightTheme;
   const [loaded] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
+    PlusFont1 : require("../assets/fonts/BMHANNAPro.ttf"),
   });
   if (!loaded) {
     return null;

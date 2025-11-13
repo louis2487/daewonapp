@@ -109,11 +109,16 @@ export default function PostWrite() {
     color: colors.text,
   } as const;
 
-  const tokingcolors = [
-    "#111111", "#E11D48", "#2563EB", "#14B8A6",
-    "#F97316", "#A855F7", "#71717A",
+  const baseColors = [
+    "black", "#E11D48", "#2563EB", "#14B8A6",
+    "#F97316", "#A855F7", "#71717A", "white", 
 
   ];
+  const tokingcolors = baseColors.map((c) => {
+    if (c === "black") return scheme === "dark" ? "white" : "black";
+    if (c === "white") return scheme === "dark" ? "black" : "white";
+    return c; 
+  });
 
   const label = { fontSize: 16, fontWeight: "bold", color: colors.text } as const;
 
@@ -368,7 +373,7 @@ export default function PostWrite() {
                     borderRadius: 14,
                     backgroundColor: c,
                     borderWidth: textColor === c ? 2 : 0,
-                    borderColor: "#000",
+                    borderColor: scheme === "dark" ? "#fff" : "#000",
                   }}
                 />
               ))}
@@ -380,7 +385,7 @@ export default function PostWrite() {
               placeholderTextColor="#999"
               value={onetoking}
               onChangeText={setOneToking}
-              style={[inputStyle, { marginTop: 0 }]}
+              style={[inputStyle, { marginTop: 0, color: textColor }]}
             />
           </View>
           {/* 업종 */}
@@ -615,7 +620,7 @@ export default function PostWrite() {
                   placeholderTextColor="#888"
                   value={House.숙소}
                   onChangeText={(text) => setHouse({ 숙소: text })} // ✅ 상태 업데이트
-                   style={inputStyle}
+                  style={inputStyle}
                   keyboardType="default"
                 />
               </View>

@@ -17,7 +17,6 @@ export default function SearchScreen() {
     })();
   }, []);
 
-  // 전체 글을 커서 끝까지 끌어온 뒤 제목 부분일치로 필터링
   const handleSearch = async () => {
     const q = query.trim();
     if (!q) return Alert.alert("알림", "검색어를 입력하세요.");
@@ -68,8 +67,9 @@ export default function SearchScreen() {
         }}
       >
         <TextInput
-          style={{ flex: 1, height: 45, fontSize: 16 }}
-          placeholder="제목 검색..."
+          style={{ flex: 1, height: 45, fontSize: 16 ,color: "black", }}
+          placeholder="제목 검색"
+          placeholderTextColor="#999"    
           value={query}
           onChangeText={setQuery}
           onSubmitEditing={handleSearch}
@@ -77,6 +77,7 @@ export default function SearchScreen() {
         />
         <TouchableOpacity
           onPress={handleSearch}
+          
           style={{
             backgroundColor: "#4A6CF7",
             paddingHorizontal: 16,

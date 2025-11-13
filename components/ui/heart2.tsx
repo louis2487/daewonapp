@@ -52,7 +52,10 @@ export default function Heart2({
     }
   };
 
-  if (username === null) return <Text style={{ fontSize: size }}>🤍</Text>;
+  if (username === null) return(
+   <Pressable style={style}>
+    <Text style={{ fontSize: size }}>🤍</Text>
+    </Pressable>);
 
   return (
     <Pressable

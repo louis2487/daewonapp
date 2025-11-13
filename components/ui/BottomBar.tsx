@@ -194,7 +194,7 @@ export default function BottomBar() {
 
 
         <Pressable
-          onPress={() => { }}
+          onPress={() => {router.push("/ad")  }}
           style={{
             flex: 1,
             alignItems: "center",

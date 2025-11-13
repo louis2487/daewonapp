@@ -42,8 +42,8 @@ export default function Postlist() {
 
       const { items: fetchedItems = [], next_cursor } = await Posts.list(
         reset
-          ? { username, status: "published" } 
-          : { username, cursor, status: "published" } 
+          ? { username, status: "published" }
+          : { username, cursor, status: "published" }
       );
 
       const filteredItems =
@@ -106,8 +106,9 @@ export default function Postlist() {
                 shadowRadius: 4,
               }}
             >
-              <Text style={{ color: "black", fontSize: 24, fontWeight: "bold", textAlign: "center", 
-                marginTop: -3, fontFamily: "Excluded-z8XrX", }}>
+              <Text style={{
+                color: "black", fontSize: 30, justifyContent: "center", textAlign: "center", fontFamily: "PlusFont1",marginTop:-8,
+              }}>
                 분양프로 구인 광고
               </Text>
 
@@ -116,7 +117,7 @@ export default function Postlist() {
             <View
               style={{
                 flexDirection: "row",
-                justifyContent: "space-between", 
+                justifyContent: "space-between",
                 marginBottom: 9,
               }}
             >
@@ -128,8 +129,8 @@ export default function Postlist() {
                   borderWidth: 1,
                   borderColor: "black",
                   zIndex: 20,
-                  justifyContent: "center",   
-                  alignItems: "center",        
+                  justifyContent: "center",
+                  alignItems: "center",
                   elevation: 4,
                   shadowColor: "#000",
                   borderRadius: 6,
@@ -138,16 +139,9 @@ export default function Postlist() {
                   marginRight: 5,
                 }}
               >
-                <Text
-                  style={{
-                    color: "black",
-                    fontSize: 22,
-                    marginTop: -3,
-                    fontWeight: "bold",
-                    fontFamily: "Excluded-z8XrX",
-                    textAlign: "center",
-                  }}
-                >
+                <Text style={{
+                color: "black", fontSize: 30, justifyContent: "center", textAlign: "center", fontFamily: "PlusFont1", marginTop:-8,
+              }}>
                   배너 광고
                 </Text>
               </View>
@@ -166,14 +160,18 @@ export default function Postlist() {
                   borderRadius: 6,
                   shadowOpacity: 0.2,
                   shadowRadius: 4,
-                  marginLeft: 5, // 배너 간 여백
+                  marginLeft: 5, 
                 }}
               >
-                <Text style={{ color: "black", fontSize: 22, fontWeight: "bold", textAlign: "center",fontFamily: "Excluded-z8XrX", }}>
+
+                <Text style={{
+                color: "black", fontSize: 25,  textAlign: "center", fontFamily: "PlusFont1", marginTop:-6,
+              }}>
                   분양프로
                 </Text>
-                <Text style={{ color: "black", fontSize: 22, fontWeight: "bold", textAlign: "center",fontFamily: "Excluded-z8XrX", marginBottom:6}}>
-                  공유하기
+                 <Text style={{
+                color: "black", fontSize: 25,  textAlign: "center", fontFamily: "PlusFont1", marginTop:-23,
+              }}>공유하기
                 </Text>
               </View>
             </View>

@@ -48,6 +48,7 @@ export default function AddressSection({
             borderRadius: 12,
             padding: 12,
             backgroundColor: "#fff",
+            color: "#000000",
           }}
         />
       </TouchableOpacity>
