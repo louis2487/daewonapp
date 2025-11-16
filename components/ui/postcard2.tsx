@@ -25,21 +25,21 @@ export default function Postcard({ post }: { post: Post }) {
             />
           )}
           <View style={{ flex: 1 }}>
-            <Text style={{ fontWeight: "bold", fontSize: 17, color: "black",includeFontPadding: false }} allowFontScaling={false} numberOfLines={1}>
+            <Text style={{ fontWeight: "bold", fontSize: 18, color: "black" }}  numberOfLines={1}>
               {post.title}
             </Text>
 
-            <Text style={{ fontSize: 15, color: "#003366", fontWeight: "bold", marginTop: 4 }} numberOfLines={1}>
+            <Text style={{ fontSize: 15, color: "#003366", fontWeight: "bold", marginTop: 5 }} numberOfLines={1}>
               {post.job_industry}/{simpleProvince(post.province)}/{post.city}
             </Text>
 
             <View
               style={{
                 flexDirection: "row",
-                marginTop: 3,
+    
               }}
             >
-              <Text style={{ fontSize: 15, color: "#8B0000", fontWeight: "bold" }} numberOfLines={1}>
+              <Text style={{ fontSize: 15, color: "#8B0000", fontWeight: "bold"}} numberOfLines={1}>
                 {post.job_category}/{formatToMan(post.contract_fee)}
               </Text>
             </View>

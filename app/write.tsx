@@ -2,8 +2,9 @@ import RegionPickerModal from "@/components/ui/regionPicker";
 import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
+import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useState } from "react";
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, StyleProp, Text, TextInput, TextStyle, TouchableOpacity, View, ViewStyle, useColorScheme } from "react-native";
+import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import BusinessPicker from "../components/BusinessMapPicker";
 import NaverMap from "../components/ui/navermap";
@@ -20,9 +21,7 @@ type LocationSel = {
 
 export default function PostWrite() {
   const dispatch = useDispatch();
-  const token = useSelector((state: RootState) => state.auth.token);
   const { id } = useLocalSearchParams<{ id?: string }>();
-
   const { work_lat, work_lng, work_address, business_address, business_lat, business_lng } = useSelector((state: RootState) => state.location);
 
   const [content, setContent] = useState("");
@@ -57,8 +56,6 @@ export default function PostWrite() {
   const [houseSupport, setHouseSupport] = useState(false);
 
 
-
-
   const ROLES = ["총괄", "본부장", "팀장", "팀원"] as const;
   type Role = typeof ROLES[number];
 
@@ -73,7 +70,8 @@ export default function PostWrite() {
   const [House, setHouse] = useState<Record<"숙소", string>>({ 숙소: "" });
   const [cateringYes, setCateringYes] = useState<"예" | "아니오" | null>(null);
 
-  // 지원1~3: 항목 + 금액
+
+
   const [extraSupport, setExtraSupport] = useState<
     Record<ExtraRole, { item: string; amount: string }>
   >({
@@ -111,13 +109,13 @@ export default function PostWrite() {
 
   const baseColors = [
     "black", "#E11D48", "#2563EB", "#14B8A6",
-    "#F97316", "#A855F7", "#71717A", "white", 
+    "#F97316", "#A855F7", "#71717A", "white",
 
   ];
   const tokingcolors = baseColors.map((c) => {
     if (c === "black") return scheme === "dark" ? "white" : "black";
     if (c === "white") return scheme === "dark" ? "black" : "white";
-    return c; 
+    return c;
   });
 
   const label = { fontSize: 16, fontWeight: "bold", color: colors.text } as const;
@@ -146,6 +144,104 @@ export default function PostWrite() {
           setPaySupport(!!data.pay_support);
           setMealSupport(!!data.meal_support);
           setHouseSupport(!!data.house_support);
+          setOneToking(data.highlight_content ?? undefined);
+          setTextColor(data.highlight_color ?? "#111111");
+          setSelectedRegion({
+            province: data.province,
+            city: data.city,
+          });
+          const nextSelected = new Set<Role>();
+          const nextFees: Record<Role, string> = {
+            총괄: "",
+            본부장: "",
+            팀장: "",
+            팀원: "",
+          };
+
+          if (data.total_use) {
+            nextSelected.add("총괄");
+            nextFees["총괄"] = data.total_fee ?? "";
+          }
+          if (data.branch_use) {
+            nextSelected.add("본부장");
+            nextFees["본부장"] = data.branch_fee ?? "";
+          }
+          if (data.leader_use) {
+            nextSelected.add("팀장");
+            nextFees["팀장"] = data.leader_fee ?? "";
+          }
+          if (data.member_use) {
+            nextSelected.add("팀원");
+            nextFees["팀원"] = data.member_fee ?? "";
+          }
+
+          setSelected(nextSelected);
+          setFees(nextFees);
+
+          const nextSelected2 = new Set<Role2>();
+          const nextFees2: Record<"일비", string> = { 일비: "" };
+          let nextHouse: Record<"숙소", string> = { 숙소: "" };
+          let nextCatering: "예" | "아니오" | null = null;
+          const nextExtra: Record<ExtraRole, { item: string; amount: string }> = {
+            지원1: { item: "", amount: "" },
+            지원2: { item: "", amount: "" },
+            지원3: { item: "", amount: "" },
+            지원4: { item: "", amount: "" },
+          };
+
+          if (data.pay_use) {
+            nextSelected2.add("일비");
+            nextFees2.일비 = data.pay_sup ?? "";
+          }
+
+          if (data.meal_use) {
+            nextSelected2.add("케터링");
+            if (typeof data.meal_sup === "boolean") {
+              nextCatering = data.meal_sup ? "예" : "아니오";
+            }
+          }
+
+          if (data.house_use) {
+            nextSelected2.add("숙소");
+            nextHouse.숙소 = data.house_sup ?? "";
+          }
+
+          if (data.item1_use) {
+            nextSelected2.add("지원1");
+            nextExtra["지원1"] = {
+              item: data.item1_type ?? "",
+              amount: data.item1_sup ?? "",
+            };
+          }
+          if (data.item2_use) {
+            nextSelected2.add("지원2");
+            nextExtra["지원2"] = {
+              item: data.item2_type ?? "",
+              amount: data.item2_sup ?? "",
+            };
+          }
+          if (data.item3_use) {
+            nextSelected2.add("지원3");
+            nextExtra["지원3"] = {
+              item: data.item3_type ?? "",
+              amount: data.item3_sup ?? "",
+            };
+          }
+          if (data.item4_use) {
+            nextSelected2.add("지원4");
+            nextExtra["지원4"] = {
+              item: data.item4_type ?? "",
+              amount: data.item4_sup ?? "",
+            };
+          }
+
+          setSelected2(nextSelected2);
+          setFees2(nextFees2);
+          setHouse(nextHouse);
+          setCateringYes(nextCatering);
+          setExtraSupport(nextExtra);
+
+
 
           dispatch(setWorkLocation({
             work_lat: data.workplace_lat ?? undefined,
@@ -178,8 +274,13 @@ export default function PostWrite() {
   };
 
   const submit = async () => {
+    const [isLogin, username] = await Promise.all([
+      SecureStore.getItemAsync("isLogin"),
+      SecureStore.getItemAsync("username"),
+    ]);
+
     try {
-      if (!token) {
+      if (!isLogin) {
         Alert.alert("로그인이 필요합니다");
         return;
       }
@@ -191,9 +292,7 @@ export default function PostWrite() {
         const upload = await fetch("https://api.smartgauge.co.kr/upload/base64", {
           method: "POST",
           headers: {
-
             "Content-Type": "application/json",
-            "Authorization": `Bearer ${token}`
           },
           body: JSON.stringify({ filename: `img_${Date.now()}.jpg`, base64: b64 }),
         });
@@ -229,12 +328,60 @@ export default function PostWrite() {
 
         agency_call: agencyCall || undefined,
         status: "published",
+
+        highlight_color: textColor || undefined,
+        highlight_content: onetoking || undefined,
+
+        total_use: selected.has("총괄"),
+        total_fee: fees["총괄"] || undefined,
+
+        branch_use: selected.has("본부장"),
+        branch_fee: fees["본부장"] || undefined,
+
+        leader_use: selected.has("팀장"),
+        leader_fee: fees["팀장"] || undefined,
+
+        member_use: selected.has("팀원"),
+        member_fee: fees["팀원"] || undefined,
+
+        pay_use: selected2.has("일비"),
+        pay_sup: fees2.일비 || undefined,
+
+        meal_use: selected2.has("케터링"),
+        meal_sup:
+          selected2.has("케터링") && cateringYes !== null
+            ? cateringYes === "예"
+            : undefined,
+
+        house_use: selected2.has("숙소"),
+        house_sup: House.숙소 || undefined,
+
+        item1_use: selected2.has("지원1"),
+        item1_type: extraSupport["지원1"].item || undefined,
+        item1_sup: extraSupport["지원1"].amount || undefined,
+
+        item2_use: selected2.has("지원2"),
+        item2_type: extraSupport["지원2"].item || undefined,
+        item2_sup: extraSupport["지원2"].amount || undefined,
+
+        item3_use: selected2.has("지원3"),
+        item3_type: extraSupport["지원3"].item || undefined,
+        item3_sup: extraSupport["지원3"].amount || undefined,
+
+        item4_use: selected2.has("지원4"),
+        item4_type: extraSupport["지원4"].item || undefined,
+        item4_sup: extraSupport["지원4"].amount || undefined,
+
+        province: selectedRegion?.province || undefined,
+        city: selectedRegion?.city || undefined,
+
+
       };
 
       if (id) {
-        await Posts.update(Number(id), payload, token);
+        await Posts.update(Number(id), payload);
       } else {
-        await Posts.create(payload, token);
+        await Posts.create(payload, username ?? "");
       }
 
       router.back();
@@ -242,6 +389,7 @@ export default function PostWrite() {
       Alert.alert("업로드 실패", e?.message ?? "잠시 후 다시 시도해주세요");
     }
   };
+
 
   const onPickWork = ({ address, lat, lng }: LocationSel) => {
     setWorkplaceAddress(address);
@@ -718,7 +866,6 @@ export default function PostWrite() {
             />
           </View>
 
-          {/* 제출 버튼 */}
           <TouchableOpacity
             onPress={submit}
             style={{
@@ -736,7 +883,6 @@ export default function PostWrite() {
           </TouchableOpacity>
         </ScrollView>
 
-        {/* 장소 선택 모달들 */}
         <WorkPicker
           visible={showWorkModal}
           onClose={() => setShowWorkModal(false)}
@@ -760,13 +906,5 @@ export default function PostWrite() {
     </SafeAreaView >
   );
 }
-export type RadioButtonProps = {
-  label: string;
-  selected: boolean;
-  onPress: () => void;
-  activeColor?: string;
-  inactiveColor?: string;
-  style?: StyleProp<ViewStyle>;
-  labelStyle?: StyleProp<TextStyle>;
-};
+
 

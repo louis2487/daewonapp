@@ -10,7 +10,7 @@ import { store } from "../store";
 import { clearToken } from "../store/authSlice";
 
 export const API_URL = "https://api.smartgauge.co.kr";
-export type PostInput = Omit<Post, "id" | "author" | "created_at" | "province" | "city"| "liked">;
+export type PostInput = Omit<Post, "id" | "author" | "created_at" | "province" | "city" | "liked">;
 export const api: AxiosInstance = axios.create({
   baseURL: API_URL,
   timeout: 10000,
@@ -72,6 +72,35 @@ export type Post = {
   city: string,
   status: string,
   liked: boolean,
+  highlight_color?: string;
+  highlight_content?: string;
+  total_use?: boolean;
+  branch_use?: boolean;
+  leader_use?: boolean;
+  member_use?: boolean;
+  total_fee?: string;
+  branch_fee?: string;
+  leader_fee?: string;
+  member_fee?: string;
+  pay_use?: boolean;
+  meal_use?: boolean;
+  house_use?: boolean;
+  pay_sup?: string;
+  meal_sup?: boolean;
+  house_sup?: string;
+  item1_use?: boolean;
+  item1_type?: string;
+  item1_sup?: string;
+  item2_use?: boolean;
+  item2_type?: string;
+  item2_sup?: string;
+  item3_use?: boolean;
+  item3_type?: string;
+  item3_sup?: string;
+  item4_use?: boolean;
+  item4_type?: string;
+  item4_sup?: string;
+  agent?: string;
 };
 
 export type LikedListResponse<T = any> = {
@@ -98,10 +127,11 @@ export type StatusType = "published" | "closed";
 export const Posts = {
   list: async (
     opts?: {
-      username?: string; 
+      username?: string;
       cursor?: string;
       status?: "published" | "closed";
-      limit?: number }
+      limit?: number
+    }
   ): Promise<{ items: Post[]; next_cursor?: string }> => {
     const params: Record<string, any> = {};
     if (opts?.username) params.username = opts.username;
@@ -122,20 +152,13 @@ export const Posts = {
     return data;
   },
 
-  create: async (
-    payload: PostInput,
-    token: string
-  ): Promise<Post> => {
-    const { data } = await api.post("/community/posts", payload, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  create: async (payload: PostInput, username: string): Promise<Post> => {
+    const { data } = await api.post(`/community/posts/${encodeURIComponent(username)}`, payload);
     return data;
   },
 
-  update: async (id: number, patch: Partial<Post>, token: string): Promise<Post> => {
-    const { data } = await api.put(`/community/posts/${id}`, patch, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  update: async (id: number, patch: Partial<Post>): Promise<Post> => {
+    const { data } = await api.put(`/community/posts/${id}`, patch);
     return data;
   },
 

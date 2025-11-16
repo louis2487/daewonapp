@@ -74,7 +74,6 @@ export default function MyPage() {
     [tab, cursor, items, me, loading]
   );
 
-  // ✅ tab 또는 me가 바뀔 때(= me 로딩 완료 포함) 초기화 후 재요청
   useEffect(() => {
     if (!me) return;
     setCursor(undefined);

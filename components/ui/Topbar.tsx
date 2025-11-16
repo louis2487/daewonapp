@@ -15,7 +15,7 @@ export default function TopBar() {
     <View style={{ position: "relative" }}>
       <Appbar.Header mode="center-aligned" style={{
         height: 35,
-        backgroundColor: "#996633",
+        backgroundColor: "#7A1E2B",
         justifyContent: "space-around",
         borderBottomWidth: 1,
         borderColor: "black",

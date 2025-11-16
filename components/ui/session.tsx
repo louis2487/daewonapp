@@ -23,17 +23,17 @@ export default function SessionPill() {
   };
 
   const reload = useCallback(async () => {
-    const [isLoginStr, name] = await Promise.all([
+    const [isLoginStr, name, token] = await Promise.all([
       SecureStore.getItemAsync("isLogin"),
       SecureStore.getItemAsync("username"),
-       SecureStore.getItemAsync("token"), 
+      SecureStore.getItemAsync("token"), 
     ]);
     const isLogin = isLoginStr === "true";
     setStoredIsLogin(isLogin);
     setStoredUsername(name ?? null);
 
     if (isLogin && name) {
-      dispatch(setToken({ token: "secure", username: name }));
+      dispatch(setToken({ token: token??"", username: name }));
     } else {
       dispatch(clearToken());
     }
@@ -75,7 +75,7 @@ export default function SessionPill() {
         flex: 1,
         alignItems: "center",
         marginTop: -22,
-        backgroundColor: "#996633",
+        backgroundColor:"#7A1E2B" ,
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4, }}>
