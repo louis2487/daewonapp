@@ -18,7 +18,18 @@ type LocationSel = {
   lng: number;
   address?: string;
 };
-
+const mobile = (value: string) => {
+  const digits = value.replace(/[^0-9]/g, "");
+  if (digits.length < 4) return digits;
+  if (digits.length < 8)
+    return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+  return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7, 11)}`;
+};
+const comma = (value: string) => {
+  const digits = value.replace(/[^0-9]/g, "");
+  if (!digits) return "";
+  return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+};
 export default function PostWrite() {
   const dispatch = useDispatch();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -146,6 +157,7 @@ export default function PostWrite() {
           setHouseSupport(!!data.house_support);
           setOneToking(data.highlight_content ?? undefined);
           setTextColor(data.highlight_color ?? "#111111");
+          setAgencyMan(data.agent ?? undefined);
           setSelectedRegion({
             province: data.province,
             city: data.city,
@@ -375,7 +387,7 @@ export default function PostWrite() {
         province: selectedRegion?.province || undefined,
         city: selectedRegion?.city || undefined,
 
-
+        agent: agencyMan || undefined,
       };
 
       if (id) {
@@ -421,7 +433,7 @@ export default function PostWrite() {
   };
 
   const onChangeDailyFee = (v: string) =>
-    setFees2(prev => ({ ...prev, 일비: v }));
+    setFees2(prev => ({ ...prev, 일비: comma(v) }));
 
   const onChangeHouse = (v: string) =>
     setFees2(prev => ({ ...prev, 숙소: v }));
@@ -430,7 +442,7 @@ export default function PostWrite() {
     setExtraSupport(prev => ({ ...prev, [role]: { ...prev[role], item: v } }));
 
   const onChangeExtraAmount = (role: ExtraRole, v: string) =>
-    setExtraSupport(prev => ({ ...prev, [role]: { ...prev[role], amount: v } }));
+    setExtraSupport(prev => ({ ...prev, [role]: { ...prev[role], amount: comma(v) } }));
 
 
   const toggleRole2 = (role: Role2) => {
@@ -442,7 +454,7 @@ export default function PostWrite() {
   };
 
   const onChangeFee = (role: Role, v: string) =>
-    setFees(prev => ({ ...prev, [role]: v }));
+    setFees(prev => ({ ...prev, [role]: comma(v) }));
 
 
   return (
@@ -530,10 +542,11 @@ export default function PostWrite() {
             {/* 입력창 */}
             <TextInput
               placeholder="예시) 현장 한마디"
-              placeholderTextColor="#999"
+              placeholderTextColor={placeholder}
               value={onetoking}
+              maxLength={31} 
               onChangeText={setOneToking}
-              style={[inputStyle, { marginTop: 0, color: textColor }]}
+              style={[inputStyle, {  color: textColor }]}
             />
           </View>
           {/* 업종 */}
@@ -613,7 +626,7 @@ export default function PostWrite() {
                     value={fees[role]}
                     onChangeText={(v) => onChangeFee(role, v)}
                     style={inputStyle}
-                    keyboardType="default"
+                    keyboardType="number-pad"
                   />
                 </View>
               ) : null
@@ -728,8 +741,6 @@ export default function PostWrite() {
                   />
                 </View>
               )}
-
-              {/* 케터링: 예/아니오 토글 */}
               {selected2.has("케터링") && (
                 <View style={{ marginBottom: 12 }}>
                   <Text style={[label, { marginBottom: 6 }]}>케터링 지원</Text>
@@ -836,7 +847,7 @@ export default function PostWrite() {
               placeholder="예시) 010-1234-5678"
               placeholderTextColor={placeholder}
               value={agencyCall}
-              onChangeText={setAgencyCall}
+              onChangeText={(v)=>setAgencyCall(mobile(v))}
               keyboardType="phone-pad"
               style={[inputStyle, { marginBottom: 12 }]}
             />

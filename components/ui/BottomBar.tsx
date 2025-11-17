@@ -52,7 +52,7 @@ export default function BottomBar() {
     <SafeAreaView style={{ paddingBottom: 0 }} edges={['bottom']}>
       <Appbar.Header mode="center-aligned" style={{
         height: 35,
-        backgroundColor: "#7A1E2B",
+        backgroundColor:  "#4B5A2A",
         justifyContent: "space-around",
       }}>
         <Pressable

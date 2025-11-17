@@ -32,7 +32,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
     primary: "#4A6CF7",
     link: isDark ? "#90caf9" : "blue",
   };
-  const valueDark = {color: isDark ? "#fff" : "#000" } as const; 
+  const valueDark = { color: isDark ? "#fff" : "#000" } as const;
 
   const sectionCard = {
     borderRadius: 8,
@@ -45,7 +45,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
 
 
   const sectionCard2 = {
-    borderRadius:0,
+    borderRadius: 0,
     borderBottomLeftRadius: 8,
     borderBottomRightRadius: 8,
     marginTop: 0,
@@ -58,240 +58,336 @@ export default function Postcard_detail({ post }: { post: Post }) {
 
   const label = { fontSize: 16, color: colors.text } as const;
   const sub = { color: isDark ? "#fff" : "#000" } as const;
+  const welfareItems: { label: string; value: string }[] = [];
+  if (post.pay_use) {
+    welfareItems.push({
+      label: "일비",
+      value: post.pay_sup +"원"|| "지원",
+    });
+  }
 
- return (
-  <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-    <ScrollView style={{ backgroundColor: colors.background , paddingHorizontal: 10}}>
-      <Link href={{ pathname: "/[id]", params: { id: post.id } }} asChild>
-        <Pressable
-          style={{
-            flex: 1,
-            borderBottomWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: colors.background,
-          }}
-        >
+  if (post.meal_use) {
+    welfareItems.push({
+      label: "케터링",
+      value: post.meal_sup ? "지원" : "미지원",
+    });
+  }
 
-          <View
+  if (post.house_use) {
+    welfareItems.push({
+      label: "숙소",
+      value: post.house_sup || "지원",
+    });
+  }
+
+  if (post.item1_use && post.item1_type) {
+    welfareItems.push({
+      label: post.item1_type,
+      value: post.item1_sup+"원" || "지원",
+    });
+  }
+
+  if (post.item2_use && post.item2_type) {
+    welfareItems.push({
+      label: post.item2_type,
+      value: post.item2_sup+"원" || "지원",
+    });
+  }
+
+  if (post.item3_use && post.item3_type) {
+    welfareItems.push({
+      label: post.item3_type,
+      value: post.item3_sup+"원" || "지원",
+    });
+  }
+
+  if (post.item4_use && post.item4_type) {
+    welfareItems.push({
+      label: post.item4_type,
+      value: post.item4_sup+"원" || "지원",
+    });
+  }
+  return (
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
+      <ScrollView style={{ backgroundColor: colors.background, paddingHorizontal: 10 }}>
+        <Link href={{ pathname: "/[id]", params: { id: post.id } }} asChild>
+          <Pressable
             style={{
-              backgroundColor: colors.card,
-              padding: 12,
+              flex: 1,
+              borderBottomWidth: 1,
               borderColor: colors.border,
-              borderWidth: 1,
+              backgroundColor: colors.background,
             }}
           >
-            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
-              <Text style={{ fontWeight: "600", fontSize: 15, color: colors.text }}>
-                {post.author.username}
-              </Text>
-              <Text style={{ fontSize: 14, ...sub }}>
-                {new Date(post.created_at).toLocaleString()}
-              </Text>
+            <View
+              style={{
+                backgroundColor: colors.card,
+                padding: 12,
+                borderColor: colors.border,
+                borderWidth: 1,
+              }}
+            >
+              <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+                <Text style={{ fontWeight: "600", fontSize: 15, color: colors.text }}>
+                  {post.author.username}
+                </Text>
+                <Text style={{ fontSize: 14, ...sub }}>
+                  {new Date(post.created_at).toLocaleString()}
+                </Text>
+              </View>
             </View>
-          </View>
-          
-      
-          {post.image_url && <DynamicImage uri={post.image_url} />}
 
-          <Card mode="elevated" style={sectionCard2}>
-            <Card.Content>
-              <Text style={{ fontSize: 24, fontWeight: "bold", color: colors.text }}>
-                {post.title}
-              </Text>
-            </Card.Content>
-          </Card>
 
-          <WorkIdPicker
-            visible={showWorkModal}
-            onClose={() => setShowWorkModal(false)}
-            clientId="eifczgze0p"
-            initial={{
-              address: post.workplace_address || "",
-              lat: post.workplace_lat,
-              lng: post.workplace_lng,
-              zoom: 15,
-            }}
-          />
-          <BusinessIddPicker
-            visible={showBizModal}
-            onClose={() => setShowBizModal(false)}
-            clientId="eifczgze0p"
-            initial={{
-              address: post.business_address || "",
-              lat: post.business_lat,
-              lng: post.business_lng,
-              zoom: 15,
-            }}
-          />
+            {post.image_url && <DynamicImage uri={post.image_url} />}
 
-          <Card mode="elevated" style={sectionCard}>
-            <Card.Content>
-              <Text style={{ fontSize: 16, fontWeight: "bold", color: colors.text }}>
-                1차 분양 마감에 따른 추가 파격 조건 변경
-              </Text>
-            </Card.Content>
-          </Card>
+            <Card mode="elevated" style={sectionCard2}>
+              <Card.Content>
+                <Text style={{ fontSize: 24, fontWeight: "bold", color: colors.text }}>
+                  {post.title}
+                </Text>
+              </Card.Content>
+            </Card>
 
-          {/* 업종/지역 */}
-          <Card mode="elevated" style={sectionCard}>
-            <Card.Content>
-              <Text style={label}>
-                업종 : <Text style={valueDark}>{post.job_industry ?? "-"}</Text>
-              </Text>
-              <Text style={[label, { paddingTop: 15 }]}>
-                지역 : <Text style={valueDark}>{post.province} {post.city}</Text>
-              </Text>
-            </Card.Content>
-          </Card>
+            <WorkIdPicker
+              visible={showWorkModal}
+              onClose={() => setShowWorkModal(false)}
+              clientId="eifczgze0p"
+              initial={{
+                address: post.workplace_address || "",
+                lat: post.workplace_lat,
+                lng: post.workplace_lng,
+                zoom: 15,
+              }}
+            />
+            <BusinessIddPicker
+              visible={showBizModal}
+              onClose={() => setShowBizModal(false)}
+              clientId="eifczgze0p"
+              initial={{
+                address: post.business_address || "",
+                lat: post.business_lat,
+                lng: post.business_lng,
+                zoom: 15,
+              }}
+            />
 
-          {/* 모집/금액 */}
-          <Card mode="elevated" style={sectionCard}>
-            <Card.Content>
-              <Text style={label}>
-                모집 : <Text style={valueDark}>{post.job_category ?? "-"}</Text>
-              </Text>
-              <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
-                본부장 : <Text style={valueDark}>미정</Text>
-              </Text>
-              <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
-                팀장 : <Text style={valueDark}>{divideFee(post.contract_fee ?? "-", 2)}원</Text>
-              </Text>
-              <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
-                팀원 : <Text style={valueDark}>{post.contract_fee ?? "-"}원</Text>
-              </Text>
-            </Card.Content>
-          </Card>
+            <Card mode="elevated" style={sectionCard}>
+              <Card.Content>
+                <Text style={{
+                  fontSize: 16,
+                  fontWeight: "bold",
+                  color: post.highlight_color === "white" || post.highlight_color === "black" ?
+                    valueDark.color : post.highlight_color
+                }}>
+                  {post.highlight_content}
+                </Text>
+              </Card.Content>
+            </Card>
 
-          {/* 회사 정보 */}
-          <Card mode="elevated" style={sectionCard}>
-            <Card.Content>
-              <Text style={label}>
-                시행사 : <Text style={valueDark}>{post.company_developer ?? "-"}</Text>
-              </Text>
-              <Text style={[label, { paddingTop: 15 }]}>
-                시공사 : <Text style={valueDark}>{post.company_constructor ?? "-"}</Text>
-              </Text>
-              <Text style={[label, { paddingTop: 15 }]}>
-                신탁사 : <Text style={valueDark}>{post.company_trustee ?? "-"}</Text>
-              </Text>
-              <Text style={[label, { paddingTop: 15 }]}>
-                대행사 : <Text style={valueDark}>{post.company_agency ?? "-"}</Text>
-              </Text>
-            </Card.Content>
-          </Card>
+            {/* 업종/지역 */}
+            <Card mode="elevated" style={sectionCard}>
+              <Card.Content>
+                <Text style={label}>
+                  업종 : <Text style={valueDark}>{post.job_industry ?? "-"}</Text>
+                </Text>
+                <Text style={[label, { paddingTop: 15 }]}>
+                  지역 : <Text style={valueDark}>{post.province} {post.city}</Text>
+                </Text>
+              </Card.Content>
+            </Card>
 
-          {/* 후생 */}
-          <Card mode="elevated" style={sectionCard}>
-            <Card.Content>
-              <Text style={label}>
-                일비 : <Text style={valueDark}>{post.pay_support ? "지원" : "미지원"}</Text>
-              </Text>
-              <Text style={[label, { paddingTop: 15 }]}>
-                식비 : <Text style={valueDark}>{post.meal_support ? "지원" : "미지원"}</Text>
-              </Text>
-              <Text style={[label, { paddingTop: 15 }]}>
-                숙소 : <Text style={valueDark}>{post.house_support ? "지원" : "미지원"}</Text>
-              </Text>
-            </Card.Content>
-          </Card>
+            {/* 모집/금액 */}
+            <Card mode="elevated" style={sectionCard}>
+              <Card.Content>
+                <Text style={label}>
+                  모집 :{" "}
+                  <Text style={valueDark}>
+                    {[
+                      post.total_use ? "총괄" : null,
+                      post.branch_use ? "본부장" : null,
+                      post.leader_use ? "팀장" : null,
+                      post.member_use ? "팀원" : null,
+                    ]
+                      .filter(Boolean)
+                      .join("/") || "미정"}
+                  </Text>
+                </Text>
+                {post.total_use && (
+                  <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
+                    총괄 :{" "}
+                    <Text style={valueDark}>
+                      {post.total_fee ? `${post.total_fee}원` : "협의"}
+                    </Text>
+                  </Text>
+                )}
+                {/* 본부장 */}
+                {post.branch_use && (
+                  <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
+                    본부장 :{" "}
+                    <Text style={valueDark}>
+                      {post.branch_fee ? `${post.branch_fee}원` : "협의"}
+                    </Text>
+                  </Text>
+                )}
 
-          {/* 상세 내용 (본문은 라벨/값 구조가 아니라 기존 유지) */}
-          <Card mode="elevated" style={sectionCard}>
-            <Card.Content>
+                {/* 팀장 */}
+                {post.leader_use && (
+                  <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
+                    팀장 :{" "}
+                    <Text style={valueDark}>
+                      {post.leader_fee ? `${post.leader_fee}원` : "협의"}
+                    </Text>
+                  </Text>
+                )}
+
+                {/* 팀원 */}
+                {post.member_use && (
+                  <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
+                    팀원 :{" "}
+                    <Text style={valueDark}>
+                      {post.member_fee ? `${post.member_fee}원` : "협의"}
+                    </Text>
+                  </Text>
+                )}
+
+              </Card.Content>
+            </Card>
+
+            {/* 회사 정보 */}
+            <Card mode="elevated" style={sectionCard}>
+              <Card.Content>
+                <Text style={label}>
+                  시행사 : <Text style={valueDark}>{post.company_developer ?? "-"}</Text>
+                </Text>
+                <Text style={[label, { paddingTop: 15 }]}>
+                  시공사 : <Text style={valueDark}>{post.company_constructor ?? "-"}</Text>
+                </Text>
+                <Text style={[label, { paddingTop: 15 }]}>
+                  신탁사 : <Text style={valueDark}>{post.company_trustee ?? "-"}</Text>
+                </Text>
+                <Text style={[label, { paddingTop: 15 }]}>
+                  대행사 : <Text style={valueDark}>{post.company_agency ?? "-"}</Text>
+                </Text>
+              </Card.Content>
+            </Card>
+
+            {/* 근무후생 */}
+            <Card mode="elevated" style={sectionCard}>
+              <Card.Content>
+                {welfareItems.length === 0 ? (
+                  <Text style={[label]}>
+                    <Text style={valueDark}>지원 없음</Text>
+                  </Text>
+                ) : (
+                  welfareItems.map((item, index) => (
+                    <Text
+                      key={index}
+                      style={[label, { paddingTop: index === 0 ? 0 : 15 }]}
+                    >
+                      {item.label} :{" "}
+                      <Text style={valueDark}>{item.value}</Text>
+                    </Text>
+                  ))
+                )}
+              </Card.Content>
+            </Card>
+
+            {/* 상세 내용 (본문은 라벨/값 구조가 아니라 기존 유지) */}
+            <Card mode="elevated" style={sectionCard}>
+              <Card.Content>
+                <Text
+                  style={{
+                    fontSize: 16,
+                    marginBottom: 0,
+                    lineHeight: 30,
+                    color: colors.text,
+                  }}
+                >
+                  {post.content ? String(post.content) : ""}
+                </Text>
+              </Card.Content>
+            </Card>
+
+            {/* 연락처 */}
+            <Card mode="elevated" style={{ ...sectionCard, borderRadius: 4, marginBottom: 5 }}>
+              <Card.Content>
+                <Text style={label}>
+                  {post.agent} : <Text style={valueDark}>{formatPhone(post.agency_call) ?? "-"}</Text>
+                </Text>
+              </Card.Content>
+            </Card>
+
+            {/* 사업지 주소 */}
+            <View
+              style={{
+                marginBottom: 5,
+                borderRadius: 8,
+                backgroundColor: colors.card,
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
               <Text
                 style={{
-                  fontSize: 16,
-                  marginBottom: 0,
-                  paddingTop: 8,
-                  lineHeight: 30,
+                  marginBottom: -10,
+                  fontWeight: "bold",
+                  fontSize: 18,
+                  paddingHorizontal: 16,
+                  marginTop: 16,
                   color: colors.text,
                 }}
               >
-                {post.content ? String(post.content) : ""}
+                사업지 주소
               </Text>
-            </Card.Content>
-          </Card>
 
-          {/* 연락처 */}
-          <Card mode="elevated" style={{ ...sectionCard, borderRadius: 4, marginBottom: 5 }}>
-            <Card.Content>
-              <Text style={label}>
-                이건호 본부장 : <Text style={valueDark}>{formatPhone(post.agency_call) ?? "-"}</Text>
-              </Text>
-            </Card.Content>
-          </Card>
+              <NaverMap
+                title=""
+                placeholder="사업지 주소"
+                address={post.business_address}
+                lat={post.business_lat}
+                lng={post.business_lng}
+                under={2}
+                onOpenModal={() => setShowBizModal(true)}
+              />
+            </View>
 
-          {/* 사업지 주소 */}
-          <View
-            style={{
-              marginBottom: 5,
-              borderRadius: 8,
-              backgroundColor: colors.card,
-              borderWidth: 1,
-              borderColor: colors.border,
-            }}
-          >
-            <Text
+            {/* 근무지 주소 */}
+            <View
               style={{
-                marginBottom: -10,
-                fontWeight: "bold",
-                fontSize: 18,
-                paddingHorizontal: 16,
-                marginTop: 16,
-                color: colors.text,
+                marginBottom: 5,
+                borderRadius: 8,
+                backgroundColor: colors.card,
+                borderWidth: 1,
+                borderColor: colors.border,
               }}
             >
-              사업지 주소
-            </Text>
+              <Text
+                style={{
+                  paddingTop: 16,
+                  marginBottom: -10,
+                  fontWeight: "bold",
+                  fontSize: 18,
+                  paddingHorizontal: 16,
+                  color: colors.text,
+                }}
+              >
+                근무지 주소
+              </Text>
 
-            <NaverMap
-              title=""
-              placeholder="사업지 주소"
-              address={post.business_address}
-              lat={post.business_lat}
-              lng={post.business_lng}
-              under={2}
-              onOpenModal={() => setShowBizModal(true)}
-            />
-          </View>
-
-          {/* 근무지 주소 */}
-          <View
-            style={{
-              marginBottom: 5,
-              borderRadius: 8,
-              backgroundColor: colors.card,
-              borderWidth: 1,
-              borderColor: colors.border,
-            }}
-          >
-            <Text
-              style={{
-                paddingTop: 16,
-                marginBottom: -10,
-                fontWeight: "bold",
-                fontSize: 18,
-                paddingHorizontal: 16,
-                color: colors.text,
-              }}
-            >
-              근무지 주소
-            </Text>
-
-            <NaverMap
-              title=""
-              placeholder="근무지 주소"
-              address={post.workplace_address}
-              lat={post.workplace_lat}
-              lng={post.workplace_lng}
-              onOpenModal={() => setShowWorkModal(true)}
-            />
-          </View>
-        </Pressable>
-      </Link>
-    </ScrollView>
-  </SafeAreaView>
-);
+              <NaverMap
+                title=""
+                placeholder="근무지 주소"
+                address={post.workplace_address}
+                lat={post.workplace_lat}
+                lng={post.workplace_lng}
+                onOpenModal={() => setShowWorkModal(true)}
+              />
+            </View>
+          </Pressable>
+        </Link>
+      </ScrollView>
+    </SafeAreaView>
+  );
 
 }
 
@@ -314,9 +410,9 @@ function DynamicImage({ uri }: { uri: string }) {
         width: cardWidth,
         height,
         resizeMode: "cover",
-  
-        alignSelf: "center",      
-        
+
+        alignSelf: "center",
+
       }}
     />
   );

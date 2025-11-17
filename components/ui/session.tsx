@@ -75,7 +75,7 @@ export default function SessionPill() {
         flex: 1,
         alignItems: "center",
         marginTop: -22,
-        backgroundColor:"#7A1E2B" ,
+        backgroundColor: "#4B5A2A" ,
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4, }}>

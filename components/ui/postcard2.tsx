@@ -39,9 +39,20 @@ export default function Postcard({ post }: { post: Post }) {
     
               }}
             >
-              <Text style={{ fontSize: 15, color: "#8B0000", fontWeight: "bold"}} numberOfLines={1}>
-                {post.job_category}/{formatToMan(post.contract_fee)}
-              </Text>
+             <Text style={{ fontSize: 15, color: "#8B0000", fontWeight: "bold", marginTop: 0 }} numberOfLines={1}>
+                             {[
+                               post.total_use ? "총괄" : null,
+                               post.branch_use ? "본부장" : null,
+                               post.leader_use ? "팀장" : null,
+                               post.member_use ? "팀원" : null,
+                             ]
+                               .filter(Boolean)
+                               .join("/") || "미정"}
+                             {post.total_use ? "/" + formatToMan(post.total_fee) : ""}
+                             {post.branch_use ? "/" + formatToMan(post.branch_fee) : ""}
+                             {post.leader_use ? "/" + formatToMan(post.leader_fee) : ""}
+                             {post.member_use ? "/" + formatToMan(post.member_fee) : ""}
+                           </Text>
             </View>
           </View>
         </View>
@@ -55,7 +66,7 @@ function formatToMan(value?: string) {
   if (!value) return "";
   const num = parseInt(value.replace(/,/g, ""), 10);
   const man = num / 10000;
-  return man % 1 === 0 ? `${man}만원` : `${man.toFixed(1)}만원`;
+  return man % 1 === 0 ? `${man}` : `${man.toFixed(1)}`;
 }
 function simpleProvince(p?: string) {
   if (!p) return "";

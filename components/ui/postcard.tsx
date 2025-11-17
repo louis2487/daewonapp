@@ -19,9 +19,7 @@ export default function Postcard({ post }: { post: Post }) {
             right: 3,
             zIndex: 10,
           }}
-
         />
-
         <View style={{ flexDirection: "row" }}>
           {post.image_url && (
             <Image
@@ -39,7 +37,7 @@ export default function Postcard({ post }: { post: Post }) {
                 {post.title}
               </Text></View>
 
-            <Text allowFontScaling={false} style={{ fontSize: 17, color: "#003366", fontWeight: "bold", marginTop: isSingleLine ? 20 : 0, includeFontPadding: false }} numberOfLines={1}>
+            <Text allowFontScaling={false} style={{ fontSize: 17, color: "#003366", fontWeight: "bold", marginTop: isSingleLine ? 20 : 0 }} numberOfLines={1}>
               {post.job_industry}/{simpleProvince(post.province)}/{post.city}
             </Text>
 
@@ -51,13 +49,24 @@ export default function Postcard({ post }: { post: Post }) {
               }}
             >
               <Text style={{ fontSize: 17, color: "#8B0000", fontWeight: "bold", marginTop: 0 }} numberOfLines={1}>
-                {post.job_category}/{formatToMan(post.contract_fee)}
+                {[
+                  post.total_use ? "총괄" : null,
+                  post.branch_use ? "본부장" : null,
+                  post.leader_use ? "팀장" : null,
+                  post.member_use ? "팀원" : null,
+                ]
+                  .filter(Boolean)
+                  .join("/") || "미정"}
+                {post.total_use ? "/" + formatToMan(post.total_fee) : ""}
+                {post.branch_use ? "/" + formatToMan(post.branch_fee) : ""}
+                {post.leader_use ? "/" + formatToMan(post.leader_fee) : ""}
+                {post.member_use ? "/" + formatToMan(post.member_fee) : ""}
               </Text>
             </View>
           </View>
         </View>
-        <Text style={{ color: "#666", fontSize: 16, fontWeight: "bold", marginStart: 10 }}>
-          1차 분양 마감에 따른 추가 파격 조건 변경
+        <Text style={{ color: post.highlight_color, fontSize: 16, fontWeight: "bold", marginStart:15 }}>
+          {post.highlight_content}
         </Text>
 
       </Pressable>
@@ -68,7 +77,7 @@ function formatToMan(value?: string) {
   if (!value) return "";
   const num = parseInt(value.replace(/,/g, ""), 10);
   const man = num / 10000;
-  return man % 1 === 0 ? `${man}만원` : `${man.toFixed(1)}만원`;
+  return man % 1 === 0 ? `${man}` : `${man.toFixed(1)}`;
 }
 function simpleProvince(p?: string) {
   if (!p) return "";
