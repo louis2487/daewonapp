@@ -101,6 +101,8 @@ export type Post = {
   item4_type?: string;
   item4_sup?: string;
   agent?: string;
+  post_type?: number;
+  card_type?: number;
 };
 
 export type LikedListResponse<T = any> = {
@@ -138,7 +140,6 @@ export const Posts = {
     if (opts?.cursor) params.cursor = opts.cursor;
     if (opts?.status) params.status = opts.status;
     if (opts?.limit) params.limit = opts.limit;
-
     try {
       const { data } = await api.get("/community/posts", { params });
       return data ?? { items: [], next_cursor: undefined };
@@ -220,15 +221,31 @@ export type Comment = {
   username: string;
   content: string;
   created_at: string;
-
 };
 
 export const Comments = {
   list: (postId: number, cursor?: string, limit = 20) =>
-    api.get(`/community/posts/${postId}/comments`, { params: { cursor, limit } })
-      .then(r => r.data as { items: Comment[]; next_cursor?: string }),
-  create: (postId: number, content: string, token: string) =>
-    api.post(`/community/posts/${postId}/comments`, { content }, {
-      headers: { Authorization: `Bearer ${token}` },
-    }).then(r => r.data as Comment),
+    api
+      .get(`/community/posts/${postId}/comments`, {
+        params: { cursor, limit },
+      })
+      .then(
+        (r) =>
+          r.data as {
+            items: Comment[];
+            next_cursor?: string;
+          },
+      ),
+
+  create: async (postId: number, username: string, content: string) => {
+    try {
+      const { data } = await api.post(
+        `/community/posts/${postId}/comments/${encodeURIComponent(username)}`,
+        { content },
+      );
+      return { ok: true, comment: data as Comment };
+    } catch (e) {
+      return { ok: false, error: (e as Error).message };
+    }
+  },
 };

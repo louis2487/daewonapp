@@ -6,6 +6,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { useSelector } from "react-redux";
 import BottomBar from "../components/ui/BottomBar";
+import NewsPreviewSection from "../components/ui/newspreview";
 import PostCard from "../components/ui/postcard";
 import PostCard2 from "../components/ui/postcard2";
 import { Posts, type Post } from "../lib/api";
@@ -107,7 +108,7 @@ export default function Postlist() {
               }}
             >
               <Text style={{
-                color: "black", fontSize: 30, justifyContent: "center", textAlign: "center", fontFamily: "PlusFont1",marginTop:-8,
+                color: "black", fontSize: 30, justifyContent: "center", textAlign: "center", fontFamily: "PlusFont1", marginTop: -8,
               }}>
                 분양프로 구인 광고
               </Text>
@@ -140,8 +141,8 @@ export default function Postlist() {
                 }}
               >
                 <Text style={{
-                color: "black", fontSize: 30, justifyContent: "center", textAlign: "center", fontFamily: "PlusFont1", marginTop:-8,
-              }}>
+                  color: "black", fontSize: 30, justifyContent: "center", textAlign: "center", fontFamily: "PlusFont1", marginTop: -8,
+                }}>
                   배너 광고
                 </Text>
               </View>
@@ -160,21 +161,21 @@ export default function Postlist() {
                   borderRadius: 6,
                   shadowOpacity: 0.2,
                   shadowRadius: 4,
-                  marginLeft: 5, 
+                  marginLeft: 5,
                 }}
               >
-
                 <Text style={{
-                color: "black", fontSize: 25,  textAlign: "center", fontFamily: "PlusFont1", marginTop:-6,
-              }}>
+                  color: "black", fontSize: 25, textAlign: "center", fontFamily: "PlusFont1", marginTop: -6,
+                }}>
                   분양프로
                 </Text>
-                 <Text style={{
-                color: "black", fontSize: 25,  textAlign: "center", fontFamily: "PlusFont1", marginTop:-23,
-              }}>공유하기
+                <Text style={{
+                  color: "black", fontSize: 25, textAlign: "center", fontFamily: "PlusFont1", marginTop: -23,
+                }}>공유하기
                 </Text>
               </View>
             </View>
+            <NewsPreviewSection/>
           </View>
         }
 

@@ -388,6 +388,7 @@ export default function PostWrite() {
         city: selectedRegion?.city || undefined,
 
         agent: agencyMan || undefined,
+      
       };
 
       if (id) {
