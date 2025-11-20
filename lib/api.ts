@@ -147,6 +147,30 @@ export const Posts = {
       return { items: [], next_cursor: undefined };
     }
   },
+  
+  listByType: async (
+    postType: number,
+    opts?: {
+      username?: string;
+      cursor?: string;
+      status?: "published" | "closed";
+      limit?: number;
+    }
+  ): Promise<{ items: Post[]; next_cursor?: string }> => {
+    const params: Record<string, any> = {};
+
+    if (opts?.username) params.username = opts.username;
+    if (opts?.cursor) params.cursor = opts.cursor;
+    if (opts?.status) params.status = opts.status;
+    if (opts?.limit) params.limit = opts.limit;
+
+    try {
+      const { data } = await api.get(`/community/posts/type/${postType}`, { params });
+      return data ?? { items: [], next_cursor: undefined };
+    } catch (e) {
+      return { items: [], next_cursor: undefined };
+    }
+  },
 
   get: async (id: number): Promise<Post> => {
     const { data } = await api.get(`/community/posts/${id}`);

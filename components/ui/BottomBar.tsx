@@ -3,8 +3,8 @@ import { Province, setProvince } from "@/store/regionSlice";
 import { Ionicons } from '@expo/vector-icons';
 import { Picker } from "@react-native-picker/picker";
 import { router } from "expo-router";
-import React, { useMemo, useState } from "react";
-import { Alert, Modal, Pressable, Text, useColorScheme } from "react-native";
+import React, { useEffect, useMemo, useState } from "react";
+import { Alert, BackHandler, Modal, Pressable, Text, useColorScheme } from "react-native";
 import { Appbar } from "react-native-paper";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from "react-redux";
@@ -27,7 +27,18 @@ export default function BottomBar() {
     { id: "부산 에코델타시티 아테라", lat: 35.1388221, lng: 128.907277, title: "부산광역시", desc: "강서구" },
   ], []);
 
+useEffect(() => {
+    if (!visible) return; // 모달 안 열려 있으면 리스너 등록 안 함
 
+    const backHandler = BackHandler.addEventListener(
+      "hardwareBackPress",
+      () => {
+        onClose();   // 모달 닫기
+        return true; // 기본 뒤로가기(페이지 pop) 막기
+      }
+    );
+    return () => backHandler.remove();
+  }, [visible]);
   const colors = {
     background: isDark ? "#000" : "#fff",
     card: isDark ? "#1c1c1e" : "#f9f9f9",
@@ -130,7 +141,6 @@ export default function BottomBar() {
             }}
             onPress={onClose}
           >
-            {/* ✅ 내부 내용은 터치 이벤트 막기 */}
             <Pressable
               style={{
                 margin: 20,
@@ -138,7 +148,7 @@ export default function BottomBar() {
                 borderRadius: 12,
                 padding: 16,
               }}
-              onPress={(e) => e.stopPropagation()} // 내부 터치시 모달 유지
+              onPress={(e) => e.stopPropagation()} 
             >
               <Text
                 style={{

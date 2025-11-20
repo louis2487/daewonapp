@@ -73,6 +73,17 @@ export default function SignupScreen() {
           />
         </View>
 
+           <View>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>비밀번호 확인</Text>
+          <TextInput
+            placeholder="password"
+            placeholderTextColor={isDark ? "#888" : "#666"}
+            value={password}
+            onChangeText={setPassword}
+            style={inputStyle}
+          />
+        </View>
+
         <View>
           <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>성함</Text>
           <TextInput

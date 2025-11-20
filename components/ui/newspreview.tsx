@@ -25,11 +25,11 @@ export default function NewsPreviewSection() {
   (async () => {
     try {
       setLoading(true);
-      const { items: allItems } = await Posts.list({
+      const  { items } = await Posts.listByType(2,{
         status: "published",
       });
-      const newsOnly = allItems.filter((item) => item.post_type === 2);
-      setItems(newsOnly.slice(0, 3));
+     
+      setItems(items.slice(0, 3));
     } finally {
       setLoading(false);
     }

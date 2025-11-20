@@ -1,4 +1,3 @@
-// app/news-board.tsx
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -36,8 +35,8 @@ export default function NewBoard() {
       try {
         setLoading(true);
         const [newsRes, comRes] = await Promise.all([
-          Posts.list({ status: "published",  limit: 30 }), 
-          Posts.list({ status: "published",  limit: 50 }), 
+          Posts.listByType(2,{ status: "published",  limit: 30 }), 
+          Posts.listByType(3,{ status: "published",  limit: 50 }), 
         ]);
         setNews(newsRes.items);
         setCommunity(comRes.items);
@@ -91,9 +90,6 @@ export default function NewBoard() {
             }}
           >
             <Text style={{ fontSize: 11, color: colors.subText }}>
-              {post.author?.username}
-            </Text>
-            <Text style={{ fontSize: 11, color: colors.subText }}>
               {new Date(post.created_at).toLocaleDateString("ko-KR")}
             </Text>
           </View>
@@ -111,17 +107,7 @@ export default function NewBoard() {
           backgroundColor: colors.background,
         }}
       >
-        <Text
-          style={{
-            fontSize: 20,
-            fontWeight: "bold",
-            color: colors.text,
-            marginBottom: 12,
-          }}
-        >
-          분양 뉴스 & 분양인 수다
-        </Text>
-
+    
         {loading && (
           <View style={{ paddingVertical: 20 }}>
             <ActivityIndicator />
@@ -132,7 +118,7 @@ export default function NewBoard() {
         <View style={{ marginBottom: 20 }}>
           <Text
             style={{
-              fontSize: 17,
+              fontSize: 23,
               fontWeight: "bold",
               color: colors.text,
               marginBottom: 8,
@@ -152,16 +138,15 @@ export default function NewBoard() {
 
         <View
           style={{
-            height: 1,
             backgroundColor: colors.border,
             marginVertical: 8,
           }}
         />
 
-        <View style={{ marginTop: 10 }}>
+        <View style={{ marginTop: 0 }}>
           <Text
             style={{
-              fontSize: 17,
+              fontSize: 23,
               fontWeight: "bold",
               color: colors.text,
               marginBottom: 8,
