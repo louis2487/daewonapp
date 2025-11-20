@@ -15,30 +15,12 @@ export default function TopBar() {
     <View style={{ position: "relative" }}>
       <Appbar.Header mode="center-aligned" style={{
         height: 35,
-        backgroundColor:  "#4B5A2A",
+        backgroundColor: "#4B5A2A",
         justifyContent: "space-around",
         borderBottomWidth: 1,
         borderColor: "black",
         overflow: "visible"
       }}>
-        <Pressable
-          onPress={() => router.push("/list")}
-          style={{
-            flex: 1,
-            alignItems: "center",
-            justifyContent: "center",
-            paddingVertical: 10,
-            marginTop: -16,
-          }}
-        >
-          <Ionicons name="home" size={24} color="white" />
-          <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
-            첫화면
-          </Text>
-        </Pressable>
-
-        <Session />
-
         <Pressable
           onPress={() => router.push("/write")}
           style={{
@@ -56,6 +38,7 @@ export default function TopBar() {
         </Pressable>
 
 
+
         <Pressable
           onPress={() => setOpen((v) => !v)}
           style={{
@@ -71,6 +54,25 @@ export default function TopBar() {
             알림
           </Text>
         </Pressable>
+
+        <Pressable
+          onPress={() => router.push("/list")}
+          style={{
+            flex: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            paddingVertical: 10,
+            marginTop: -16,
+          }}
+        >
+          <Ionicons name="home" size={24} color="white" />
+          <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
+            첫화면
+          </Text>
+        </Pressable>
+
+
+        <Session />
 
         <Pressable
           onPress={() => {
