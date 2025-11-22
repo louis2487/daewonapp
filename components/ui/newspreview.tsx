@@ -1,18 +1,18 @@
 // components/NewsPreviewSection.tsx
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Pressable, Text, View, useColorScheme } from "react-native";
 import { Card } from "react-native-paper";
 import type { Post } from "../../lib/api";
 import { Posts } from "../../lib/api";
-
 export default function NewsPreviewSection() {
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
 
   const colors = {
     background: "#fff",
-    card:  "#fff",
+    card: "#fff",
     text: "#000",
     border: "#333",
     primary: "#4A6CF7",
@@ -21,20 +21,20 @@ export default function NewsPreviewSection() {
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
 
- useEffect(() => {
-  (async () => {
-    try {
-      setLoading(true);
-      const  { items } = await Posts.listByType(2,{
-        status: "published",
-      });
-     
-      setItems(items.slice(0, 3));
-    } finally {
-      setLoading(false);
-    }
-  })();
-}, []);
+  useEffect(() => {
+    (async () => {
+      try {
+        setLoading(true);
+        const { items } = await Posts.listByType(2, {
+          status: "published",
+        });
+
+        setItems(items.slice(0, 3));
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
 
   if (loading && items.length === 0) {
     return (
@@ -48,69 +48,92 @@ export default function NewsPreviewSection() {
     return null;
   }
 
-  return (
-    <Pressable
-      onPress={() => router.push("/newboard")} 
+return (
+  <Pressable
+    onPress={() => router.push("/listboard")}
+    style={{
+      marginHorizontal: 0,
+      marginTop: 0,
+      marginBottom: 6, // 10 → 6으로 줄임
+    }}
+  >
+    <Card
+      mode="elevated"
       style={{
-        marginHorizontal: 0,
-        marginTop: 0,
-        marginBottom: 10,
+        borderRadius: 12,
+        backgroundColor: colors.card,
+        borderWidth: 1,
+        borderColor: colors.border,
       }}
     >
-      <Card
-        mode="elevated"
+      <Card.Content
         style={{
-          borderRadius: 12,
-          backgroundColor: colors.card,
-          borderWidth: 1,
-          borderColor: colors.border,
+          paddingTop: 6,
+          paddingBottom: 4,   // 6 → 4
+          paddingHorizontal: 12,
         }}
       >
-        <Card.Content>
-          <View
+        {/* 제목 + 더보기 */}
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+            alignItems: "center",
+            marginBottom: 6,
+          }}
+        >
+          <Text
             style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-              marginBottom: 4,
+              fontSize: 20,
+              fontWeight: "bold",
+              color: colors.text,
+            }}
+          >
+            분양 뉴스
+          </Text>
+
+          <View style={{ flexDirection: "row", alignItems: "center" }}>
+            <Text
+              style={{
+                fontSize: 16,
+                color: colors.primary,
+                marginRight: 2,
+              }}
+            >
+              더보기
+            </Text>
+            <Ionicons
+              name="chevron-forward"
+              size={16}
+              color={colors.primary}
+            />
+          </View>
+        </View>
+
+        {/* 뉴스 항목 */}
+        {items.map((post) => (
+          <View
+            key={post.id}
+            style={{
+              paddingVertical: 3,  
+              borderTopWidth: 0.5,
+              borderTopColor: colors.border,
             }}
           >
             <Text
               style={{
-                fontSize: 20,
-                fontWeight: "bold",
-                marginBottom:5,
-                marginTop:-8,
+                fontSize: 15,
                 color: colors.text,
               }}
+              numberOfLines={1}
             >
-              분양 뉴스
+              • {post.title}
             </Text>
           </View>
+        ))}
+      </Card.Content>
+    </Card>
+  </Pressable>
+);
 
-          {items.map((post) => (
-            <View
-              key={post.id}
-              style={{
-                paddingVertical: 6,
-                borderTopWidth: 0.5,
-                borderTopColor: colors.border,
-              }}
-            >
-              <Text
-                style={{
-                  fontSize: 15,
-                  color: colors.text,
-                  marginTop:-3,
-                }}
-                numberOfLines={1}
-              >
-                • {post.title}
-              </Text>
-            </View>
-          ))}
-        </Card.Content>
-      </Card>
-    </Pressable>
-  );
 }

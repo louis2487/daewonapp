@@ -69,21 +69,22 @@ export default function Postlist() {
     }, [load])
   );
 
-  const { headData, tailData } = useMemo(() => {
-    const FIRST_N = 30;
-    if (!items || items.length === 0) return { headData: [], tailData: [] as Post[] };
-    return {
-      headData: items.slice(0, FIRST_N),
-      tailData: items.slice(FIRST_N),
-    };
-  }, [items]);
+  const { type1Items, type2Items } = useMemo(() => {
+  if (!items || items.length === 0) {
+    return { type1Items: [] as Post[], type2Items: [] as Post[] };
+  }
+  return {
+    type1Items: items.filter((p) => p.card_type !== 2),
+    type2Items: items.filter((p) => p.card_type === 2),
+  };
+}, [items]);
 
   return (
     <View style={{ flex: 1 }}>
 
       <FlatList
         style={{ flex: 1, backgroundColor: "#E5C196", paddingHorizontal: 10, paddingTop: 3 }}
-        data={headData}
+        data={type1Items}
         keyExtractor={(p) => String(p.id)}
 
         ListHeaderComponent={
@@ -175,7 +176,7 @@ export default function Postlist() {
                 </Text>
               </View>
             </View>
-            <NewsPreviewSection/>
+            <NewsPreviewSection />
           </View>
         }
 
@@ -187,21 +188,26 @@ export default function Postlist() {
               backgroundColor: "#fff",
               borderRadius: 15,
               marginBottom: 4,
-              overflow: 'hidden',
+              overflow: "hidden",
               padding: 1,
               borderWidth: 1,
               borderColor: "black",
             }}
-          ><GuardedTouch
-            enabled={!Boolean(storedIsLogin)}
-            onRequireLogin={() => {
-              Alert.alert("알림", "로그인이 필요합니다.");
-            }}
           >
-              <PostCard post={item} /></GuardedTouch>
+            <GuardedTouch
+              enabled={!Boolean(storedIsLogin)}
+              onRequireLogin={() => {
+                Alert.alert("알림", "로그인이 필요합니다.");
+              }}
+            >
+              {item.card_type === 2 ? (
+                <PostCard2 post={item} />
+              ) : (
+                <PostCard post={item} />
+              )}
+            </GuardedTouch>
           </View>
         )}
-
 
         refreshControl={
           <RefreshControl
@@ -225,7 +231,7 @@ export default function Postlist() {
 
         ListFooterComponent={
           <View style={{ paddingBottom: 3 }}>
-            {tailData.map((item) => (
+            {type2Items.map((item) => (
               <View
                 key={String(item.id)}
                 style={{

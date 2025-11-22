@@ -77,7 +77,7 @@ export default function TopBar() {
         <Pressable
           onPress={() => {
             if (username)
-              router.push("/mypage");
+              router.push("/myboard");
             else
               router.push("/check2");
           }}

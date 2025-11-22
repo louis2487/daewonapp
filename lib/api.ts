@@ -5,9 +5,9 @@ import axios, {
   AxiosResponse,
   InternalAxiosRequestConfig
 } from "axios";
-import type { RootState } from "../store";
 import { store } from "../store";
 import { clearToken } from "../store/authSlice";
+import type { RootState } from "../store/index";
 
 export const API_URL = "https://api.smartgauge.co.kr";
 export type PostInput = Omit<Post, "id" | "author" | "created_at" | "province" | "city" | "liked">;
@@ -147,7 +147,7 @@ export const Posts = {
       return { items: [], next_cursor: undefined };
     }
   },
-  
+
   listByType: async (
     postType: number,
     opts?: {
@@ -179,6 +179,18 @@ export const Posts = {
 
   create: async (payload: PostInput, username: string): Promise<Post> => {
     const { data } = await api.post(`/community/posts/${encodeURIComponent(username)}`, payload);
+    return data;
+  },
+
+  createByType: async (
+    payload: PostInput,
+    username: string,
+    postType: number
+  ): Promise<Post> => {
+    const { data } = await api.post(
+      `/community/posts/${encodeURIComponent(username)}/type/${postType}`,
+      payload
+    );
     return data;
   },
 

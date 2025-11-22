@@ -1,3 +1,4 @@
+// app/community-list.tsx
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -13,7 +14,7 @@ import { Card } from "react-native-paper";
 import type { Post } from "../lib/api";
 import { Posts } from "../lib/api";
 
-export default function NewBoard() {
+export default function CommunityList() {
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
 
@@ -26,30 +27,30 @@ export default function NewBoard() {
     subText: isDark ? "#aaa" : "#666",
   };
 
-  const [news, setNews] = useState<Post[]>([]);
-  const [community, setCommunity] = useState<Post[]>([]);
+  const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
       try {
         setLoading(true);
-        const [newsRes, comRes] = await Promise.all([
-          Posts.listByType(2,{ status: "published",  limit: 30 }), 
-          Posts.listByType(3,{ status: "published",  limit: 50 }), 
-        ]);
-        setNews(newsRes.items);
-        setCommunity(comRes.items);
+        const res = await Posts.listByType(3, {
+          status: "published",
+          limit: 100,
+        });
+        setItems(res.items);
       } finally {
         setLoading(false);
       }
     })();
   }, []);
 
-  const renderPostCard = (post: Post) => (
+  const renderCard = (post: Post) => (
     <Pressable
       key={post.id}
-      onPress={() => router.push({ pathname: "/[id]", params: { id: String(post.id) } })}
+      onPress={() =>
+        router.push({ pathname: "/[id]", params: { id: String(post.id) } })
+      }
       style={{ marginBottom: 8 }}
     >
       <Card
@@ -61,27 +62,26 @@ export default function NewBoard() {
           borderColor: colors.border,
         }}
       >
-        <Card.Content>
+        <Card.Content
+          style={{
+            paddingVertical: 6, // 상하 패딩 축소
+            paddingStart: 8,
+          }}
+        >
+          {/* 제목 */}
           <Text
             style={{
               fontSize: 15,
               fontWeight: "bold",
               color: colors.text,
-              marginBottom: 2,
+              marginBottom: 4,
             }}
-            numberOfLines={2}
+            numberOfLines={1}
           >
             {post.title}
           </Text>
-          <Text
-            style={{
-              fontSize: 12,
-              color: colors.subText,
-            }}
-            numberOfLines={2}
-          >
-            {post.content}
-          </Text>
+
+          {/* 하단 영역: 좌측 username / 우측 날짜시간 */}
           <View
             style={{
               flexDirection: "row",
@@ -89,8 +89,14 @@ export default function NewBoard() {
               marginTop: 6,
             }}
           >
+            {/* 좌측: 작성자 */}
             <Text style={{ fontSize: 11, color: colors.subText }}>
-              {new Date(post.created_at).toLocaleDateString("ko-KR")}
+              {post.author?.username ?? "익명"}
+            </Text>
+
+            {/* 우측: 날짜 시간 */}
+            <Text style={{ fontSize: 11, color: colors.subText }}>
+              {new Date(post.created_at).toLocaleString("ko-KR")}
             </Text>
           </View>
         </Card.Content>
@@ -104,65 +110,61 @@ export default function NewBoard() {
         contentContainerStyle={{
           paddingHorizontal: 12,
           paddingVertical: 12,
-          backgroundColor: colors.background,
         }}
       >
-    
+        {/* 상단 헤더: 제목 + 글 작성 버튼 */}
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            marginBottom: 12,
+          }}
+        >
+          <Text
+            style={{
+              fontSize: 22,
+              fontWeight: "bold",
+              color: colors.text,
+            }}
+          >
+            분양인 수다
+          </Text>
+
+          <Pressable
+            onPress={() => router.push("/write3")}
+            style={{
+              paddingHorizontal: 12,
+              paddingVertical: 7,
+              borderRadius: 16,
+              backgroundColor: colors.primary, 
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 13,
+                color: "#fff", 
+                fontWeight: "600",
+              }}
+            >
+              글 작성
+            </Text>
+          </Pressable>
+        </View>
+
         {loading && (
           <View style={{ paddingVertical: 20 }}>
             <ActivityIndicator />
           </View>
         )}
 
-  
-        <View style={{ marginBottom: 20 }}>
-          <Text
-            style={{
-              fontSize: 23,
-              fontWeight: "bold",
-              color: colors.text,
-              marginBottom: 8,
-            }}
-          >
-            분양 뉴스
+        {!loading && items.length === 0 ? (
+          <Text style={{ fontSize: 13, color: colors.subText }}>
+            등록된 커뮤니티 글이 없습니다.
           </Text>
-
-          {news.length === 0 && !loading ? (
-            <Text style={{ fontSize: 13, color: colors.subText }}>
-              아직 등록된 분양 뉴스가 없습니다.
-            </Text>
-          ) : (
-            news.map(renderPostCard)
-          )}
-        </View>
-
-        <View
-          style={{
-            backgroundColor: colors.border,
-            marginVertical: 8,
-          }}
-        />
-
-        <View style={{ marginTop: 0 }}>
-          <Text
-            style={{
-              fontSize: 23,
-              fontWeight: "bold",
-              color: colors.text,
-              marginBottom: 8,
-            }}
-          >
-            분양인 수다
-          </Text>
-
-          {community.length === 0 && !loading ? (
-            <Text style={{ fontSize: 13, color: colors.subText }}>
-              아직 등록된 커뮤니티 글이 없습니다.
-            </Text>
-          ) : (
-            community.map(renderPostCard)
-          )}
-        </View>
+        ) : (
+          items.map(renderCard)
+        )}
       </ScrollView>
     </SafeAreaView>
   );
