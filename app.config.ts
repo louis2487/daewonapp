@@ -16,7 +16,7 @@ const config: ExpoConfig = {
   version: "1.0.1",
   orientation: "portrait",
   icon: "./assets/images/logo10.png",
-  scheme: "분양프로",
+  scheme: "bunyangpro",
   userInterfaceStyle: "automatic",
   newArchEnabled: false,
   ios: {
