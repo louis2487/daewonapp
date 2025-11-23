@@ -1,6 +1,6 @@
-import { useRouter } from "expo-router"; // 또는 react-navigation useNavigation
+import { useLocalSearchParams, useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
     KeyboardAvoidingView,
     Platform,
@@ -13,15 +13,21 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Posts } from "../lib/api";
+
 export default function SimplePostCreate() {
     const scheme = useColorScheme();
-
     const isDark = scheme === "dark";
     const insets = useSafeAreaInsets();
     const router = useRouter();
 
+    // 🔥 수정모드용 id 받기
+    const { id } = useLocalSearchParams<{ id?: string }>();
+
     const [title, setTitle] = useState("");
     const [content, setContent] = useState("");
+
+    const [loading, setLoading] = useState(false);
+    const isEditMode = Boolean(id); // true = 수정 모드
 
     const colors = {
         background: isDark ? "#000000" : "#FFFFFF",
@@ -41,28 +47,59 @@ export default function SimplePostCreate() {
         color: colors.text,
     } as const;
 
+    useEffect(() => {
+        if (!id) return; 
+
+        (async () => {
+            setLoading(true);
+            try {
+                const post = await Posts.get(Number(id)); 
+                setTitle(post.title);
+                setContent(post.content);
+            } catch (e) {
+                console.log(e);
+                alert("글 정보를 불러오지 못했습니다.");
+            } finally {
+                setLoading(false);
+            }
+        })();
+    }, [id]);
+
     const handleSubmit = async () => {
         if (!title.trim()) return alert("제목을 입력하세요.");
         if (!content.trim()) return alert("내용을 입력하세요.");
 
-        const [isLogin, username] = await Promise.all([
-            SecureStore.getItemAsync("isLogin"),
-            SecureStore.getItemAsync("username"),
-        ]);
-        if (!isLogin) return alert("로그인 안됨");
-        const payload = {
-            title,
-            content,
-            status: "published",
-        };
+        const username = await SecureStore.getItemAsync("username");
+        if (!username) return alert("로그인 필요");
+
         try {
-            await Posts.createByType(payload, username ?? "", 3);
-            alert("등록 완료!");
+            if (isEditMode) {
+                // 🔥 수정 모드
+                await Posts.update(Number(id), {
+                    title,
+                    content,
+                    status: "published",
+                });
+
+                alert("수정 완료!");
+            } else {
+                // 🔥 신규 작성 모드
+                await Posts.createByType(
+                    {
+                        title,
+                        content,
+                        status: "published",
+                    },
+                    username,
+                    3 // postType
+                );
+                alert("등록 완료!");
+            }
 
             router.back();
         } catch (e) {
             console.log(e);
-            alert("등록 실패. 다시 시도해주세요.");
+            alert("저장 실패. 다시 시도해주세요.");
         }
     };
 
@@ -101,18 +138,15 @@ export default function SimplePostCreate() {
                     </Text>
 
                     <TextInput
-                        placeholder="컨텍스트를 입력하세요"
-                        placeholderTextColor="내용을 입력하세요"
+                        placeholder="내용을 입력하세요"
+                        placeholderTextColor={colors.subText}
                         value={content}
                         onChangeText={setContent}
                         multiline
-                        style={[
-                            inputStyle,
-                            { minHeight: 200, textAlignVertical: "top" },
-                        ]}
+                        style={[inputStyle, { minHeight: 200, textAlignVertical: "top",fontSize: 15, }]}
                     />
 
-                    {/* 등록 버튼 */}
+                    {/* 등록 or 수정 버튼 */}
                     <View style={{ marginTop: 20 }}>
                         <TouchableOpacity
                             onPress={handleSubmit}
@@ -126,7 +160,7 @@ export default function SimplePostCreate() {
                             <Text
                                 style={{ color: "#FFFFFF", fontWeight: "bold", fontSize: 16 }}
                             >
-                                등록하기
+                                {isEditMode ? "수정하기" : "등록하기"}
                             </Text>
                         </TouchableOpacity>
                     </View>

@@ -6,6 +6,7 @@ import { ActivityIndicator, KeyboardAvoidingView, Platform } from "react-native"
 import IdPostCard from "../components/ui/idpostcard";
 import IdPostCard2 from "../components/ui/idpostcard2";
 import IdPostCard3 from "../components/ui/idpostcard3";
+import IdPostCard4 from "../components/ui/idpostcard4";
 
 import { Posts, type Post } from "../lib/api";
 
@@ -36,6 +37,9 @@ export default function PostDetail() {
 
       case 3:
         return <IdPostCard3 post={post} />;
+        
+      case 4:
+        return <IdPostCard4 post={post} />;
 
       default:
         return <IdPostCard post={post} />;

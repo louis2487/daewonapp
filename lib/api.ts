@@ -172,6 +172,29 @@ export const Posts = {
     }
   },
 
+  mylist: async (postType: number, username: string, params?: {
+    cursor?: string;
+    limit?: number;
+    status?: string;
+  }) => {
+    try {
+      const query = new URLSearchParams();
+
+      if (params?.cursor) query.append("cursor", params.cursor);
+      if (params?.limit) query.append("limit", String(params.limit));
+      if (params?.status) query.append("status", params.status);
+
+      const { data } = await api.get(
+        `/community/posts/type/${postType}/my/${encodeURIComponent(username)}?${query.toString()}`
+      );
+
+      return data;
+    } catch (e) {
+      return { ok: false, error: (e as Error).message };
+    }
+  },
+
+
   get: async (id: number): Promise<Post> => {
     const { data } = await api.get(`/community/posts/${id}`);
     return data;

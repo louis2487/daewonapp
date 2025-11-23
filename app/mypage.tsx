@@ -20,7 +20,6 @@ export default function MyPage() {
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
 
-  // 간단 팔레트
   const colors = {
     background: "#E5D7C4",
     card:  "#fff",
@@ -50,36 +49,39 @@ export default function MyPage() {
     })();
   }, []);
 
-  const fetchList = useCallback(
-    async (reset = false) => {
-      if (loading || !me) return; 
-      setLoading(true);
-      try {
-        const { items: list, next_cursor } = await Posts.list({
+const fetchList = useCallback(
+  async (reset = false) => {
+    if (loading || !me) return;
+    setLoading(true);
+
+    try {
+      const { items: list, next_cursor } = await Posts.mylist(
+        1, 
+        me,
+        {
           status: tab === "all" ? undefined : tab,
           cursor: reset ? undefined : cursor,
           limit: 20,
-        });
+        }
+      );
 
-        const merged = reset ? list : [...items, ...list];
+      const merged = reset ? list : [...items, ...list];
 
-        const mine = me === "Admin" ? merged : merged.filter((p) => p.author.username === me);
-
-        setItems(mine);
-        setCursor(next_cursor);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [tab, cursor, items, me, loading]
-  );
+      setItems(merged);
+      setCursor(next_cursor);
+    } finally {
+      setLoading(false);
+    }
+  },
+  [tab, cursor, items, me, loading]
+);
 
   useEffect(() => {
     if (!me) return;
     setCursor(undefined);
     setItems([]);
     fetchList(true);
-  }, [tab, me]); // 초기 진입 시 me 세팅된 뒤 자동 재호출
+  }, [tab, me]); 
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);

@@ -194,6 +194,7 @@ export default function MyPagePreview() {
                         borderTopWidth: 1,
                         borderTopColor: colors.border,
                     }}
+                    onPress={() => router.push("/mypage3")}
                 >
                     <Ionicons
                         name="chatbubbles-outline"
@@ -221,6 +222,7 @@ export default function MyPagePreview() {
                         borderTopWidth: 1,
                         borderTopColor: colors.border,
                     }}
+                    onPress={() => router.push("/list4")}
                 >
                     <MaterialIcons
                         name="campaign"
@@ -249,6 +251,7 @@ export default function MyPagePreview() {
                     borderWidth: 1,
                     borderColor: colors.border,
                 }}
+                
             >
                 <Text
                     style={{
@@ -261,20 +264,15 @@ export default function MyPagePreview() {
                     질문 / 문의
                 </Text>
 
-
-                {/* 자주 묻는 질문 */}
                 <Pressable
                     style={{
                         flexDirection: "row",
                         alignItems: "center",
                         paddingVertical: 10,
-                        borderTopWidth: 1,        // 위 항목과 동일하게 구분선
+                        borderTopWidth: 1,
                         borderTopColor: colors.border,
                     }}
-                    onPress={() => {
-                        // FAQ 화면으로 라우팅 예정
-                        // router.push("/faq");
-                    }}
+                 onPress={() => router.push("/write4")}
                 >
                     <Ionicons
                         name="help-circle-outline"
@@ -301,6 +299,7 @@ export default function MyPagePreview() {
                         borderTopWidth: 1,
                         borderTopColor: colors.border,
                     }}
+                    onPress={() => router.push("/list4")}
                 >
                     <Ionicons
                         name="help-buoy-outline"
