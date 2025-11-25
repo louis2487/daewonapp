@@ -159,7 +159,7 @@ const fetchList = useCallback(
         {item.content}
       </Text>
       <Text style={{ fontSize: 12, color: colors.text }}>
-        상태: {item.status} · 지역: {item.province} {item.city}
+        상태: {item.status} 
       </Text>
 
       <View style={{ flexDirection: "row", gap: 8, marginTop: 8, flexWrap: "wrap" }}>

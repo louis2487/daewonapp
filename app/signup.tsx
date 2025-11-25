@@ -1,31 +1,134 @@
-import { router } from "expo-router";
-import { useState } from "react";
+import { router, useLocalSearchParams } from "expo-router";
+import * as SecureStore from "expo-secure-store";
+import { useEffect, useState } from "react";
 import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
 import { Auth } from "../lib/api";
+// 전화번호 포맷
+const mobile = (value: string) => {
+  const digits = value.replace(/[^0-9]/g, "");
+  if (digits.length < 4) return digits;
+  if (digits.length < 8) return `${digits.slice(0, 3)}-${digits.slice(3)}`;
+  return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7, 11)}`;
+};
 
 export default function SignupScreen() {
   const [password, setPassword] = useState("");
+  const [password_confirm, setPassword_confirm] = useState("");
   const [username, setUserName] = useState("");
   const [name, setName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
-  const [position, setPosition] = useState("");
   const [region, setRegion] = useState("");
 
+  const params = useLocalSearchParams<{ mode?: string; username?: string }>();
+  const isEditMode = params.mode === "edit";
+  const originalUsername = params.username as string | undefined;
+  const [loading, setLoading] = useState(false);
   const today = new Date();
   const signup_date = today.toISOString().slice(0, 10);
 
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
 
+  useEffect(() => {
+    if (!isEditMode || !originalUsername) return;
+
+    (async () => {
+      try {
+        setLoading(true);
+        const res = await Auth.getUser(originalUsername);
+        if (res.status === 0 && res.user) {
+          setUserName(res.user.username);
+          setName(res.user.name);
+          setPhoneNumber(res.user.phone_number);
+          setRegion(res.user.region);
+        } else {
+          Alert.alert("오류", "회원 정보를 불러올 수 없습니다.");
+        }
+      } catch (e) {
+        Alert.alert("오류", "회원 정보를 불러오는데 실패했습니다.");
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, [isEditMode, originalUsername]);
+
   const submit = async () => {
-    try {
-      await Auth.signUp(username, password, name, phoneNumber, position, region, signup_date);
-      Alert.alert("알림", "회원가입 성공!");
-      router.replace("/login");
-    } catch (e: any) {
-      Alert.alert("가입 실패", e?.response?.data?.detail ?? "잠시 후 다시 시도");
+    if (isEditMode) {
+      try {
+        const payload: {
+          username?: string;
+          password?: string;
+          password_confirm?: string;
+          name?: string;
+          phone_number?: string;
+          region?: string;
+        } = {
+          username,
+          name,
+          phone_number: phoneNumber,
+          region,
+        };
+
+        if (password || password_confirm) {
+          payload.password = password;
+          payload.password_confirm = password_confirm;
+        }
+
+        const res = await Auth.updateUser(originalUsername ?? username, payload);
+
+        if (res.status === 0) {
+          await SecureStore.setItemAsync("username", res.username);
+          Alert.alert("알림", "내 정보가 수정되었습니다.", [
+            { text: "확인", onPress: () => router.back() },
+          ]);
+          return;
+        }
+        if (res.status === 3) {
+          Alert.alert("알림", "비밀번호 확인이 필요합니다.");
+          return;
+        }
+        if (res.status === 4) {
+          Alert.alert("알림", "비밀번호와 비밀번호 확인이 일치하지 않습니다.");
+          return;
+        }
+
+        Alert.alert("오류", "알 수 없는 오류가 발생했습니다. 다시 시도해주세요.");
+      } catch (e: any) {
+        Alert.alert("수정 실패", e?.response?.data?.detail ?? "잠시 후 다시 시도해주세요.");
+      }
+
+    } else {
+      try {
+        const res = await Auth.signUp(
+          username,
+          password,
+          password_confirm,
+          name,
+          phoneNumber,
+          region
+        );
+        if (res.status === 0) {
+          Alert.alert("알림", "회원가입 성공!");
+          router.replace("/login");
+          return;
+        }
+
+        if (res.status === 1) {
+          Alert.alert("알림", "이미 등록된 ID가 있습니다!");
+          return;
+        }
+
+        if (res.status === 2) {
+          Alert.alert("알림", "비밀번호가 일치하지 않습니다!");
+          return;
+        }
+        Alert.alert("오류", "알 수 없는 오류가 발생했습니다. 다시 시도해주세요.");
+      } catch (e: any) {
+        Alert.alert("가입 실패", "잠시 후 다시 시도해주세요.");
+      }
     }
   };
+
   const colors = {
     background: isDark ? "#000" : "#fff",
     card: isDark ? "#1c1c1e" : "#f9f9f9",
@@ -43,6 +146,7 @@ export default function SignupScreen() {
     backgroundColor: colors.card,
     color: colors.text,
   } as const;
+
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: colors.background }}
@@ -73,13 +177,13 @@ export default function SignupScreen() {
           />
         </View>
 
-           <View>
+        <View>
           <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>비밀번호 확인</Text>
           <TextInput
-            placeholder="password"
+            placeholder="password confirm"
             placeholderTextColor={isDark ? "#888" : "#666"}
-            value={password}
-            onChangeText={setPassword}
+            value={password_confirm}
+            onChangeText={setPassword_confirm}
             style={inputStyle}
           />
         </View>
@@ -94,14 +198,14 @@ export default function SignupScreen() {
             style={inputStyle}
           />
         </View>
-        
+
         <View>
           <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>전화번호</Text>
           <TextInput
             placeholder="01012345678"
             placeholderTextColor={isDark ? "#888" : "#666"}
             value={phoneNumber}
-            onChangeText={setPhoneNumber}
+            onChangeText={v => setPhoneNumber(mobile(v))}
             style={inputStyle}
             keyboardType="phone-pad"
           />
@@ -120,15 +224,19 @@ export default function SignupScreen() {
 
         <TouchableOpacity
           onPress={submit}
+          disabled={loading}
           style={{
             backgroundColor: colors.primary,
             borderRadius: 16,
             paddingVertical: 12,
             alignItems: "center",
             marginTop: 16,
+            opacity: loading ? 0.6 : 1,
           }}
         >
-          <Text style={{ color: "#fff", fontWeight: "bold", fontSize: 16 }}>등록</Text>
+          <Text style={{ color: "#fff", fontWeight: "bold", fontSize: 16 }}>
+            {isEditMode ? "수정하기" : "등록"}
+          </Text>
         </TouchableOpacity>
       </ScrollView>
     </KeyboardAvoidingView>

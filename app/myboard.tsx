@@ -1,11 +1,20 @@
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React from "react";
-import { Pressable, ScrollView, Text, useColorScheme, View } from "react-native";
-
+import * as SecureStore from "expo-secure-store";
+import React, { useEffect, useState } from "react";
+import { Alert, Pressable, ScrollView, Text, useColorScheme, View } from "react-native";
+import { Auth } from "../lib/api";
 export default function MyPagePreview() {
     const scheme = useColorScheme();
     const isDark = scheme === "dark";
+
+    const [username, setUsername] = useState<string | null>(null);
+
+    const [summary, setSummary] = useState<{
+        signup_date: string | null;
+        posts: { type1: number; type3: number; type4: number };
+    } | null>(null);
+
 
     const colors = {
         background: isDark ? "#000" : "#f5f5f7",
@@ -17,9 +26,63 @@ export default function MyPagePreview() {
     };
 
     const mockCounts = {
-        jobs: 3,
-        talks: 5,
-        ads: 1,
+        jobs: summary?.posts.type1 ?? 0,
+        talks: summary?.posts.type3 ?? 0,
+        ads: summary?.posts.type4 ?? 0,
+    };
+
+    useEffect(() => {
+        (async () => {
+            const stored = await SecureStore.getItemAsync("username");
+            if (!stored) return;
+
+            setUsername(stored);
+
+            const res = await Auth.getMyPageSummary(stored);
+            if (res.status === 0) {
+                setSummary({
+                    signup_date: res.signup_date,
+                    posts: res.posts,
+                });
+            }
+        })();
+    }, []);
+
+    const handleDeleteAccount = () => {
+        if (!username) {
+            Alert.alert("오류", "로그인 정보가 없습니다.");
+            return;
+        }
+
+        Alert.alert(
+            "회원 탈퇴",
+            "정말로 회원을 탈퇴하시겠습니까?\n삭제 후에는 복구할 수 없습니다.",
+            [
+                { text: "취소", style: "cancel" },
+                {
+                    text: "탈퇴하기",
+                    style: "destructive",
+                    onPress: async () => {
+                        try {
+                            const res = await Auth.deleteUser(username);
+
+                            if (res.status === 0) {
+                                await SecureStore.deleteItemAsync("username");
+                                await SecureStore.deleteItemAsync("token");
+
+                                Alert.alert("탈퇴 완료", "회원 탈퇴가 정상적으로 처리되었습니다.");
+
+                                router.replace("/list");
+                            } else {
+                                Alert.alert("오류", "회원 탈퇴 중 문제가 발생했습니다.");
+                            }
+                        } catch (e) {
+                            Alert.alert("에러", "서버 통신 중 문제가 발생했습니다.");
+                        }
+                    },
+                },
+            ]
+        );
     };
 
     return (
@@ -50,10 +113,9 @@ export default function MyPagePreview() {
                     borderColor: colors.border,
                     flexDirection: "row",
                     alignItems: "center",
-
                 }}
             >
-                {/* 아바타 자리 */}
+                {/* 아바타 */}
                 <View
                     style={{
                         width: 56,
@@ -68,16 +130,16 @@ export default function MyPagePreview() {
                     <Ionicons name="person" size={28} color={colors.subText} />
                 </View>
 
-                {/* 텍스트 영역 */}
-                <View style={{ flex: 1, flexDirection: "row", }}>
-                    <View>
+                {/* 텍스트 + 우측 버튼영역 */}
+                <View style={{ flex: 1, flexDirection: "row", alignItems: "center" }}>
+                    {/* 왼쪽: 분양인 / username */}
+                    <View style={{ flex: 1, justifyContent: "center" }}>
                         <Text
                             style={{
-                                fontSize: 18,
-                                fontWeight: "bold",
-
+                                fontSize: 16,
+                                fontWeight: "600",
                                 color: colors.text,
-
+                                marginBottom: 2,
                             }}
                         >
                             분양인
@@ -86,16 +148,15 @@ export default function MyPagePreview() {
                             style={{
                                 fontSize: 18,
                                 fontWeight: "bold",
-
                                 color: colors.text,
-                                marginBottom: 10,
                             }}
                         >
-                            Louis님
-                        </Text></View>
+                            {username}
+                        </Text>
+                    </View>
 
-
-                    <View style={{ flex: 1, alignItems: "flex-end" }}>
+                    {/* 오른쪽: 내정보 수정 버튼 + 가입일 */}
+                    <View style={{ alignItems: "flex-end", justifyContent: "center" }}>
                         <Pressable
                             style={{
                                 paddingHorizontal: 10,
@@ -105,24 +166,49 @@ export default function MyPagePreview() {
                                 borderColor: colors.primary,
                                 flexDirection: "row",
                                 alignItems: "center",
+                                marginBottom: 6,
                             }}
-                            onPress={() => { }}
+                            onPress={() => {
+                                router.push({
+                                    pathname: "/signup",
+                                    params: {
+                                        mode: "edit",
+                                        username,
+                                    },
+                                });
+                            }}
                         >
                             <Text
                                 style={{
                                     fontSize: 13,
                                     color: colors.primary,
                                     marginRight: 4,
+                                    fontWeight: "600",
                                 }}
                             >
                                 내 정보 수정
                             </Text>
-                            <Ionicons name="chevron-forward" size={14} color={colors.primary} />
+                            <Ionicons
+                                name="chevron-forward"
+                                size={14}
+                                color={colors.primary}
+                            />
                         </Pressable>
-                    </View>
 
+                        {/* 가입일 */}
+                        <Text
+                            style={{
+                                fontSize: 12,
+                                color: colors.subText,
+                                fontWeight: "600",
+                            }}
+                        >
+                            가입일: {summary?.signup_date}
+                        </Text>
+                    </View>
                 </View>
             </View>
+
 
             {/* 내 글 관리 섹션 */}
             <View
@@ -222,7 +308,7 @@ export default function MyPagePreview() {
                         borderTopWidth: 1,
                         borderTopColor: colors.border,
                     }}
-                    onPress={() => router.push("/list4")}
+                    onPress={() => router.push("/mypage4")}
                 >
                     <MaterialIcons
                         name="campaign"
@@ -251,7 +337,7 @@ export default function MyPagePreview() {
                     borderWidth: 1,
                     borderColor: colors.border,
                 }}
-                
+
             >
                 <Text
                     style={{
@@ -261,7 +347,7 @@ export default function MyPagePreview() {
                         marginBottom: 8,
                     }}
                 >
-                    질문 / 문의
+                    질문 / 문의 / 탈퇴
                 </Text>
 
                 <Pressable
@@ -272,7 +358,7 @@ export default function MyPagePreview() {
                         borderTopWidth: 1,
                         borderTopColor: colors.border,
                     }}
-                 onPress={() => router.push("/write4")}
+                    onPress={() => { }}
                 >
                     <Ionicons
                         name="help-circle-outline"
@@ -295,11 +381,11 @@ export default function MyPagePreview() {
                     style={{
                         flexDirection: "row",
                         alignItems: "center",
-                        paddingTop: 10,
+                        paddingVertical: 10,
                         borderTopWidth: 1,
                         borderTopColor: colors.border,
                     }}
-                    onPress={() => router.push("/list4")}
+                    onPress={() => { }}
                 >
                     <Ionicons
                         name="help-buoy-outline"
@@ -313,6 +399,33 @@ export default function MyPagePreview() {
                         </Text>
                         <Text style={{ fontSize: 12, color: colors.subText }}>
                             광고 이용 / 서비스 이용 / 제안 사항 문의
+                        </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                </Pressable>
+
+                <Pressable
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        paddingTop: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                    }}
+                    onPress={handleDeleteAccount}
+                >
+                    <Ionicons
+                        name="person-remove-outline"
+                        size={20}
+                        color={colors.primary}
+                        style={{ marginRight: 10 }}
+                    />
+                    <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, color: colors.text }}>
+                            회원 탈퇴
+                        </Text>
+                        <Text style={{ fontSize: 12, color: colors.subText }}>
+                            회원 정보는 개인정보처리방침에 따라 처리됩니다
                         </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />

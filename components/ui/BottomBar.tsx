@@ -204,7 +204,7 @@ useEffect(() => {
 
 
         <Pressable
-          onPress={() => {router.push("/ad")  }}
+          onPress={() => {router.push("/list4")  }}
           style={{
             flex: 1,
             alignItems: "center",

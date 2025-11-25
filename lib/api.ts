@@ -115,14 +115,48 @@ export const Auth = {
     const { data } = await api.post<AuthResponse>("/community/login", { username, password });
     return data;
   },
-  signUp: async (username: string, password: string, name?: string, phone_number?: string, position?: string, region?: string, signup_date?: string) => {
-    const { data } = await api.post("/community/signup", { phone_number, position, region, password, username, name, signup_date });
+
+  signUp: async (username: string, password: string, password_confirm: string, name?: string, phone_number?: string, region?: string) => {
+    const signup_date = new Date().toISOString().slice(0, 10);
+    const { data } = await api.post("/community/signup", { username, password, password_confirm, name, phone_number, region, signup_date });
     return data;
   },
+
   logOut: async () => {
     store.dispatch(clearToken());
   },
+
+  getUser: async (username: string) => {
+    const { data } = await api.get(`/community/user/${encodeURIComponent(username)}`);
+    return data;
+  },
+
+  updateUser: async (
+    username: string,
+    payload: {
+      username?: string;
+      password?: string;
+      password_confirm?: string;
+      name?: string;
+      phone_number?: string;
+      region?: string;
+    }
+  ) => {
+    const { data } = await api.put(`/community/user/${encodeURIComponent(username)}`, payload);
+    return data;
+  },
+
+  deleteUser: async (username: string) => {
+    const { data } = await api.delete(`/community/user/${encodeURIComponent(username)}`);
+    return data;
+  },
+
+  getMyPageSummary: async (username: string) => {
+    const { data } = await api.get(`/community/mypage/${encodeURIComponent(username)}`);
+    return data;
+  },
 };
+
 
 export type StatusType = "published" | "closed";
 

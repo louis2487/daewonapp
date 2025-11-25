@@ -1,16 +1,18 @@
-import React from "react";
+import React, { useState } from "react";
 import {
-    Alert,
-    Image,
-    Linking,
-    SafeAreaView,
-    ScrollView,
-    Text,
-    TouchableOpacity,
-    View,
-    useColorScheme,
+  Image,
+  Linking,
+  SafeAreaView,
+  ScrollView,
+  Text,
+  View,
+  useColorScheme
 } from "react-native";
+import { Card } from "react-native-paper";
 import type { Post } from "../../lib/api";
+import BusinessIddPicker from "../BusinessIdPicker";
+
+import NaverMap from "./navermap";
 
 type Props = {
   post: Post;
@@ -21,7 +23,7 @@ const WORK_ROLES = ["업무1", "업무2", "업무3", "업무4"] as const;
 export default function IdPostCard4({ post }: Props) {
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
-
+  const [showBizModal, setShowBizModal] = useState(false);
   const colors = {
     background: isDark ? "#000" : "#fff",
     card: isDark ? "#1c1c1e" : "#fff",
@@ -32,22 +34,16 @@ export default function IdPostCard4({ post }: Props) {
     badge: isDark ? "#2f3b52" : "#eef2ff",
   };
 
-  const DetailRow = ({ label, value }: { label: string; value?: string }) =>
-    value ? (
-      <View style={{ marginBottom: 10 }}>
-        <Text style={{ color: colors.subText, marginBottom: 3, fontSize: 12 }}>{label}</Text>
-        <Text style={{ color: colors.text, fontSize: 15 }}>{value}</Text>
-      </View>
-    ) : null;
+  const sectionCard = {
+    marginHorizontal: 10,
+    marginTop: 10,
+    marginBottom: 5,
+    borderRadius: 8,
+    backgroundColor: colors.card,
+    borderColor: colors.border,
+  } as const;
 
-  const openMap = () => {
-    if (post.business_map_url) {
-      Linking.openURL(post.business_map_url);
-    } else {
-      Alert.alert("안내", "지도 정보가 없습니다.");
-    }
-  };
-
+  
   const callAgent = () => {
     if (post.agency_call) {
       Linking.openURL(`tel:${post.agency_call.replace(/[^0-9]/g, "")}`);
@@ -61,138 +57,272 @@ export default function IdPostCard4({ post }: Props) {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
-        contentContainerStyle={{
-          padding: 16,
-          backgroundColor: colors.background,
-        }}
+        style={{ backgroundColor: colors.background }}
+        contentContainerStyle={{ paddingVertical: 10 }}
       >
-        {/* 이미지 */}
-        {post.image_url && (
-          <Image
-            source={{ uri: post.image_url }}
-            style={{
-              width: "100%",
-              height: 220,
-              borderRadius: 12,
-              marginBottom: 16,
-            }}
-            resizeMode="cover"
-          />
+        {/* 헤더: 작성자 / 날짜 */}
+        {(post.author?.username || createdAtText) && (
+          <Card mode="elevated" style={sectionCard}>
+            <Card.Content>
+              <View
+                style={{
+                  flexDirection: "row",
+                  justifyContent: "space-between",
+                }}
+              >
+                <Text
+                  style={{
+                    fontWeight: "600",
+                    fontSize: 15,
+                    color: colors.text,
+                  }}
+                >
+                  {post.author?.username ?? "광고"}
+                </Text>
+                {createdAtText && (
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      color: colors.subText,
+                    }}
+                  >
+                    {createdAtText}
+                  </Text>
+                )}
+              </View>
+            </Card.Content>
+          </Card>
         )}
 
-        {/* 광고 한마디 */}
-        {post.highlight_content && (
-          <View
-            style={{
-              paddingVertical: 8,
-              paddingHorizontal: 12,
-              borderRadius: 999,
-              backgroundColor: colors.badge,
-              alignSelf: "flex-start",
-              marginBottom: 10,
-            }}
-          >
-            <Text style={{ color: colors.primary, fontWeight: "600", fontSize: 13 }}>
-              {post.highlight_content}
-            </Text>
+        {/* 메인 이미지 */}
+        {post.image_url && (
+          <View style={{ marginHorizontal: 10, marginTop: 10 }}>
+            <Image
+              source={{ uri: post.image_url }}
+              style={{
+                width: "100%",
+                height: 220,
+                borderRadius: 10,
+              }}
+              resizeMode="cover"
+            />
           </View>
         )}
 
-        {/* 제목 */}
-        <Text
-          style={{
-            color: colors.text,
-            fontSize: 22,
-            fontWeight: "bold",
-            marginBottom: 8,
-          }}
-        >
-          {post.title}
-        </Text>
+        {/* 제목 + 광고 한마디 */}
+        <Card mode="elevated" style={sectionCard}>
+          <Card.Content style={{ paddingVertical: 14 }}>
 
-        {/* 부가 정보 (작성자 / 지역 / 등록일) */}
+            {/* 제목 */}
+            <Text
+              style={{
+                fontSize: 22,
+                fontWeight: "bold",
+                color: colors.text,
+                lineHeight: 30,
+                marginBottom: post.highlight_content ? 6 : 0,
+              }}
+            >
+              {post.title}
+            </Text>
+
+            {/* 광고 한마디 */}
+            {post.highlight_content && (
+              <View
+                style={{
+                  backgroundColor: colors.badge,
+                  borderRadius: 999,
+                  paddingHorizontal: 12,
+                  paddingVertical: 6,
+                  alignSelf: "flex-start",
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 14,
+                    fontWeight: "600",
+                    color: colors.primary,
+                  }}
+                >
+                  {post.highlight_content}
+                </Text>
+              </View>
+            )}
+
+          </Card.Content>
+        </Card>
+
+        <Card mode="elevated" style={sectionCard}>
+          <Card.Content>
+            <Text
+              style={{
+                fontSize: 18,
+                fontWeight: "bold",
+                color: colors.text,
+                marginBottom: 12,
+              }}
+            >
+              광고 정보
+            </Text>
+
+            {/* 상호명 */}
+            {post.company_agency && (
+              <Text
+                style={{
+                  fontSize: 16,
+                  color: colors.text,
+                  marginBottom: 8,
+                }}
+              >
+                상호명 : {post.company_agency}
+              </Text>
+            )}
+
+            {/* 담당자 */}
+            {post.agent && (
+              <Text
+                style={{
+                  fontSize: 16,
+                  color: colors.text,
+                  marginBottom: 8,
+                }}
+              >
+                담당자 : {post.agent}
+              </Text>
+            )}
+
+            {/* 연락처 */}
+            {post.agency_call && (
+              <Text
+                style={{
+                  fontSize: 16,
+                  color: colors.text,
+                  marginBottom: 8,
+                }}
+              >
+                연락처 : {post.agency_call}
+              </Text>
+            )}
+
+            {/* 업무 */}
+            {post.job_industry && (
+              <Text
+                style={{
+                  fontSize: 16,
+                  color: colors.text,
+                  marginBottom: 8,
+                }}
+              >
+                업무 분류 : {post.job_industry}
+              </Text>
+            )}
+
+            {/* 업무1*/}
+            {post.item1_use && (
+              <Text
+                style={{
+                  fontSize: 16,
+                  color: colors.text,
+                  marginBottom: 8,
+                }}
+              >
+                업무1 : {post.item1_sup}
+              </Text>
+            )}
+
+            {/* 업무2*/}
+            {post.item2_use && (
+              <Text
+                style={{
+                  fontSize: 16,
+                  color: colors.text,
+                  marginBottom: 8,
+                }}
+              >
+                업무2 : {post.item2_sup}
+              </Text>
+            )}
+            
+            {/* 업무3*/}
+            {post.item3_use && (
+              <Text
+                style={{
+                  fontSize: 16,
+                  color: colors.text,
+                  marginBottom: 8,
+                }}
+              >
+                업무2 : {post.item3_sup}
+              </Text>
+            )}
+
+            {/* 업무4*/}
+            {post.item4_use && (
+              <Text
+                style={{
+                  fontSize: 16,
+                  color: colors.text,
+                  marginBottom: 8,
+                }}
+              >
+                업무2 : {post.item4_sup}
+              </Text>
+            )}
+
+          </Card.Content>
+        </Card>
+
+
+
+        {/* 사업지 주소 (광고 상세도 현장 상세와 동일 레이아웃) */}
         <View
           style={{
-            flexDirection: "row",
-            flexWrap: "wrap",
-            gap: 8,
-            marginBottom: 16,
-          }}
-        >
-          {post.author?.username && (
-            <Badge
-              label={`작성자 · ${post.author.username}`}
-              colors={colors}
-            />
-          )}
-          {(post.province || post.city) && (
-            <Badge
-              label={`지역 · ${post.province ?? ""} ${post.city ?? ""}`.trim()}
-              colors={colors}
-            />
-          )}
-          {createdAtText && <Badge label={createdAtText} colors={colors} />}
-          {post.job_industry && <Badge label={post.job_industry} colors={colors} />}
-        </View>
-
-        {/* 카드 박스: 기본 정보 */}
-        <View
-          style={{
+            marginHorizontal: 10,
+            marginBottom: 5,
+            borderRadius: 8,
             backgroundColor: colors.card,
-            borderRadius: 16,
-            padding: 16,
             borderWidth: 1,
             borderColor: colors.border,
-            marginBottom: 16,
           }}
         >
           <Text
             style={{
-              color: colors.text,
-              fontSize: 16,
+              marginBottom: -10,
               fontWeight: "bold",
-              marginBottom: 12,
+              fontSize: 18,
+              paddingHorizontal: 16,
+              marginTop: 16,
+              color: colors.text,
             }}
           >
-            광고 정보
+            사업지 주소
           </Text>
 
-          <DetailRow label="상호명" value={post.company_agency} />
-          <DetailRow label="담당자" value={post.agent} />
-          <DetailRow label="연락처" value={post.agency_call} />
-
-          {/* 연락처가 있을 때만 버튼 */}
-          {post.agency_call && (
-            <TouchableOpacity
-              onPress={callAgent}
-              style={{
-                marginTop: 6,
-                paddingVertical: 10,
-                borderRadius: 10,
-                borderWidth: 1,
-                borderColor: colors.primary,
-                alignItems: "center",
-              }}
-            >
-              <Text style={{ color: colors.primary, fontWeight: "600" }}>전화 걸기</Text>
-            </TouchableOpacity>
-          )}
+          <NaverMap
+            title=""
+            placeholder="사업지 주소"
+            address={post.business_address}
+            lat={post.business_lat}
+            lng={post.business_lng}
+            under={2}
+            onOpenModal={() => setShowBizModal(true)}
+          />
         </View>
 
-        {/* 카드 박스: 사업지 / 지도 */}
-        {(post.business_address ||
-          post.business_lat ||
-          post.business_lng) && (
-          <View
-            style={{
-              backgroundColor: colors.card,
-              borderRadius: 16,
-              padding: 16,
-              borderWidth: 1,
-              borderColor: colors.border,
-              marginBottom: 16,
-            }}
-          >
+        <BusinessIddPicker
+          visible={showBizModal}
+          onClose={() => setShowBizModal(false)}
+          clientId="eifczgze0p"
+          initial={{
+            address: post.business_address || "",
+            lat: post.business_lat,
+            lng: post.business_lng,
+            zoom: 15,
+          }}
+        />
+        {/* 상세 내용 */}
+        <Card mode="elevated" style={{ ...sectionCard, marginBottom: 20 }}>
+          <Card.Content>
             <Text
               style={{
                 color: colors.text,
@@ -201,129 +331,18 @@ export default function IdPostCard4({ post }: Props) {
                 marginBottom: 12,
               }}
             >
-              사업지 정보
+              상세 내용
             </Text>
-
-            <DetailRow label="사업지 주소" value={post.business_address} />
-
-            {(post.business_lat || post.business_lng) && (
-              <TouchableOpacity
-                onPress={openMap}
-                style={{
-                  marginTop: 6,
-                  paddingVertical: 10,
-                  borderRadius: 10,
-                  backgroundColor: colors.primary,
-                  alignItems: "center",
-                }}
-              >
-                <Text style={{ color: "#fff", fontWeight: "600" }}>지도에서 보기</Text>
-              </TouchableOpacity>
-            )}
-          </View>
-        )}
-
-        {/* 카드 박스: 업무 1~4 */}
-        <View
-          style={{
-            backgroundColor: colors.card,
-            borderRadius: 16,
-            padding: 16,
-            borderWidth: 1,
-            borderColor: colors.border,
-            marginBottom: 16,
-          }}
-        >
-          <Text
-            style={{
-              color: colors.text,
-              fontSize: 16,
-              fontWeight: "bold",
-              marginBottom: 12,
-            }}
-          >
-            업무 상세
-          </Text>
-
-          {WORK_ROLES.map((role, idx) => {
-            const useKey = `item${idx + 1}_use` as keyof Post;
-            const supKey = `item${idx + 1}_sup` as keyof Post;
-
-            const isUsed = post[useKey];
-            const desc = post[supKey] as string | undefined;
-
-            if (!isUsed || !desc) return null;
-
-            return (
-              <View key={role} style={{ marginBottom: 10 }}>
-                <Text
-                  style={{
-                    color: colors.primary,
-                    fontWeight: "600",
-                    marginBottom: 4,
-                  }}
-                >
-                  {role}
-                </Text>
-                <Text style={{ color: colors.text }}>{desc}</Text>
-              </View>
-            );
-          })}
-        </View>
-
-        {/* 카드 박스: 상세 내용 */}
-        <View
-          style={{
-            backgroundColor: colors.card,
-            borderRadius: 16,
-            padding: 16,
-            borderWidth: 1,
-            borderColor: colors.border,
-            marginBottom: 32,
-          }}
-        >
-          <Text
-            style={{
-              color: colors.text,
-              fontSize: 16,
-              fontWeight: "bold",
-              marginBottom: 12,
-            }}
-          >
-            상세 내용
-          </Text>
-          <Text style={{ color: colors.text, lineHeight: 22 }}>
-            {post.content}
-          </Text>
-        </View>
+            <Text style={{ color: colors.text, lineHeight: 22 }}>
+              {post.content}
+            </Text>
+          </Card.Content>
+        </Card>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
-function Badge({
-  label,
-  colors,
-}: {
-  label: string;
-  colors: {
-    badge: string;
-    primary: string;
-    text: string;
-    subText: string;
-  };
-}) {
-  return (
-    <View
-      style={{
-        paddingHorizontal: 10,
-        paddingVertical: 4,
-        borderRadius: 999,
-        backgroundColor: colors.badge,
-      }}
-    >
-      <Text style={{ color: colors.subText, fontSize: 11 }}>{label}</Text>
-    </View>
-  );
-}
+
+
 
