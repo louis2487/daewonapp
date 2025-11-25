@@ -69,6 +69,7 @@ export default function MyPagePreview() {
                             if (res.status === 0) {
                                 await SecureStore.deleteItemAsync("username");
                                 await SecureStore.deleteItemAsync("token");
+                                await SecureStore.deleteItemAsync("isLogin"),
 
                                 Alert.alert("탈퇴 완료", "회원 탈퇴가 정상적으로 처리되었습니다.");
 
