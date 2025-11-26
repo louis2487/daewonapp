@@ -114,7 +114,7 @@ export default function SignupScreen() {
         }
 
         if (res.status === 1) {
-          Alert.alert("알림", "이미 등록된 ID가 있습니다!");
+          Alert.alert("알림", "이미 등록된 닉네임[ID]이 있습니다!");
           return;
         }
 
@@ -124,7 +124,7 @@ export default function SignupScreen() {
         }
         Alert.alert("오류", "알 수 없는 오류가 발생했습니다. 다시 시도해주세요.");
       } catch (e: any) {
-        Alert.alert("가입 실패", "잠시 후 다시 시도해주세요.");
+        Alert.alert("알림","닉네임[ID]과 비밀번호는 최소한 두 글자 이상이여야 합니다!");
       }
     }
   };

@@ -6,11 +6,13 @@ import { Pressable, Text, View } from "react-native";
 import { Appbar, Portal } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
+import { useModalBackHandler } from "../../hooks/useModalBackHandler";
 import Session from "./session";
 export default function TopBar() {
   const username = useSelector((s: RootState) => (s as RootState).auth.username)
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
+  useModalBackHandler(open, () => setOpen(false));
   return (
     <View style={{ position: "relative" }}>
       <Appbar.Header mode="center-aligned" style={{
@@ -94,9 +96,9 @@ export default function TopBar() {
             {username ? "내 페이지" : "회원가입"}</Text></Pressable>
 
       </Appbar.Header>
+
       <Portal>
         {open && (
-          // 바깥 터치로 닫기
           <Pressable
             onPress={() => setOpen(false)}
             style={{

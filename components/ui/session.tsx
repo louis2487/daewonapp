@@ -12,7 +12,7 @@ export default function SessionPill() {
   const [storedUsername, setStoredUsername] = useState<string | null>(null);
   const [storedIsLogin, setStoredIsLogin] = useState<boolean>(false);
   const isDark = scheme === "dark";
-
+const [currentUsername, setCurrentUsername] = useState<string | null>(null);
   const colors = {
     background: "black",
     card: isDark ? "#1c1c1e" : "#fff",
@@ -40,7 +40,12 @@ export default function SessionPill() {
   }, [dispatch]);
 
   useEffect(() => { reload(); }, [pathname, reload]);
-
+useEffect(() => {
+  (async () => {
+    const stored = await SecureStore.getItemAsync("username");
+    setCurrentUsername(stored);
+  })();
+}, []);
   const onPress = () => {
     if (!storedIsLogin) {
       router.push({ pathname: "/login" });

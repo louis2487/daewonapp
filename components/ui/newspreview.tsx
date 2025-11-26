@@ -79,14 +79,15 @@ return (
             flexDirection: "row",
             justifyContent: "space-between",
             alignItems: "center",
-            marginBottom: 6,
+            marginTop: -8,
           }}
         >
           <Text
             style={{
               fontSize: 20,
-              fontWeight: "bold",
+              
               color: colors.text,
+              fontFamily: "PlusFont1"
             }}
           >
             분양 뉴스

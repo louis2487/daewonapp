@@ -1,149 +1,284 @@
-import { Comments, type Comment } from "@/lib/api";
-import type { RootState } from "@/store";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Button, FlatList, Keyboard, Text, TextInput, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useSelector } from "react-redux";
-type Props = {
-  postId: number;
-  header?: React.ReactElement | React.ComponentType<any> | null;
+import React from "react";
+import {
+  Pressable,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+
+
+export type CommentNode = {
+  id: number;
+  post_id: number;
+  user_id: number;
+  username: string;
+  content: string;
+  created_at: string;
+
+  parent_id?: number | null;
+  is_deleted?: boolean;
+
+  children?: CommentNode[];
 };
 
-export default function Comment({ postId, header }: Props) {
-  const token = useSelector((s: RootState) => s.auth.token);
-  const username = useSelector((s: RootState) => s.auth.username);
-  const [text, setText] = useState("");
-  const [items, setItems] = useState<Comment[]>([]);
-  const [cursor, setCursor] = useState<string | undefined>(undefined);
-  const [loading, setLoading] = useState(false);
-  const [hasMore, setHasMore] = useState(true);
-  const loadingRef = useRef(false);
-  const [inputH, setInputH] = useState(56);
 
-  const insets = useSafeAreaInsets();
-  const hasComments = items.length > 0;
-  const BG = hasComments ? "#f3f4f6" : "#ffffff";
+type Props = {
+  node: CommentNode;
+  depth?: number;
+  colors: any;
+  currentUsername: string;
 
-  const canSend = useMemo(() => !!token && text.trim().length > 0, [token, text]);
 
-  const fetchMore = async () => {
-    if (loadingRef.current || !hasMore) return;
-    loadingRef.current = true;
-    setLoading(true);
-    try {
-      const res = await Comments.list(postId, cursor, 20);
-      setItems(prev => [...prev, ...res.items]);
-      setCursor(res.next_cursor);
-      setHasMore(!!res.next_cursor);
-    } catch (e: any) {
-      Alert.alert("댓글 불러오기 실패", e?.message ?? "네트워크 오류");
-    } finally {
-      setLoading(false);
-      loadingRef.current = false;
-    }
-  };
+  editingComment: CommentNode | null;
+  editingText: string;
+  setEditingText: (v: string) => void;
+  startEdit: (node: CommentNode) => void;
+  cancelEdit: () => void;
+  submitEdit: () => void;
 
-  useEffect(() => {
-    setItems([]);
-    setCursor(undefined);
-    setHasMore(true);
-    fetchMore();
-  }, [postId]);
+  deleteComment: (node: CommentNode) => void;
+  setReplyTarget: (node: CommentNode | null) => void;
+  handleFocus: () => void;
+};
 
-  const onSubmit = async () => {
-    if (!token) return Alert.alert("로그인이 필요합니다.");
-    const value = text.trim();
-    if (!value) return;
+export default function CommentItem({
+  node,
+  depth = 0,
+  colors,
+  currentUsername,
 
-    const temp: Comment = {
-      id: -Date.now(),
-      post_id: postId,
-      user_id: -1,
-      username: username ?? "나",
-      content: value,
-      created_at: new Date().toISOString(),
-    };
+  editingComment,
+  editingText,
+  setEditingText,
+  startEdit,
+  cancelEdit,
+  submitEdit,
 
-    setItems(prev => [temp, ...prev]);
-    setText("");
-    Keyboard.dismiss();
-
-    try {
-      const saved = await Comments.create(postId, value, token);
-      setItems(prev => {
-        const idx = prev.findIndex(i => i.id === temp.id);
-        if (idx === -1) return prev;
-        const next = prev.slice();
-        next[idx] = saved;
-        return next;
-      });
-    } catch (e: any) {
-      setItems(prev => prev.filter(i => i.id !== temp.id));
-      Alert.alert("댓글 전송 실패", e?.message ?? "네트워크 오류");
-    }
-  };
-
-  const renderItem = ({ item }: { item: Comment }) => (
-    <View style={{ paddingVertical: 8, borderBottomWidth: 0.5, borderColor: "#ddd", marginLeft: 8 }}>
-      <Text style={{ fontWeight: "600" }}>{item.username}</Text>
-      <Text style={{ marginTop: 4 }}>{item.content}</Text>
-      <Text style={{ marginTop: 4, color: "#666", fontSize: 12 }}>
-        {new Date(item.created_at).toLocaleString()}
-      </Text>
-    </View>
-  );
+  deleteComment,
+  setReplyTarget,
+  handleFocus,
+}: Props) {
+  const isMine = node.username === currentUsername;
+  const isDeleted = node.is_deleted;
+  const isEditing = editingComment?.id === node.id;
+  const createdAt = new Date(node.created_at);
 
   return (
-    <View
-      style={{ flex: 1, backgroundColor: BG }}>
-      <FlatList
-        data={items}
-        keyExtractor={(it) => String(it.id)}
-        renderItem={renderItem}
-        onEndReachedThreshold={0.3}
-        onEndReached={() => fetchMore()}
-        ListHeaderComponent={header ?? null}
-        ListFooterComponent={
-          loading ? <Text style={{
-            textAlign: "center",
-            justifyContent: "space-around",
-            padding: 12,
-            borderColor: "black",
-          }}>불러오는 중…</Text> : null
-        }
-        keyboardShouldPersistTaps="handled"
-        maintainVisibleContentPosition={{ minIndexForVisible: 1 }}
-        style={{ backgroundColor: BG }}
-        contentContainerStyle={{
-          paddingBottom: inputH + insets.bottom,
-          backgroundColor: BG,
-        }}
-      />
+    <View key={node.id}>
       <View
-        onLayout={e => {
-          const h = e.nativeEvent.layout.height;
-          if (h !== inputH) setInputH(h);
-        }}
         style={{
-          flexDirection: "row",
-          gap: 8,
+          marginBottom: 4,
           padding: 8,
-          backgroundColor: "white",
-          borderTopWidth: 1,
-          borderColor: "#eee",
-          minHeight: 40,
-          marginBottom:40
+          borderRadius: 8,
+          backgroundColor: colors.card,
+          borderWidth: 1,
+          borderColor: colors.border,
+          marginLeft: depth * 16, // 깊이 들여쓰기
+        }}
+      >
+        {/* 사용자 + 날짜 */}
+        <View
+          style={{
+            flexDirection: "row",
+            justifyContent: "space-between",
+          }}
+        >
+          <Text
+            style={{
+              fontWeight: "bold",
+              fontSize: 13,
+              color: colors.text,
+            }}
+          >
+            {node.username}
+          </Text>
 
-        }}>
-        <TextInput
-          value={text}
-          onChangeText={setText}
-          placeholder={token ? "위 포스트에 대한 의견이나 생각이 있나요?" : "로그인 후 작성 가능"}
-          editable={!!token}
-          style={{ flex: 1, borderWidth: 1, borderRadius: 8, padding: 8, borderColor: "black", backgroundColor: "white" }}
-        />
-        <Button title="등록" onPress={onSubmit} disabled={!canSend} />
+          <Text
+            style={{
+              fontSize: 11,
+              color: colors.subText,
+            }}
+          >
+            {createdAt.toLocaleDateString("ko-KR")}{" "}
+            {createdAt.toLocaleTimeString("ko-KR", {
+              hour: "2-digit",
+              minute: "2-digit",
+            })}
+          </Text>
+        </View>
+
+       {/* 내용 or 수정 */}
+        {isEditing ? (
+          <>
+            <TextInput
+              value={editingText}
+              onChangeText={setEditingText}
+              multiline
+              style={{
+                marginTop: 6,
+                padding: 8,
+                borderWidth: 1,
+                borderRadius: 8,
+                borderColor: colors.border,
+                color: colors.text,
+                minHeight: 40,
+              }}
+            />
+            <View
+              style={{
+                flexDirection: "row",
+                justifyContent: "flex-end",
+                marginTop: 8,
+              }}
+            >
+              <Pressable
+                onPress={cancelEdit}
+                style={{
+                  paddingVertical: 6,
+                  paddingHorizontal: 12,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  marginRight: 8,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 13,
+                    color: colors.subText,
+                  }}
+                >
+                  취소
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={submitEdit}
+                style={{
+                  paddingVertical: 6,
+                  paddingHorizontal: 14,
+                  borderRadius: 999,
+                  backgroundColor: colors.primary,
+                }}
+              >
+                <Text
+                  style={{
+                    fontSize: 13,
+                    color: "#fff",
+                    fontWeight: "600",
+                  }}
+                >
+                  저장
+                </Text>
+              </Pressable>
+            </View>
+          </>
+        ) : (
+          <Text
+            style={{
+              fontSize: 14,
+              color: isDeleted ? colors.subText : colors.text,
+              fontStyle: isDeleted ? "italic" : "normal",
+              marginTop: 4,
+            }}
+          >
+            {isDeleted ? "삭제된 댓글입니다." : node.content}
+          </Text>
+        )}
+
+      {/* 하단 버튼: 답글 / 수정·삭제 */}
+        {!isEditing && (
+          <View
+            style={{
+              flexDirection: "row",
+              justifyContent: "space-between",
+              marginTop: 8,
+            }}
+          >
+            {/* 좌측: 답글 버튼 */}
+            <Pressable
+              disabled={isDeleted}
+              onPress={() => {
+                setReplyTarget(node);
+                handleFocus();
+              }}
+              style={{
+                paddingStart: 3,
+                opacity: isDeleted ? 0.4 : 1,
+              }}
+            >
+              <Text
+                style={{
+                  fontSize: 13,
+                  color: isDeleted ? colors.subText : colors.primary,
+                  fontWeight: "500",
+                }}
+              >
+                답글
+              </Text>
+            </Pressable>
+
+            {/* 우측: 수정 / 삭제 버튼들 */}
+            {isMine && !isDeleted && (
+              <View style={{ flexDirection: "row", marginBottom:-6 }}>
+                <Pressable
+                  onPress={() => startEdit(node)}
+                  style={{
+                    paddingEnd: 12,
+                    marginRight: 6,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      color: colors.subText,
+                    }}
+                  >
+                    수정
+                  </Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => deleteComment(node)}
+                  style={{
+                  
+                    paddingEnd: 3,
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      color: "#cc4444",
+                    }}
+                  >
+                    삭제
+                  </Text>
+                </Pressable>
+              </View>
+            )}
+          </View>
+        )}
       </View>
+
+      {/* 재귀: children 렌더 */}
+      {node.children &&
+        node.children.map((child) => (
+          <CommentItem
+            key={child.id}
+            node={child}
+            depth={depth + 1}
+            colors={colors}
+            currentUsername={currentUsername}
+            editingComment={editingComment}
+            editingText={editingText}
+            setEditingText={setEditingText}
+            startEdit={startEdit}
+            cancelEdit={cancelEdit}
+            submitEdit={submitEdit}
+            deleteComment={deleteComment}
+            setReplyTarget={setReplyTarget}
+            handleFocus={handleFocus}
+          />
+        ))}
     </View>
   );
 }

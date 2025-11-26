@@ -1,5 +1,7 @@
+import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useRef, useState } from "react";
 import {
+  Alert,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -13,6 +15,8 @@ import {
 import { Card } from "react-native-paper";
 import type { Comment, Post } from "../../lib/api";
 import { Comments } from "../../lib/api";
+import CommentItem, { CommentNode } from "./comment";
+
 type Props = {
   post: Post;
 };
@@ -31,10 +35,11 @@ export default function SimplePostDetail({ post }: Props) {
     background: isDark ? "#000" : "#fff",
     card: isDark ? "#1c1c1e" : "#fff",
     text: isDark ? "#fff" : "#000",
-    border: isDark ? "#333" : "#ddd",
+    border: isDark ? "#fff" : "#ddd",
     subText: isDark ? "#aaa" : "#666",
     primary: "#4A6CF7",
   };
+
 
   const createdAt = new Date(post.created_at);
 
@@ -43,41 +48,135 @@ export default function SimplePostDetail({ post }: Props) {
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [loadingComments, setLoadingComments] = useState(true);
   const [newComment, setNewComment] = useState("");
+  const [replyTarget, setReplyTarget] = useState<CommentNode | null>(null);
+  const [editingComment, setEditingComment] = useState<CommentNode | null>(null);
+  const [editingText, setEditingText] = useState("");
+  const [currentUsername, setCurrentUsername] = useState<string | null>(null);
+  const loadComments = async () => {
+    try {
+      const res = await Comments.list(post.id, cursor, 20);
 
-const loadComments = async () => {
-  try {
-    const res = await Comments.list(post.id, cursor, 20);
+      const sorted = [...res.items].sort(
+        (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
+      );
 
-    const sorted = [...res.items].sort(
-      (a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
-    );
+      setComments(sorted);
 
-    setComments(sorted);
-
-    if (res.next_cursor) setCursor(res.next_cursor);
-  } finally {
-    setLoadingComments(false);
-  }
-};
-
+      if (res.next_cursor) setCursor(res.next_cursor);
+    } finally {
+      setLoadingComments(false);
+    }
+  };
   useEffect(() => {
-    loadComments();
+    (async () => {
+      const stored = await SecureStore.getItemAsync("username");
+      setCurrentUsername(stored);
+      loadComments();
+    })();
   }, []);
 
-  // 댓글 작성
+
+  const buildTree = (items: Comment[]): CommentNode[] => {
+    const map = new Map<number, CommentNode>();
+    const roots: CommentNode[] = [];
+
+    items.forEach((c) => {
+      map.set(c.id, { ...c, children: [] });
+    });
+
+    map.forEach((node) => {
+      if (node.parent_id) {
+        const parent = map.get(node.parent_id);
+        if (parent) {
+          parent.children?.push(node);
+        } else {
+          roots.push(node);
+        }
+      } else {
+        roots.push(node);
+      }
+    });
+
+    return roots;
+  };
+
+  const commentTree = buildTree(comments);
+
   const handleSubmit = async () => {
     if (!newComment.trim()) return;
 
-    const username = post.author?.username ?? "guest";
-
-    const res = await Comments.create(post.id, username, newComment.trim());
-
-    if (res.ok && res.comment) {
-      setComments((prev) => [...prev, res.comment]);
-      setNewComment("");
+    if (!currentUsername) {
+      Alert.alert("알림", "로그인 후 댓글을 작성할 수 있습니다.");
+      return;
     }
+
+    const content = newComment.trim();
+    let res;
+
+    if (replyTarget) {
+      res = await Comments.reply(post.id, replyTarget.id, currentUsername, content);
+    } else {
+      res = await Comments.create(post.id, currentUsername, content);
+    }
+
+    if (!res.ok || !res.comment) {
+      Alert.alert("오류", res.error ?? "댓글 등록에 실패했습니다.");
+      return;
+    }
+
+    setComments((prev) => [...prev, res.comment]);
+    setNewComment("");
+    setReplyTarget(null);
   };
 
+  const startEdit = (node: CommentNode) => {
+    setEditingComment(node);
+    setEditingText(node.content);
+  };
+
+  const cancelEdit = () => {
+    setEditingComment(null);
+    setEditingText("");
+  };
+
+  const submitEdit = async () => {
+    if (!editingComment || !editingText.trim()) return;
+
+    const res = await Comments.update(
+      editingComment.id,
+      currentUsername ?? "",
+      editingText.trim()
+    );
+
+    if (res.ok && res.comment) {
+      setComments((prev) =>
+        prev.map((c) => (c.id === res.comment.id ? res.comment : c))
+      );
+      setEditingComment(null);
+      setEditingText("");
+    }
+  };
+  const deleteComment = (node: CommentNode) => {
+    Alert.alert("삭제", "정말 이 댓글을 삭제하시겠습니까?", [
+      { text: "취소", style: "cancel" },
+      {
+        text: "삭제",
+        style: "destructive",
+        onPress: async () => {
+          const res = await Comments.remove(node.id, currentUsername ?? "");
+          if (res.ok) {
+            setComments((prev) =>
+              prev.map((c) =>
+                c.id === node.id
+                  ? { ...c, is_deleted: true, content: "" }
+                  : c
+              )
+            );
+          }
+        },
+      },
+    ]);
+  };
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <KeyboardAvoidingView
@@ -173,82 +272,82 @@ const loadComments = async () => {
           ) : comments.length === 0 ? (
             <Text style={{ color: colors.subText }}>아직 댓글이 없습니다.</Text>
           ) : (
-            comments.map((c) => {
-              const createdAt = new Date(c.created_at);
-
-              return (
-                <View
-                  key={c.id}
-                  style={{
-                    marginBottom: 4,
-                    padding: 8,
-                    borderRadius: 8,
-                    backgroundColor: colors.card,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                  }}
-                >
-                  {/* 작성자 / 날짜·시간 */}
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      justifyContent: "space-between",
-                
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontWeight: "bold",
-                        fontSize: 13,
-                        color: colors.text,
-                      }}
-                    >
-                      {c.username}
-                    </Text>
-
-                    <Text
-                      style={{
-                        fontSize: 11,
-                        color: colors.subText,
-                      }}
-                    >
-                      {createdAt.toLocaleDateString("ko-KR")}{" "}
-                      {createdAt.toLocaleTimeString("ko-KR", {
-                        hour: "2-digit",
-                        minute: "2-digit",
-                      })}
-                    </Text>
-                  </View>
-
-                  {/* 댓글 내용 */}
-                  <Text style={{ fontSize: 14, color: colors.text }}>
-                    {c.content}
-                  </Text>
-                </View>
-              );
-            })
+            commentTree.map((node) => (
+              <CommentItem
+                key={node.id}
+                node={node}
+                colors={colors}
+                currentUsername={currentUsername ?? ""}
+                editingComment={editingComment}
+                editingText={editingText}
+                setEditingText={setEditingText}
+                startEdit={startEdit}
+                cancelEdit={cancelEdit}
+                submitEdit={submitEdit}
+                deleteComment={deleteComment}
+                setReplyTarget={setReplyTarget}
+                handleFocus={handleFocus}
+              />
+            ))
           )}
 
         </ScrollView>
 
-        {/* 댓글 입력창: 화면 하단 고정 */}
-        <View
-          style={{
-            position: "absolute",
-            bottom: 0,
-            left: 0,
-            right: 0,
-            flexDirection: "row",
-            padding: 10,
-            borderTopWidth: 1,
-            borderColor: colors.border,
-            backgroundColor: colors.card,
-          }}
-        >
+
+           {/* 댓글 입력 + "답글 작성 중" 표시: 화면 하단 고정 */}
+      <View
+        style={{
+          position: "absolute",
+          bottom: 0,
+          left: 0,
+          right: 0,
+          padding: 10,
+          borderTopWidth: 1,
+          borderColor: colors.border,
+          backgroundColor: colors.card,
+        }}
+      >
+        {/* ✅ 답글 모드일 때만 표시 */}
+        {replyTarget && (
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              marginBottom: 6,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 12,
+                color: colors.subText,
+                marginRight: 8,
+              }}
+            >
+              {replyTarget.username} 님께 답글 작성 중
+            </Text>
+
+            <Pressable onPress={() => setReplyTarget(null)}>
+              <Text
+                style={{
+                  fontSize: 12,
+                  color: colors.primary,
+                  fontWeight: "500",
+                }}
+              >
+                취소
+              </Text>
+            </Pressable>
+          </View>
+        )}
+
+        {/* ✅ 실제 입력창 */}
+        <View style={{ flexDirection: "row" }}>
           <TextInput
             value={newComment}
             onChangeText={setNewComment}
-            placeholder="댓글을 입력하세요"
+            placeholder={
+              replyTarget ? "답글을 입력하세요" : "댓글을 입력하세요"
+            }
             placeholderTextColor={colors.subText}
             onFocus={handleFocus}
             style={{
@@ -276,6 +375,8 @@ const loadComments = async () => {
             <Text style={{ color: "#fff", fontWeight: "bold" }}>등록</Text>
           </Pressable>
         </View>
+      </View>
+      
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

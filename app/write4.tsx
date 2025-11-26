@@ -1,8 +1,8 @@
 import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
     Alert,
     Image,
@@ -39,6 +39,40 @@ const JOB_INDUSTRIES = [
     "렌탈",
     "기타"
 ];
+type AdPost = {
+    id: number;
+
+    title: string;
+    content: string;
+    image_url?: string | null;
+    highlight_content?: string | null;
+
+    company_agency?: string | null;
+    agent?: string | null;
+    agency_call?: string | null;
+
+    business_address?: string | null;
+    business_map_url?: string | null;
+    business_lat?: number | null;
+    business_lng?: number | null;
+
+    job_industry?: string | null;
+
+    item1_use?: boolean;
+    item1_sup?: string | null;
+
+    item2_use?: boolean;
+    item2_sup?: string | null;
+
+    item3_use?: boolean;
+    item3_sup?: string | null;
+
+    item4_use?: boolean;
+    item4_sup?: string | null;
+
+    province?: string | null;
+    city?: string | null;
+};
 
 type LocationSel = {
     lat: number;
@@ -49,7 +83,8 @@ type LocationSel = {
 export default function AdPostWrite() {
     const scheme = useColorScheme();
     const isDark = scheme === "dark";
-
+    const { id } = useLocalSearchParams<{ id?: string }>();
+    const isEdit = !!id;
     const colors = {
         background: isDark ? "#000" : "#fff",
         card: isDark ? "#1c1c1e" : "#fff",
@@ -96,7 +131,7 @@ export default function AdPostWrite() {
     // 업무 1~4 동적폼
     const WORK_ROLES = ["업무1", "업무2", "업무3", "업무4"] as const;
     type WorkRole = (typeof WORK_ROLES)[number];
-
+    const [loading, setLoading] = useState(false);
     // 어떤 업무가 선택되었는지
     const [selectedWorks, setSelectedWorks] = useState<Set<WorkRole>>(new Set());
     const toggleWork = (role: WorkRole) => {
@@ -162,6 +197,7 @@ export default function AdPostWrite() {
         }
 
         try {
+            setLoading(true);
             let imageUrl: string | undefined;
 
             // 로컬 이미지일 경우 업로드
@@ -184,12 +220,10 @@ export default function AdPostWrite() {
             }
 
             const payload = {
-                // 공통 필드
                 title,
                 content,
                 status: "published",
 
-                // 광고 스키마 필드
                 image_url: imageUrl,
                 highlight_content: highlight || undefined,
 
@@ -215,19 +249,102 @@ export default function AdPostWrite() {
 
                 item4_use: selectedWorks.has("업무4"),
                 item4_sup: workText["업무4"] || undefined,
-             
+
                 province: selectedRegion?.province || undefined,
                 city: selectedRegion?.city || undefined,
             };
 
-            await Posts.createByType(payload as any, username ?? "", 4); 
-            Alert.alert("완료", "광고글이 등록되었습니다.");
+            if (isEdit && id) {
+                // ✅ 수정
+                await Posts.update(Number(id), payload as any);
+                Alert.alert("완료", "광고글이 수정되었습니다.");
+            } else {
+                // ✅ 신규 작성
+                await Posts.createByType(payload as any, username ?? "", 4);
+                Alert.alert("완료", "광고글이 등록되었습니다.");
+            }
+
             router.back();
         } catch (e: any) {
             console.log(e);
-            Alert.alert("오류", e?.message ?? "등록에 실패했습니다. 잠시 후 다시 시도해주세요.");
+            Alert.alert("오류", e?.message ?? "저장에 실패했습니다. 잠시 후 다시 시도해주세요.");
+        } finally {
+            setLoading(false);
         }
     };
+
+
+
+    useEffect(() => {
+        if (!id) return;
+
+        (async () => {
+            try {
+                setLoading(true);
+                const post = (await Posts.get(Number(id))) as AdPost;
+
+                setTitle(post.title ?? "");
+                setContent(post.content ?? "");
+                setImageUri(post.image_url ?? null);
+
+                setHighlight(post.highlight_content ?? "");
+
+                setCompanyAgency(post.company_agency ?? "");
+                setAgent(post.agent ?? "");
+                setAgencyCall(post.agency_call ?? "");
+
+                setBusinessAddress(post.business_address ?? undefined);
+                setBusinessMapUrl(post.business_map_url ?? undefined);
+                setBusinessLat(post.business_lat ?? undefined);
+                setBusinessLng(post.business_lng ?? undefined);
+
+                setJobIndustry(post.job_industry ?? undefined);
+
+                // 업무 1~4
+                const nextSelected = new Set<WorkRole>();
+                const nextText: Record<WorkRole, string> = {
+                    업무1: "",
+                    업무2: "",
+                    업무3: "",
+                    업무4: "",
+                };
+
+                if (post.item1_use) {
+                    nextSelected.add("업무1");
+                    nextText["업무1"] = post.item1_sup ?? "";
+                }
+                if (post.item2_use) {
+                    nextSelected.add("업무2");
+                    nextText["업무2"] = post.item2_sup ?? "";
+                }
+                if (post.item3_use) {
+                    nextSelected.add("업무3");
+                    nextText["업무3"] = post.item3_sup ?? "";
+                }
+                if (post.item4_use) {
+                    nextSelected.add("업무4");
+                    nextText["업무4"] = post.item4_sup ?? "";
+                }
+
+                setSelectedWorks(nextSelected);
+                setWorkText(nextText);
+
+                if (post.province || post.city) {
+                    setSelectedRegion({
+                        province: post.province ?? "",
+                        city: post.city ?? "",
+                    });
+                } else {
+                    setSelectedRegion(null);
+                }
+            } catch (e: any) {
+                console.log(e);
+                Alert.alert("오류", e?.message ?? "게시글을 불러오지 못했습니다.");
+            } finally {
+                setLoading(false);
+            }
+        })();
+    }, [id]);
 
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>

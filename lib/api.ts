@@ -314,6 +314,8 @@ export type Comment = {
   username: string;
   content: string;
   created_at: string;
+  parent_id?: number | null;
+  is_deleted?: boolean;
 };
 
 export const Comments = {
@@ -334,9 +336,49 @@ export const Comments = {
     try {
       const { data } = await api.post(
         `/community/posts/${postId}/comments/${encodeURIComponent(username)}`,
+        { content }, // parent_id 없음 → 일반 댓글
+      );
+      return { ok: true, comment: data as Comment };
+    } catch (e) {
+      return { ok: false, error: (e as Error).message };
+    }
+  },
+
+  reply: async (
+    postId: number,
+    parentCommentId: number,
+    username: string,
+    content: string,
+  ) => {
+    try {
+      const { data } = await api.post(
+        `/community/posts/${postId}/comments/${encodeURIComponent(username)}`,
+        { content, parent_id: parentCommentId },
+      );
+      return { ok: true, comment: data as Comment };
+    } catch (e) {
+      return { ok: false, error: (e as Error).message };
+    }
+  },
+
+  update: async (commentId: number, username: string, content: string) => {
+    try {
+      const { data } = await api.put(
+        `/community/comments/${commentId}/${encodeURIComponent(username)}`,
         { content },
       );
       return { ok: true, comment: data as Comment };
+    } catch (e) {
+      return { ok: false, error: (e as Error).message };
+    }
+  },
+
+  remove: async (commentId: number, username: string) => {
+    try {
+      await api.delete(
+        `/community/comments/${commentId}/${encodeURIComponent(username)}`,
+      );
+      return { ok: true };
     } catch (e) {
       return { ok: false, error: (e as Error).message };
     }

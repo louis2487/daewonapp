@@ -71,7 +71,7 @@ export default function MyPagePreview() {
                                 await SecureStore.deleteItemAsync("token");
                                 await SecureStore.deleteItemAsync("isLogin"),
 
-                                Alert.alert("탈퇴 완료", "회원 탈퇴가 정상적으로 처리되었습니다.");
+                                    Alert.alert("탈퇴 완료", "회원 탈퇴가 정상적으로 처리되었습니다.");
 
                                 router.replace("/list");
                             } else {
@@ -348,7 +348,7 @@ export default function MyPagePreview() {
                         marginBottom: 8,
                     }}
                 >
-                    질문 / 문의 / 탈퇴
+                    광고 / 문의 / 탈퇴
                 </Text>
 
                 <Pressable
@@ -359,7 +359,7 @@ export default function MyPagePreview() {
                         borderTopWidth: 1,
                         borderTopColor: colors.border,
                     }}
-                    onPress={() => { }}
+                    onPress={() => router.push("/write4")}
                 >
                     <Ionicons
                         name="help-circle-outline"
@@ -369,10 +369,10 @@ export default function MyPagePreview() {
                     />
                     <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 15, color: colors.text }}>
-                            자주 묻는 질문
+                            광고글 작성
                         </Text>
                         <Text style={{ fontSize: 12, color: colors.subText }}>
-                            앱 사용법 / 기본 기능 안내 모아보기
+                            분양/문자/콘텐츠/현수막/대출/렌탈/기타
                         </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />
@@ -386,7 +386,7 @@ export default function MyPagePreview() {
                         borderTopWidth: 1,
                         borderTopColor: colors.border,
                     }}
-                    onPress={() => { }}
+                    onPress={() => router.push("/write3")}
                 >
                     <Ionicons
                         name="help-buoy-outline"
@@ -399,7 +399,7 @@ export default function MyPagePreview() {
                             관리자 문의
                         </Text>
                         <Text style={{ fontSize: 12, color: colors.subText }}>
-                            광고 이용 / 서비스 이용 / 제안 사항 문의
+                            배너광고 이용/서비스 사용/제안 문의
                         </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />
