@@ -43,7 +43,7 @@ export default function IdPostCard4({ post }: Props) {
     borderColor: colors.border,
   } as const;
 
-  
+
   const callAgent = () => {
     if (post.agency_call) {
       Linking.openURL(`tel:${post.agency_call.replace(/[^0-9]/g, "")}`);
@@ -126,29 +126,18 @@ export default function IdPostCard4({ post }: Props) {
               {post.title}
             </Text>
 
-            {/* 광고 한마디 */}
             {post.highlight_content && (
-              <View
+              <Text
                 style={{
-                  backgroundColor: colors.badge,
-                  borderRadius: 999,
-                  paddingHorizontal: 12,
-                  paddingVertical: 6,
-                  alignSelf: "flex-start",
+                  fontSize: 14,
+                  fontWeight: "600",
+                  color: colors.primary,   
+                  marginBottom: 6,
                 }}
               >
-                <Text
-                  style={{
-                    fontSize: 14,
-                    fontWeight: "600",
-                    color: colors.primary,
-                  }}
-                >
-                  {post.highlight_content}
-                </Text>
-              </View>
+                {post.highlight_content}
+              </Text>
             )}
-
           </Card.Content>
         </Card>
 
@@ -242,7 +231,7 @@ export default function IdPostCard4({ post }: Props) {
                 업무2 : {post.item2_sup}
               </Text>
             )}
-            
+
             {/* 업무3*/}
             {post.item3_use && (
               <Text

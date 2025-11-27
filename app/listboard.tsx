@@ -38,8 +38,8 @@ export default function NewBoard() {
           Posts.listByType(2, { status: "published", limit: 30 }),
           Posts.listByType(3, { status: "published", limit: 50 }),
         ]);
-        setNews(newsRes.items);
-        setCommunity(comRes.items);
+        setNews(newsRes.items.slice(0, 3));
+        setCommunity(comRes.items.slice(0, 5));
       } finally {
         setLoading(false);
       }
@@ -66,7 +66,7 @@ export default function NewBoard() {
         <Card.Content
           style={{
             paddingVertical: 6,
-            paddingStart: 8 
+            paddingStart: 8
           }}
         >
           {/* 제목 */}
@@ -181,7 +181,7 @@ export default function NewBoard() {
           }}
         />
         <View style={{ marginTop: 0 }}>
-         
+
           <View style={{
             marginBottom: 10,
             flexDirection: "row",
