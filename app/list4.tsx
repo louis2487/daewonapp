@@ -1,5 +1,4 @@
 // app/list4.tsx
-
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -17,71 +16,114 @@ import { Posts, type Post } from "../lib/api";
 
 const { width } = Dimensions.get("window");
 
-// 업무 분류 배열
-const JOB_INDUSTRIES = [
-  "분양/인테리어",
-  "문자발송",
-  "콘텐츠/앱",
-  "현수막/인쇄",
-  "대출",
-  "렌탈/장비",
-  "기타",
-] as const;
+const MAIN_CATEGORIES = ["광고", "인테리어", "대출"] as const;
+const SPECIAL_CATEGORIES = ["광고하기"] as const;
 
-type Category = "전체" | (typeof JOB_INDUSTRIES)[number];
+type MainCategory = (typeof MAIN_CATEGORIES)[number];
+type SpecialCategory = (typeof SPECIAL_CATEGORIES)[number];
+type Category = MainCategory | SpecialCategory;
+const CATEGORIES: Category[] = [...MAIN_CATEGORIES, ...SPECIAL_CATEGORIES];
 
-const CATEGORIES: Category[] = ["전체", ...JOB_INDUSTRIES];
-
-function mapJobToCategory(job?: string | null): Category {
-  if (!job) return "전체";
-  if (JOB_INDUSTRIES.includes(job as (typeof JOB_INDUSTRIES)[number])) {
-    return job as (typeof JOB_INDUSTRIES)[number];
+function mapJobToCategory(job?: string | null): MainCategory {
+  if (MAIN_CATEGORIES.includes(job as MainCategory)) {
+    return job as MainCategory;
   }
-  return "기타";
+  return "광고";
 }
-
 export default function AdScreen() {
-  const [activeCategory, setActiveCategory] = useState<Category>("전체");
+  const [activeCategory, setActiveCategory] = useState<MainCategory>("광고");
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
 
- useEffect(() => {
-  (async () => {
-    try {
-      setLoading(true);
+  useEffect(() => {
+    (async () => {
+      try {
+        setLoading(true);
 
-      const { items } = await Posts.listByType(4, {
-        status: "published",
-        limit: 50,
-      });
+        const { items } = await Posts.listByType(4, {
+          status: "published",
+          limit: 50,
+        });
 
-      setItems(items);
-      
-    } catch (e) {
-      console.log(e);
-    } finally {
-      setLoading(false);
+        setItems(items);
+
+      } catch (e) {
+        console.log(e);
+      } finally {
+        setLoading(false);
+      }
+    })();
+  }, []);
+
+
+  const filteredItems = items.filter(
+    (p) => mapJobToCategory(p.job_industry) === activeCategory
+  );
+
+
+  const bannerItems = items.filter(
+    (p) =>
+      p.image_url &&
+      mapJobToCategory(p.job_industry) === activeCategory
+  );
+
+  const handleChangeCategory = (c: Category) => {
+    if (c === "광고하기") {
+      router.push("/write4");
+      return;
     }
-  })();
-}, []);
+    setActiveCategory(c as MainCategory);
+  };
+  interface CategoryTabsProps {
+    active: Category;
+    onChange: (c: Category) => void;
+  }
 
-
-  const filteredItems =
-    activeCategory === "전체"
-      ? items
-      : items.filter(
-          (p) => mapJobToCategory(p.job_industry) === activeCategory
-        );
-
+  function CategoryTabs({ active, onChange }: CategoryTabsProps) {
+    return (
+      <View style={styles.tabsWrapper}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+          {CATEGORIES.map((c) => {
+            const isActive = c === active;
+             const isSpecial = c === "광고하기";
+          return (
+            <TouchableOpacity
+              key={c}
+              onPress={() => onChange(c)}
+              style={[
+                styles.tabItem,
+                isActive && !isSpecial && styles.tabItemActive,
+                isSpecial && styles.specialTabItem,          // ⬅ 광고하기 전용 스타일
+              ]}
+            >
+              <Text
+                style={[
+                  styles.tabText,
+                  isActive && !isSpecial && styles.tabTextActive,
+                  isSpecial && styles.specialTabText,        // ⬅ 광고하기 텍스트 스타일
+                ]}
+              >
+                {c}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+    </View>
+  );
+  }
   return (
     <View style={styles.container}>
-      <CategoryTabs active={activeCategory} onChange={setActiveCategory} />
+      <CategoryTabs
+        active={activeCategory}              // 광고 / 인테리어 / 대출 중 하나
+        onChange={handleChangeCategory}
+      />
 
       {/* [AD] 안내 배너 */}
       <View style={styles.noticeBar}>
-        <Text style={styles.noticePrefix}>[AD]</Text>
-        <Text style={styles.noticeText} numberOfLines={1}>
-          분양 · 대행 · 광고사 광고 모아보기 – 업무별 맞춤 파트너를 찾아보세요.
+        <Text style={styles.noticePrefix}>[안내]</Text>
+        <Text style={styles.noticePrefix} numberOfLines={1}>
+          작성을 누르면 광고글 작성 페이지로 넘어갑니다.
         </Text>
       </View>
 
@@ -90,7 +132,7 @@ export default function AdScreen() {
         style={styles.scroll}
         contentContainerStyle={{ paddingBottom: 24 }}
       >
-     
+
 
         {/* 광고 카드 리스트 */}
         {loading && items.length === 0 ? (
@@ -153,7 +195,7 @@ function BannerCarousel({ items }: BannerCarouselProps) {
       {items.map((item) => {
         const source = item.image_url
           ? { uri: item.image_url }
-          : undefined 
+          : undefined
         return (
           <TouchableOpacity
             key={item.id}
@@ -162,7 +204,7 @@ function BannerCarousel({ items }: BannerCarouselProps) {
               router.push({
                 pathname: "/[id]",
                 params: { id: String(item.id) },
-              }) 
+              })
             }
           >
             <Image source={source} style={styles.bannerImage} />
@@ -363,5 +405,21 @@ const styles = StyleSheet.create({
   tagText: {
     fontSize: 11,
     color: "#3F5BD9",
+  },
+  specialTabItem: {
+  backgroundColor: PRIMARY,
+  paddingHorizontal: 18,
+  paddingVertical: 10,
+  borderRadius: 999,
+  marginLeft: 6,
+  shadowColor: "#000",
+  shadowOffset: { width: 0, height: 2 },
+  shadowOpacity: 0.12,
+  shadowRadius: 4,
+  elevation: 3,
+},
+  specialTabText: {
+    color: "white",
+    fontWeight: "700",
   },
 });

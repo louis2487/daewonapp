@@ -29,7 +29,7 @@ export default function Postcard({ post }: { post: Post }) {
               fontWeight: "bold",
               fontSize: 18,
               color: "black",
-              marginTop: 5,
+              marginTop: 2,
             }}
               numberOfLines={1}
             >
@@ -40,7 +40,7 @@ export default function Postcard({ post }: { post: Post }) {
               fontSize: 15,
               color: "#003366",
               fontWeight: "bold",
-              marginTop: 3,
+              marginTop: 6,
               lineHeight: 17,
             }}
               numberOfLines={1}>
