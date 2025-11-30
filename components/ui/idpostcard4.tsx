@@ -58,11 +58,18 @@ export default function IdPostCard4({ post }: Props) {
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ paddingVertical: 10 }}
+
       >
         {/* 헤더: 작성자 / 날짜 */}
         {(post.author?.username || createdAtText) && (
-          <Card mode="elevated" style={sectionCard}>
+          <Card mode="elevated" style={{
+            marginHorizontal: 10,
+            marginTop: 10,
+            marginBottom: 1,
+            borderRadius: 8,
+            backgroundColor: colors.card,
+            borderColor: colors.border,
+          }}>
             <Card.Content>
               <View
                 style={{
@@ -96,7 +103,7 @@ export default function IdPostCard4({ post }: Props) {
 
         {/* 메인 이미지 */}
         {post.image_url && (
-          <View style={{ marginHorizontal: 10, marginTop: 10 }}>
+          <View style={{ marginHorizontal: 10 }}>
             <Image
               source={{ uri: post.image_url }}
               style={{
@@ -110,7 +117,14 @@ export default function IdPostCard4({ post }: Props) {
         )}
 
         {/* 제목 + 광고 한마디 */}
-        <Card mode="elevated" style={sectionCard}>
+        <Card mode="elevated" style={{
+          marginHorizontal: 10,
+          marginTop: -15,
+          marginBottom: 5,
+          borderRadius: 8,
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+        }}>
           <Card.Content style={{ paddingVertical: 14 }}>
 
             {/* 제목 */}
@@ -131,7 +145,7 @@ export default function IdPostCard4({ post }: Props) {
                 style={{
                   fontSize: 14,
                   fontWeight: "600",
-                  color: colors.primary,   
+                  color: colors.primary,
                   marginBottom: 6,
                 }}
               >
@@ -141,7 +155,14 @@ export default function IdPostCard4({ post }: Props) {
           </Card.Content>
         </Card>
 
-        <Card mode="elevated" style={sectionCard}>
+        <Card mode="elevated" style={{
+          marginHorizontal: 10,
+          marginTop: 10,
+          marginBottom: 10,
+          borderRadius: 8,
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+        }}>
           <Card.Content>
             <Text
               style={{
@@ -241,7 +262,7 @@ export default function IdPostCard4({ post }: Props) {
                   marginBottom: 8,
                 }}
               >
-                업무2 : {post.item3_sup}
+                업무3 : {post.item3_sup}
               </Text>
             )}
 
@@ -254,7 +275,7 @@ export default function IdPostCard4({ post }: Props) {
                   marginBottom: 8,
                 }}
               >
-                업무2 : {post.item4_sup}
+                업무4 : {post.item4_sup}
               </Text>
             )}
 
@@ -315,14 +336,14 @@ export default function IdPostCard4({ post }: Props) {
             <Text
               style={{
                 color: colors.text,
-                fontSize: 16,
+                fontSize: 18,
                 fontWeight: "bold",
                 marginBottom: 12,
               }}
             >
               상세 내용
             </Text>
-            <Text style={{ color: colors.text, lineHeight: 22 }}>
+            <Text style={{ color: colors.text, lineHeight: 22, fontSize: 16, }}>
               {post.content}
             </Text>
           </Card.Content>

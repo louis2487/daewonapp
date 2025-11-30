@@ -1,7 +1,10 @@
+import * as FileSystem from "expo-file-system";
+import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useState } from "react";
 import {
+    Image,
     KeyboardAvoidingView,
     Platform,
     SafeAreaView,
@@ -22,12 +25,22 @@ export default function SimplePostCreate() {
 
     // 🔥 수정모드용 id 받기
     const { id } = useLocalSearchParams<{ id?: string }>();
-
+    // 이미지
+    const [imageUri, setImageUri] = useState<string | null>(null);
     const [title, setTitle] = useState("");
     const [content, setContent] = useState("");
 
     const [loading, setLoading] = useState(false);
     const isEditMode = Boolean(id); // true = 수정 모드
+    const pickImage = async () => {
+        const res = await ImagePicker.launchImageLibraryAsync({
+            mediaTypes: ImagePicker.MediaTypeOptions.Images,
+            quality: 0.8,
+        });
+        if (!res.canceled) {
+            setImageUri(res.assets[0].uri);
+        }
+    };
 
     const colors = {
         background: isDark ? "#000000" : "#FFFFFF",
@@ -37,6 +50,11 @@ export default function SimplePostCreate() {
         subText: isDark ? "#AAAAAA" : "#666666",
         primary: "#4A6CF7",
     };
+    const label = {
+        fontSize: 16,
+        fontWeight: "bold",
+        color: colors.text,
+    } as const;
 
     const inputStyle = {
         borderWidth: 1,
@@ -48,14 +66,15 @@ export default function SimplePostCreate() {
     } as const;
 
     useEffect(() => {
-        if (!id) return; 
+        if (!id) return;
 
         (async () => {
             setLoading(true);
             try {
-                const post = await Posts.get(Number(id)); 
+                const post = await Posts.get(Number(id));
                 setTitle(post.title);
                 setContent(post.content);
+                setImageUri(post.image_url ?? "");
             } catch (e) {
                 console.log(e);
                 alert("글 정보를 불러오지 못했습니다.");
@@ -71,6 +90,26 @@ export default function SimplePostCreate() {
 
         const username = await SecureStore.getItemAsync("username");
         if (!username) return alert("로그인 필요");
+        let imageUrl: string | undefined;
+        // 로컬 이미지일 경우 업로드
+        if (imageUri && !imageUri.startsWith("http")) {
+            const b64 = await FileSystem.readAsStringAsync(imageUri, {
+                encoding: "base64",
+            });
+            const upload = await fetch("https://api.smartgauge.co.kr/upload/base64", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                    filename: `ad_${Date.now()}.jpg`,
+                    base64: b64,
+                }),
+            });
+            const data = await upload.json();
+            imageUrl = data.url;
+        } else if (imageUri) {
+            imageUrl = imageUri;
+        }
+
 
         try {
             if (isEditMode) {
@@ -79,6 +118,7 @@ export default function SimplePostCreate() {
                     title,
                     content,
                     status: "published",
+                    image_url: imageUrl,
                 });
 
                 alert("수정 완료!");
@@ -89,6 +129,7 @@ export default function SimplePostCreate() {
                         title,
                         content,
                         status: "published",
+                        image_url: imageUrl,
                     },
                     username,
                     3 // postType
@@ -132,6 +173,34 @@ export default function SimplePostCreate() {
                         }}
                     />
 
+
+                    {/* 이미지 업로드 */}
+                    <View style={{ marginBottom: 16 }}>
+                        <Text style={{ color: colors.text, marginBottom: 8, fontSize: 16 }}>이미지</Text>
+                        {imageUri && (
+                            <Image
+                                source={{ uri: imageUri }}
+                                style={{
+                                    width: "100%",
+                                    height: 180,
+                                    borderRadius: 12,
+                                    marginBottom: 8,
+                                }}
+                                resizeMode="cover"
+                            />
+                        )}
+                        <TouchableOpacity
+                            onPress={pickImage}
+                            style={{
+                                backgroundColor: colors.primary,
+                                borderRadius: 12,
+                                paddingVertical: 12,
+                                alignItems: "center",
+                            }}
+                        >
+                            <Text style={{ color: "#fff", fontWeight: "600" }}>이미지 선택</Text>
+                        </TouchableOpacity>
+                    </View>
                     {/* 내용 입력 */}
                     <Text style={{ color: colors.text, marginBottom: 8, fontSize: 16 }}>
                         내용
@@ -143,7 +212,7 @@ export default function SimplePostCreate() {
                         value={content}
                         onChangeText={setContent}
                         multiline
-                        style={[inputStyle, { minHeight: 200, textAlignVertical: "top",fontSize: 15, }]}
+                        style={[inputStyle, { minHeight: 200, textAlignVertical: "top", fontSize: 15, }]}
                     />
 
                     {/* 등록 or 수정 버튼 */}

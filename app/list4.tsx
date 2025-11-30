@@ -17,12 +17,12 @@ import { Posts, type Post } from "../lib/api";
 const { width } = Dimensions.get("window");
 
 const MAIN_CATEGORIES = ["광고", "인테리어", "대출"] as const;
-const SPECIAL_CATEGORIES = ["광고하기"] as const;
+const SPECIAL_CATEGORY = "광고하기";
 
 type MainCategory = (typeof MAIN_CATEGORIES)[number];
-type SpecialCategory = (typeof SPECIAL_CATEGORIES)[number];
+type SpecialCategory = (typeof SPECIAL_CATEGORY)[number];
 type Category = MainCategory | SpecialCategory;
-const CATEGORIES: Category[] = [...MAIN_CATEGORIES, ...SPECIAL_CATEGORIES];
+const CATEGORIES: Category[] = [...MAIN_CATEGORIES, ...SPECIAL_CATEGORY];
 
 function mapJobToCategory(job?: string | null): MainCategory {
   if (MAIN_CATEGORIES.includes(job as MainCategory)) {
@@ -82,35 +82,34 @@ export default function AdScreen() {
   function CategoryTabs({ active, onChange }: CategoryTabsProps) {
     return (
       <View style={styles.tabsWrapper}>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          {CATEGORIES.map((c) => {
+        <View style={styles.tabsRow}>
+
+          {MAIN_CATEGORIES.map((c) => {
             const isActive = c === active;
-             const isSpecial = c === "광고하기";
-          return (
-            <TouchableOpacity
-              key={c}
-              onPress={() => onChange(c)}
-              style={[
-                styles.tabItem,
-                isActive && !isSpecial && styles.tabItemActive,
-                isSpecial && styles.specialTabItem,          // ⬅ 광고하기 전용 스타일
-              ]}
-            >
-              <Text
-                style={[
-                  styles.tabText,
-                  isActive && !isSpecial && styles.tabTextActive,
-                  isSpecial && styles.specialTabText,        // ⬅ 광고하기 텍스트 스타일
-                ]}
+            return (
+              <TouchableOpacity
+                key={c}
+                style={[styles.mainTab, isActive && styles.mainTabActive]}
+                onPress={() => onChange(c)}
               >
-                {c}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
-    </View>
-  );
+                <Text style={[styles.mainTabText, isActive && styles.mainTabTextActive]}>
+                  {c}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+
+          {/* 광고등록 버튼 */}
+          <TouchableOpacity
+            style={styles.specialTabItem}
+            onPress={() => onChange(SPECIAL_CATEGORY)}
+          >
+            <Text style={styles.specialTabText}>광고하기</Text>
+          </TouchableOpacity>
+
+        </View>
+      </View>
+    );
   }
   return (
     <View style={styles.container}>
@@ -123,7 +122,7 @@ export default function AdScreen() {
       <View style={styles.noticeBar}>
         <Text style={styles.noticePrefix}>[안내]</Text>
         <Text style={styles.noticePrefix} numberOfLines={1}>
-          작성을 누르면 광고글 작성 페이지로 넘어갑니다.
+          광고하기를 누르면 광고글 작성 페이지로 넘어갑니다.
         </Text>
       </View>
 
@@ -147,75 +146,6 @@ export default function AdScreen() {
         )}
       </ScrollView>
     </View>
-  );
-}
-
-interface CategoryTabsProps {
-  active: Category;
-  onChange: (c: Category) => void;
-}
-
-function CategoryTabs({ active, onChange }: CategoryTabsProps) {
-  return (
-    <View style={styles.tabsWrapper}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-        {CATEGORIES.map((c) => {
-          const isActive = c === active;
-          return (
-            <TouchableOpacity
-              key={c}
-              onPress={() => onChange(c)}
-              style={[styles.tabItem, isActive && styles.tabItemActive]}
-            >
-              <Text
-                style={[styles.tabText, isActive && styles.tabTextActive]}
-              >
-                {c}
-              </Text>
-            </TouchableOpacity>
-          );
-        })}
-      </ScrollView>
-    </View>
-  );
-}
-
-interface BannerCarouselProps {
-  items: Post[];
-}
-
-function BannerCarousel({ items }: BannerCarouselProps) {
-  return (
-    <ScrollView
-      horizontal
-      pagingEnabled
-      showsHorizontalScrollIndicator={false}
-      style={styles.bannerScroll}
-    >
-      {items.map((item) => {
-        const source = item.image_url
-          ? { uri: item.image_url }
-          : undefined
-        return (
-          <TouchableOpacity
-            key={item.id}
-            style={styles.bannerSlide}
-            onPress={() =>
-              router.push({
-                pathname: "/[id]",
-                params: { id: String(item.id) },
-              })
-            }
-          >
-            <Image source={source} style={styles.bannerImage} />
-            {/* 오른쪽 상단 모서리 북마크/즐겨찾기 아이콘 자리 */}
-            <View style={styles.bannerBookmark}>
-              <Text style={{ color: "white", fontSize: 18 }}>♥</Text>
-            </View>
-          </TouchableOpacity>
-        );
-      })}
-    </ScrollView>
   );
 }
 
@@ -283,11 +213,7 @@ const styles = StyleSheet.create({
   },
 
   /* 탭 */
-  tabsWrapper: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: "#E1E4EA",
-    backgroundColor: "white",
-  },
+
   tabItem: {
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -406,20 +332,52 @@ const styles = StyleSheet.create({
     fontSize: 11,
     color: "#3F5BD9",
   },
+  tabsWrapper: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: "#E1E4EA",
+    backgroundColor: "white",
+    paddingVertical: 0,
+  },
+
+  tabsRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingHorizontal: 10,
+  },
+
+  /* 메인 탭 3개 균등 분배 */
+  mainTab: {
+    flex: 1,
+    alignItems: "center",
+    paddingVertical: 10,
+  },
+
+  mainTabActive: {
+    borderBottomWidth: 2,
+    borderBottomColor: PRIMARY,
+  },
+
+  mainTabText: {
+    fontSize: 15,
+    color: "#666",
+  },
+
+  mainTabTextActive: {
+    color: PRIMARY,
+    fontWeight: "600",
+  },
+
+  /* 광고등록 버튼 */
   specialTabItem: {
-  backgroundColor: PRIMARY,
-  paddingHorizontal: 18,
-  paddingVertical: 10,
-  borderRadius: 999,
-  marginLeft: 6,
-  shadowColor: "#000",
-  shadowOffset: { width: 0, height: 2 },
-  shadowOpacity: 0.12,
-  shadowRadius: 4,
-  elevation: 3,
-},
+    paddingHorizontal: 18,
+    paddingVertical: 10,
+    marginLeft: 10,
+    elevation: 3,
+  },
   specialTabText: {
-    color: "white",
-    fontWeight: "700",
+    color: "#005AC1",
+    fontWeight: "600",
+    fontSize:15,
   },
 });

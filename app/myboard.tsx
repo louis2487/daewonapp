@@ -263,10 +263,7 @@ export default function MyPagePreview() {
                     />
                     <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 15, color: colors.text }}>
-                            내 구인글 관리
-                        </Text>
-                        <Text style={{ fontSize: 12, color: colors.subText }}>
-                            작성한 구인글 {mockCounts.jobs}개
+                            내 구인글({mockCounts.jobs})
                         </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />
@@ -291,10 +288,7 @@ export default function MyPagePreview() {
                     />
                     <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 15, color: colors.text }}>
-                            내 수다글 관리
-                        </Text>
-                        <Text style={{ fontSize: 12, color: colors.subText }}>
-                            분양인 수다에 쓴 글 {mockCounts.talks}개
+                            내 수다글({mockCounts.talks})
                         </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />
@@ -319,11 +313,9 @@ export default function MyPagePreview() {
                     />
                     <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 15, color: colors.text }}>
-                            내 광고글 관리
+                            내 광고글({mockCounts.ads})
                         </Text>
-                        <Text style={{ fontSize: 12, color: colors.subText }}>
-                            등록한 광고글 {mockCounts.ads}개
-                        </Text>
+                      
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />
                 </Pressable>
@@ -348,35 +340,8 @@ export default function MyPagePreview() {
                         marginBottom: 8,
                     }}
                 >
-                    광고 / 문의 / 탈퇴
+                    문의 / 탈퇴
                 </Text>
-
-                <Pressable
-                    style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        paddingVertical: 10,
-                        borderTopWidth: 1,
-                        borderTopColor: colors.border,
-                    }}
-                    onPress={() => router.push("/write4")}
-                >
-                    <Ionicons
-                        name="help-circle-outline"
-                        size={20}
-                        color={colors.primary}
-                        style={{ marginRight: 10 }}
-                    />
-                    <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 15, color: colors.text }}>
-                            광고글 작성
-                        </Text>
-                        <Text style={{ fontSize: 12, color: colors.subText }}>
-                            분양/문자/콘텐츠/현수막/대출/렌탈/기타
-                        </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
-                </Pressable>
 
                 <Pressable
                     style={{
@@ -398,9 +363,7 @@ export default function MyPagePreview() {
                         <Text style={{ fontSize: 15, color: colors.text }}>
                             관리자 문의
                         </Text>
-                        <Text style={{ fontSize: 12, color: colors.subText }}>
-                            배너광고 이용/서비스 사용/제안 문의
-                        </Text>
+                      
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />
                 </Pressable>
@@ -424,9 +387,6 @@ export default function MyPagePreview() {
                     <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 15, color: colors.text }}>
                             회원 탈퇴
-                        </Text>
-                        <Text style={{ fontSize: 12, color: colors.subText }}>
-                            회원 정보는 개인정보처리방침에 따라 처리됩니다
                         </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />

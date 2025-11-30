@@ -2,6 +2,7 @@ import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
+  Image,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -9,8 +10,8 @@ import {
   ScrollView,
   Text,
   TextInput,
-  View,
-  useColorScheme
+  useColorScheme,
+  View
 } from "react-native";
 import { Card } from "react-native-paper";
 import type { Comment, Post } from "../../lib/api";
@@ -230,6 +231,20 @@ export default function SimplePostDetail({ post }: Props) {
             </Card.Content>
           </Card>
 
+        {/* 메인 이미지 */}
+        {post.image_url && (
+          <View style={{ marginHorizontal: 10 }}>
+            <Image
+              source={{ uri: post.image_url }}
+              style={{
+                width: "100%",
+                height: 220,
+                borderRadius: 10,
+              }}
+              resizeMode="cover"
+            />
+          </View>
+        )}
           {/* 내용 카드 */}
           <Card
             mode="elevated"
@@ -238,7 +253,7 @@ export default function SimplePostDetail({ post }: Props) {
               backgroundColor: colors.card,
               borderWidth: 1,
               borderColor: colors.border,
-              paddingBottom: 4,
+              paddingBottom: 0,
               marginBottom: 20,
             }}
           >

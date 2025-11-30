@@ -10,7 +10,6 @@ import {
   View,
   useColorScheme,
 } from "react-native";
-import { Card } from "react-native-paper";
 import type { Post } from "../lib/api";
 import { Posts } from "../lib/api";
 export default function NewBoard() {
@@ -38,8 +37,8 @@ export default function NewBoard() {
           Posts.listByType(2, { status: "published", limit: 30 }),
           Posts.listByType(3, { status: "published", limit: 50 }),
         ]);
-        setNews(newsRes.items.slice(0, 3));
-        setCommunity(comRes.items.slice(0, 5));
+        setNews(newsRes.items.slice(0, 7));
+        setCommunity(comRes.items.slice(0, 8));
       } finally {
         setLoading(false);
       }
@@ -52,59 +51,63 @@ export default function NewBoard() {
       onPress={() =>
         router.push({ pathname: "/[id]", params: { id: String(post.id) } })
       }
-      style={{ marginBottom: 8 }}
     >
-      <Card
-        mode="elevated"
+      <View
         style={{
-          borderRadius: 10,
-          backgroundColor: colors.card,
-          borderWidth: 1,
-          borderColor: colors.border,
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+          borderBottomWidth: 1,              // ← 추가
+          borderBottomColor: colors.border,   // ← 추가
+          height: 32,
+          justifyContent: "center",
         }}
       >
-        <Card.Content
+        <Text
           style={{
-            paddingVertical: 6,
-            paddingStart: 8
+            fontSize: 15,
+            color: colors.text,
           }}
+          numberOfLines={1}
         >
-          {/* 제목 */}
-          <Text
-            style={{
-              fontSize: 15,
-              fontWeight: "bold",
-              color: colors.text,
-              marginBottom: 4,
-            }}
-            numberOfLines={1}
-          >
-            {post.title}
-          </Text>
-
-          {/* 하단 영역: 좌측 username / 우측 날짜시간 */}
-          <View
-            style={{
-              flexDirection: "row",
-              justifyContent: "space-between",
-              marginTop: 6,
-            }}
-          >
-            {/* 좌측: 작성자 */}
-            <Text style={{ fontSize: 11, color: colors.subText }}>
-              {post.author?.username ?? "익명"}
-            </Text>
-
-            {/* 우측: 날짜 시간 */}
-            <Text style={{ fontSize: 11, color: colors.subText }}>
-              {new Date(post.created_at).toLocaleString("ko-KR")}
-            </Text>
-          </View>
-        </Card.Content>
-      </Card>
+          {post.title}
+        </Text>
+      </View>
     </Pressable>
   );
 
+  const renderNewsCard = (post: Post) => (
+    <Pressable
+      key={post.id}
+      onPress={() =>
+        router.push({
+          pathname: "/newswebview",
+          params: { url: encodeURIComponent(post.agent || "") },
+        })
+      }
+    >
+      <View
+        style={{
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+
+          borderBottomWidth: 1,              // ← 추가
+          borderBottomColor: colors.border,   // ← 추가
+          height: 32,
+          justifyContent: "center",
+        }}
+      >
+        <Text
+          style={{
+            fontSize: 15,
+            color: colors.text,
+          }}
+          numberOfLines={1}
+        >
+          {post.title}
+        </Text>
+      </View>
+    </Pressable>
+  );
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
@@ -170,7 +173,7 @@ export default function NewBoard() {
               아직 등록된 분양 뉴스가 없습니다.
             </Text>
           ) : (
-            news.map(renderPostCard)
+            news.map(renderNewsCard)
           )}
         </View>
 

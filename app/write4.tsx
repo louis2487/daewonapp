@@ -31,13 +31,9 @@ const mobile = (value: string) => {
 
 // 업무 분류 배열 (원하는 값으로 수정 가능)
 const JOB_INDUSTRIES = [
-    "분양/인테리어",
-    "문자발송",
-    "콘텐츠/앱",
-    "현수막/인쇄",
+    "광고",
+    "인테리어",
     "대출",
-    "렌탈",
-    "기타"
 ];
 type AdPost = {
     id: number;
@@ -347,6 +343,7 @@ export default function AdPostWrite() {
     }, [id]);
 
     return (
+        
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
             <KeyboardAvoidingView
                 style={{ flex: 1 }}
