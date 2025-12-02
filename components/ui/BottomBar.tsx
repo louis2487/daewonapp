@@ -11,7 +11,9 @@ import { useDispatch, useSelector } from "react-redux";
 
 import MapMaker from "../MapMaker";
 export default function BottomBar() {
+  const username = useSelector((s: RootState) => (s as RootState).auth.username)
   const dispatch = useDispatch();
+
   const [visible, setVisible] = useState(false);
   const [open, setOpen] = useState(false);
 
@@ -57,7 +59,13 @@ export default function BottomBar() {
         justifyContent: "space-around",
       }}>
         <Pressable
-          onPress={() => { router.push("/textsearch") }}
+          onPress={() => {
+            if (!username) {
+              Alert.alert("알림", "로그인이 필요합니다.");
+              return;
+            }
+            router.push("/textsearch")
+          }}
           style={{
             flex: 1,
             alignItems: "center",
@@ -73,7 +81,14 @@ export default function BottomBar() {
         </Pressable>
 
         <Pressable
-          onPress={() => { setVisible(true) }}
+          onPress={() => {
+            if (!username) {
+              Alert.alert("알림", "로그인이 필요합니다.");
+              return;
+            }
+            setVisible(true)
+          }}
+
           style={{
             flex: 1,
             alignItems: "center",
@@ -90,7 +105,13 @@ export default function BottomBar() {
 
 
         <Pressable
-          onPress={() => { setOpen(true); }}
+          onPress={() => {
+            if (!username) {
+              Alert.alert("알림", "로그인이 필요합니다.");
+              return;
+            }
+            setOpen(true);
+          }}
           style={{
             flex: 1,
             alignItems: "center",

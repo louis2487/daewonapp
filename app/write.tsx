@@ -834,7 +834,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 12, marginTop: 10 }]}>담당자</Text>
             <TextInput
-              placeholder="예시) 이건호 본부장"
+              placeholder="예시) 김대원 본부장"
               placeholderTextColor={placeholder}
               value={agencyMan}
               onChangeText={setAgencyMan}

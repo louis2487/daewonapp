@@ -2,7 +2,7 @@ import type { RootState } from "@/store";
 import { Ionicons } from '@expo/vector-icons';
 import { router } from "expo-router";
 import React, { useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text, View } from "react-native";
 import { Appbar, Portal } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
@@ -23,8 +23,15 @@ export default function TopBar() {
         borderColor: "black",
         overflow: "visible"
       }}>
+
         <Pressable
-          onPress={() => router.push("/write")}
+          onPress={() => {
+            if (!username) {
+              Alert.alert("알림", "로그인이 필요합니다.");
+              return;
+            }
+            router.push("/write");
+          }}
           style={{
             flex: 1,
             alignItems: "center",
@@ -42,7 +49,13 @@ export default function TopBar() {
 
 
         <Pressable
-          onPress={() => setOpen((v) => !v)}
+          onPress={() => {
+            if (!username) {
+              Alert.alert("알림", "로그인이 필요합니다.");
+              return;
+            }
+            setOpen((v) => !v)
+          }}
           style={{
             flex: 1,
             alignItems: "center",
@@ -144,5 +157,37 @@ export default function TopBar() {
       </Portal>
     </View>
 
+  );
+}
+
+function GuardedTouch({
+  enabled,
+  children,
+  onRequireLogin,
+}: {
+  enabled: boolean;
+  children: React.ReactNode;
+  onRequireLogin?: () => void;
+}) {
+  return (
+    <View style={{ flex: 1, position: "relative" }}>
+      <View pointerEvents={enabled ? "none" : "auto"}>
+        {children}
+      </View>
+
+      {enabled ? (
+        <Pressable
+          onPress={onRequireLogin}
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 1,
+          }}
+        />
+      ) : null}
+    </View>
   );
 }

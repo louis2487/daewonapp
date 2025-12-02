@@ -91,7 +91,7 @@ export default function SimplePostCreate() {
         const username = await SecureStore.getItemAsync("username");
         if (!username) return alert("로그인 필요");
         let imageUrl: string | undefined;
-        // 로컬 이미지일 경우 업로드
+
         if (imageUri && !imageUri.startsWith("http")) {
             const b64 = await FileSystem.readAsStringAsync(imageUri, {
                 encoding: "base64",
@@ -174,21 +174,42 @@ export default function SimplePostCreate() {
                     />
 
 
-                    {/* 이미지 업로드 */}
+                    {/* 내용 입력 */}
                     <View style={{ marginBottom: 16 }}>
                         <Text style={{ color: colors.text, marginBottom: 8, fontSize: 16 }}>이미지</Text>
+
                         {imageUri && (
-                            <Image
-                                source={{ uri: imageUri }}
-                                style={{
-                                    width: "100%",
-                                    height: 180,
-                                    borderRadius: 12,
-                                    marginBottom: 8,
-                                }}
-                                resizeMode="cover"
-                            />
+                            <View style={{ marginBottom: 8 }}>
+                                <Image
+                                    source={{ uri: imageUri }}
+                                    style={{
+                                        width: "100%",
+                                        height: 180,
+                                        borderRadius: 12,
+                                    }}
+                                    resizeMode="cover"
+                                />
+
+                                {/* X 버튼 */}
+                                <TouchableOpacity
+                                    onPress={() => setImageUri(null)}
+                                    style={{
+                                        position: "absolute",
+                                        top: 6,
+                                        right: 6,
+                                        backgroundColor: "rgba(0,0,0,0.6)",
+                                        width: 28,
+                                        height: 28,
+                                        borderRadius: 14,
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                    }}
+                                >
+                                    <Text style={{ color: "#fff", fontSize: 18, fontWeight: "bold" }}>×</Text>
+                                </TouchableOpacity>
+                            </View>
                         )}
+
                         <TouchableOpacity
                             onPress={pickImage}
                             style={{
@@ -198,9 +219,15 @@ export default function SimplePostCreate() {
                                 alignItems: "center",
                             }}
                         >
-                            <Text style={{ color: "#fff", fontWeight: "600" }}>이미지 선택</Text>
+                            <Text style={{ color: "#fff", fontWeight: "600" }}>
+                                {imageUri ? "이미지 변경" : "이미지 선택"}
+                            </Text>
                         </TouchableOpacity>
                     </View>
+
+
+
+
                     {/* 내용 입력 */}
                     <Text style={{ color: colors.text, marginBottom: 8, fontSize: 16 }}>
                         내용

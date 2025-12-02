@@ -70,14 +70,14 @@ export default function Postlist() {
   );
 
   const { type1Items, type2Items } = useMemo(() => {
-  if (!items || items.length === 0) {
-    return { type1Items: [] as Post[], type2Items: [] as Post[] };
-  }
-  return {
-    type1Items: items.filter((p) => p.card_type !== 2),
-    type2Items: items.filter((p) => p.card_type === 2),
-  };
-}, [items]);
+    if (!items || items.length === 0) {
+      return { type1Items: [] as Post[], type2Items: [] as Post[] };
+    }
+    return {
+      type1Items: items.filter((p) => p.card_type !== 2),
+      type2Items: items.filter((p) => p.card_type === 2),
+    };
+  }, [items]);
 
   return (
     <View style={{ flex: 1 }}>
@@ -109,73 +109,52 @@ export default function Postlist() {
               }}
             >
               <Text style={{
-                color: "black", fontSize: 30, justifyContent: "center", textAlign: "center", fontFamily: "PlusFont1", marginTop: -8,
+                color: "black", fontSize: 25, textAlign: "center", fontFamily: "PlusFont1", marginTop: -8,
               }}>
-                분양프로 구인 광고
+                분양프로 글 올리기
+              </Text>
+              <Text style={{
+                color: "black", fontSize: 25, textAlign: "center", fontFamily: "PlusFont1", marginTop: -20,
+              }}>
+                포인트 적립 1000점
               </Text>
 
             </View>
 
             <View
               style={{
-                flexDirection: "row",
-                justifyContent: "space-between",
-                marginBottom: 9,
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 70,
+                backgroundColor: "white",
+                borderWidth: 1,
+                borderColor: "black",
+                zIndex: 20,
+                justifyContent: "center",
+                elevation: 4,
+                shadowColor: "#000",
+                borderRadius: 6,
+                shadowOpacity: 0.2,
+                marginBottom: 5,
+                shadowRadius: 4,
               }}
             >
-              <View
-                style={{
-                  flex: 1,
-                  height: 70,
-                  backgroundColor: "white",
-                  borderWidth: 1,
-                  borderColor: "black",
-                  zIndex: 20,
-                  justifyContent: "center",
-                  alignItems: "center",
-                  elevation: 4,
-                  shadowColor: "#000",
-                  borderRadius: 6,
-                  shadowOpacity: 0.2,
-                  shadowRadius: 4,
-                  marginRight: 5,
-                }}
-              >
-                <Text style={{
-                  color: "black", fontSize: 30, justifyContent: "center", textAlign: "center", fontFamily: "PlusFont1", marginTop: -8,
-                }}>
-                  배너 광고
-                </Text>
-              </View>
-              {/* 두 번째 배너 */}
-              <View
-                style={{
-                  flex: 1,
-                  height: 70,
-                  backgroundColor: "white",
-                  borderWidth: 1,
-                  borderColor: "black",
-                  zIndex: 20,
-                  justifyContent: "center",
-                  elevation: 4,
-                  shadowColor: "#000",
-                  borderRadius: 6,
-                  shadowOpacity: 0.2,
-                  shadowRadius: 4,
-                  marginLeft: 5,
-                }}
-              >
-                <Text style={{
-                  color: "black", fontSize: 25, textAlign: "center", fontFamily: "PlusFont1", marginTop: -6,
-                }}>
-                  분양프로
-                </Text>
-                <Text style={{
-                  color: "black", fontSize: 25, textAlign: "center", fontFamily: "PlusFont1", marginTop: -23,
-                }}>공유하기
-                </Text>
-              </View>
+              <Text style={{
+                color: "black", fontSize: 25, textAlign: "center", fontFamily: "PlusFont1", marginTop: -8,
+              }}>
+                분양프로 공유
+              </Text>
+              <Text style={{
+                
+                color: "black", fontSize: 25, textAlign: "center", fontFamily: "PlusFont1", marginTop: -20,
+              }}>
+                포인트 적립 1000점
+              </Text>
+
             </View>
+
+
             <NewsPreviewSection />
           </View>
         }
@@ -249,7 +228,8 @@ export default function Postlist() {
                   Alert.alert("알림", "로그인이 필요합니다.");
                 }}
               >
-                  <PostCard2 post={item} /></GuardedTouch>
+                  <PostCard2 post={item} />
+                </GuardedTouch>
               </View>
             ))}
             {loadingMore ? (

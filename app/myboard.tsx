@@ -263,7 +263,7 @@ export default function MyPagePreview() {
                     />
                     <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 15, color: colors.text }}>
-                            내 구인글({mockCounts.jobs})
+                            내 구인글 ({mockCounts.jobs})
                         </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />
@@ -288,7 +288,7 @@ export default function MyPagePreview() {
                     />
                     <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 15, color: colors.text }}>
-                            내 수다글({mockCounts.talks})
+                            내 수다글 ({mockCounts.talks})
                         </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />
@@ -313,7 +313,7 @@ export default function MyPagePreview() {
                     />
                     <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 15, color: colors.text }}>
-                            내 광고글({mockCounts.ads})
+                            내 광고글 ({mockCounts.ads})
                         </Text>
                       
                     </View>

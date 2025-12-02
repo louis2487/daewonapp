@@ -122,9 +122,24 @@ export default function SignupScreen() {
           Alert.alert("알림", "비밀번호가 일치하지 않습니다!");
           return;
         }
+        
+        if (res.status === 3) {
+          Alert.alert("알림", "성함을 입력해주세요!");
+          return;
+        }
+
+        if (res.status === 4) {
+          Alert.alert("알림", "전화번호를 입력해주세요!");
+          return;
+        }
+        
+        if (res.status === 5) {
+          Alert.alert("알림", "거주지역을 입력해주세요!");
+          return;
+        }
         Alert.alert("오류", "알 수 없는 오류가 발생했습니다. 다시 시도해주세요.");
       } catch (e: any) {
-        Alert.alert("알림","닉네임[ID]과 비밀번호는 최소한 두 글자 이상이여야 합니다!");
+        Alert.alert("알림", "닉네임[ID]과 비밀번호는 최소한 두 글자 이상이여야 합니다!");
       }
     }
   };
@@ -202,7 +217,7 @@ export default function SignupScreen() {
         <View>
           <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>전화번호</Text>
           <TextInput
-            placeholder="01012345678"
+            placeholder="010-1234-5678"
             placeholderTextColor={isDark ? "#888" : "#666"}
             value={phoneNumber}
             onChangeText={v => setPhoneNumber(mobile(v))}

@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import {
   Image,
-  Linking,
   SafeAreaView,
   ScrollView,
   Text,
@@ -42,13 +41,6 @@ export default function IdPostCard4({ post }: Props) {
     backgroundColor: colors.card,
     borderColor: colors.border,
   } as const;
-
-
-  const callAgent = () => {
-    if (post.agency_call) {
-      Linking.openURL(`tel:${post.agency_call.replace(/[^0-9]/g, "")}`);
-    }
-  };
 
   const createdAtText = post.created_at
     ? new Date(post.created_at).toLocaleString("ko-KR")

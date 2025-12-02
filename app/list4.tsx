@@ -1,8 +1,10 @@
 // app/list4.tsx
+import type { RootState } from "@/store";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Dimensions,
   FlatList,
   Image,
@@ -10,8 +12,9 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
+  View
 } from "react-native";
+import { useSelector } from "react-redux";
 import { Posts, type Post } from "../lib/api";
 
 const { width } = Dimensions.get("window");
@@ -31,6 +34,7 @@ function mapJobToCategory(job?: string | null): MainCategory {
   return "광고";
 }
 export default function AdScreen() {
+  const username = useSelector((s: RootState) => (s as RootState).auth.username)
   const [activeCategory, setActiveCategory] = useState<MainCategory>("광고");
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
@@ -69,8 +73,11 @@ export default function AdScreen() {
 
   const handleChangeCategory = (c: Category) => {
     if (c === "광고하기") {
+      if (!username) {
+        Alert.alert("알림", "로그인이 필요합니다.");
+        return;
+      }
       router.push("/write4");
-      return;
     }
     setActiveCategory(c as MainCategory);
   };
@@ -104,7 +111,13 @@ export default function AdScreen() {
             style={styles.specialTabItem}
             onPress={() => onChange(SPECIAL_CATEGORY)}
           >
-            <Text style={styles.specialTabText}>광고하기</Text>
+            <Text style={{
+              color: "##FF8A3D",
+              fontWeight: "600",
+              fontSize: 15,
+            }}>
+              광고하기
+            </Text>
           </TouchableOpacity>
 
         </View>
@@ -378,6 +391,6 @@ const styles = StyleSheet.create({
   specialTabText: {
     color: "#005AC1",
     fontWeight: "600",
-    fontSize:15,
+    fontSize: 15,
   },
 });

@@ -2,6 +2,7 @@ import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useRef, useState } from "react";
 import {
   Alert,
+  Dimensions,
   Image,
   KeyboardAvoidingView,
   Platform,
@@ -11,7 +12,7 @@ import {
   Text,
   TextInput,
   useColorScheme,
-  View
+  View,
 } from "react-native";
 import { Card } from "react-native-paper";
 import type { Comment, Post } from "../../lib/api";
@@ -21,7 +22,7 @@ import CommentItem, { CommentNode } from "./comment";
 type Props = {
   post: Post;
 };
-
+const screenWidth = Dimensions.get("window").width;
 export default function SimplePostDetail({ post }: Props) {
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
@@ -199,7 +200,7 @@ export default function SimplePostDetail({ post }: Props) {
               backgroundColor: colors.card,
               borderWidth: 1,
               borderColor: colors.border,
-              marginBottom: 12,
+              marginBottom: 1,
             }}
           >
             <Card.Content>
@@ -231,20 +232,8 @@ export default function SimplePostDetail({ post }: Props) {
             </Card.Content>
           </Card>
 
-        {/* 메인 이미지 */}
-        {post.image_url && (
-          <View style={{ marginHorizontal: 10 }}>
-            <Image
-              source={{ uri: post.image_url }}
-              style={{
-                width: "100%",
-                height: 220,
-                borderRadius: 10,
-              }}
-              resizeMode="cover"
-            />
-          </View>
-        )}
+          {post.image_url && <DynamicImage uri={post.image_url} />}
+
           {/* 내용 카드 */}
           <Card
             mode="elevated"
@@ -255,6 +244,7 @@ export default function SimplePostDetail({ post }: Props) {
               borderColor: colors.border,
               paddingBottom: 0,
               marginBottom: 20,
+              marginTop: 1,
             }}
           >
             <Card.Content>
@@ -309,91 +299,117 @@ export default function SimplePostDetail({ post }: Props) {
         </ScrollView>
 
 
-           {/* 댓글 입력 + "답글 작성 중" 표시: 화면 하단 고정 */}
-      <View
-        style={{
-          position: "absolute",
-          bottom: 0,
-          left: 0,
-          right: 0,
-          padding: 10,
-          borderTopWidth: 1,
-          borderColor: colors.border,
-          backgroundColor: colors.card,
-        }}
-      >
-        {/* ✅ 답글 모드일 때만 표시 */}
-        {replyTarget && (
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              marginBottom: 6,
-            }}
-          >
-            <Text
+        {/* 댓글 입력 + "답글 작성 중" 표시: 화면 하단 고정 */}
+        <View
+          style={{
+            position: "absolute",
+            bottom: 0,
+            left: 0,
+            right: 0,
+            padding: 10,
+            borderTopWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: colors.card,
+          }}
+        >
+          {/* ✅ 답글 모드일 때만 표시 */}
+          {replyTarget && (
+            <View
               style={{
-                fontSize: 12,
-                color: colors.subText,
-                marginRight: 8,
+                flexDirection: "row",
+                alignItems: "center",
+                marginBottom: 6,
               }}
             >
-              {replyTarget.username} 님께 답글 작성 중
-            </Text>
-
-            <Pressable onPress={() => setReplyTarget(null)}>
               <Text
                 style={{
                   fontSize: 12,
-                  color: colors.primary,
-                  fontWeight: "500",
+                  color: colors.subText,
+                  marginRight: 8,
                 }}
               >
-                취소
+                {replyTarget.username} 님께 답글 작성 중
               </Text>
+
+              <Pressable onPress={() => setReplyTarget(null)}>
+                <Text
+                  style={{
+                    fontSize: 12,
+                    color: colors.primary,
+                    fontWeight: "500",
+                  }}
+                >
+                  취소
+                </Text>
+              </Pressable>
+            </View>
+          )}
+
+          {/* ✅ 실제 입력창 */}
+          <View style={{ flexDirection: "row" }}>
+            <TextInput
+              value={newComment}
+              onChangeText={setNewComment}
+              placeholder={
+                replyTarget ? "답글을 입력하세요" : "댓글을 입력하세요"
+              }
+              placeholderTextColor={colors.subText}
+              onFocus={handleFocus}
+              style={{
+                flex: 1,
+                color: colors.text,
+                paddingVertical: 8,
+                paddingHorizontal: 10,
+                borderWidth: 1,
+                borderRadius: 8,
+                borderColor: colors.border,
+                backgroundColor: colors.background,
+              }}
+            />
+
+            <Pressable
+              onPress={handleSubmit}
+              style={{
+                marginLeft: 10,
+                backgroundColor: colors.primary,
+                paddingHorizontal: 14,
+                justifyContent: "center",
+                borderRadius: 8,
+              }}
+            >
+              <Text style={{ color: "#fff", fontWeight: "bold" }}>등록</Text>
             </Pressable>
           </View>
-        )}
-
-        {/* ✅ 실제 입력창 */}
-        <View style={{ flexDirection: "row" }}>
-          <TextInput
-            value={newComment}
-            onChangeText={setNewComment}
-            placeholder={
-              replyTarget ? "답글을 입력하세요" : "댓글을 입력하세요"
-            }
-            placeholderTextColor={colors.subText}
-            onFocus={handleFocus}
-            style={{
-              flex: 1,
-              color: colors.text,
-              paddingVertical: 8,
-              paddingHorizontal: 10,
-              borderWidth: 1,
-              borderRadius: 8,
-              borderColor: colors.border,
-              backgroundColor: colors.background,
-            }}
-          />
-
-          <Pressable
-            onPress={handleSubmit}
-            style={{
-              marginLeft: 10,
-              backgroundColor: colors.primary,
-              paddingHorizontal: 14,
-              justifyContent: "center",
-              borderRadius: 8,
-            }}
-          >
-            <Text style={{ color: "#fff", fontWeight: "bold" }}>등록</Text>
-          </Pressable>
         </View>
-      </View>
-      
+
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
 
+}
+function DynamicImage({ uri }: { uri: string }) {
+  const [height, setHeight] = useState(200);
+  const horizontalPadding = 16; // 
+  const cardWidth = screenWidth - horizontalPadding * 2;
+
+  useEffect(() => {
+    Image.getSize(uri, (width, height) => {
+      const scale = cardWidth / width; // 
+      setHeight(height * scale);
+    });
+  }, [uri]);
+
+  return (
+    <Image
+      source={{ uri }}
+      style={{
+        width: cardWidth,
+        height,
+        resizeMode: "cover",
+        borderRadius:10,
+        alignSelf: "center",
+
+      }}
+    />
+  );
 }
