@@ -435,7 +435,7 @@ export default function AdPostWrite() {
                     <View style={{ marginBottom: 16 }}>
                         <Text style={[label, { marginBottom: 8 }]}>담당자</Text>
                         <TextInput
-                            placeholder="예시) 홍길동 본부장"
+                            placeholder="예시) 김대원 본부장"
                             placeholderTextColor={colors.subText}
                             value={agent}
                             onChangeText={setAgent}

@@ -112,9 +112,9 @@ export default function AdScreen() {
             onPress={() => onChange(SPECIAL_CATEGORY)}
           >
             <Text style={{
-              color: "##FF8A3D",
+              color: "#FF8A3D",
               fontWeight: "600",
-              fontSize: 15,
+              fontSize: 16,
             }}>
               광고하기
             </Text>

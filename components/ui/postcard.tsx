@@ -57,10 +57,10 @@ export default function Postcard({ post }: { post: Post }) {
                 ]
                   .filter(Boolean)
                   .join("/") || "미정"}
-                {post.total_use ? "/" + formatToMan(post.total_fee) : "미정"}
-                {post.branch_use ? "/" + formatToMan(post.branch_fee) : "미정"}
-                {post.leader_use ? "/" + formatToMan(post.leader_fee) : "미정"}
-                {post.member_use ? "/" + formatToMan(post.member_fee) : "미정"}
+                {post.total_use ? "/" + formatToMan(post.total_fee) : ""}
+                {post.branch_use ? "/" + formatToMan(post.branch_fee) : ""}
+                {post.leader_use ? "/" + formatToMan(post.leader_fee) : ""}
+                {post.member_use ? "/" + formatToMan(post.member_fee) : ""}
               </Text>
             </View>
           </View>

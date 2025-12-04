@@ -137,22 +137,22 @@ export default function MyPagePreview() {
                     <View style={{ flex: 1, justifyContent: "center" }}>
                         <Text
                             style={{
-                                fontSize: 16,
+                                fontSize: 18,
                                 fontWeight: "600",
                                 color: colors.text,
                                 marginBottom: 2,
                             }}
                         >
-                            분양인
+                            {username}
                         </Text>
                         <Text
                             style={{
-                                fontSize: 18,
+                                fontSize: 16,
                                 fontWeight: "bold",
                                 color: colors.text,
                             }}
                         >
-                            {username}
+                            100,000P
                         </Text>
                     </View>
 
@@ -315,17 +315,91 @@ export default function MyPagePreview() {
                         <Text style={{ fontSize: 15, color: colors.text }}>
                             내 광고글 ({mockCounts.ads})
                         </Text>
-                      
+
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />
                 </Pressable>
             </View>
+
+            {/* 내 포인트 관리 섹션 */}
+            <View
+                style={{
+                    padding: 16,
+                    borderRadius: 12,
+                    backgroundColor: colors.card,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                }}
+
+            >
+                <Text
+                    style={{
+                        fontSize: 18,
+                        fontWeight: "bold",
+                        color: colors.text,
+                        marginBottom: 8,
+                    }}
+                >
+                    내 포인트 관리
+                </Text>
+
+                <Pressable
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        paddingVertical: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                    }}
+                    onPress={() => { }}
+                >
+                    <Ionicons
+                        name="wallet-outline"
+                        size={20}
+                        color={colors.primary}
+                        style={{ marginRight: 10 }}
+                    />
+                    <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, color: colors.text }}>
+                            포인트 충전
+                        </Text>
+
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                </Pressable>
+
+                <Pressable
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        paddingTop: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                    }}
+                    onPress={() => { }}
+                >
+                    <Ionicons
+                        name="receipt-outline"
+                        size={20}
+                        color={colors.primary}
+                        style={{ marginRight: 10 }}
+                    />
+                    <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, color: colors.text }}>
+                            적립/사용 내역
+                        </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                </Pressable>
+            </View>
+
 
             {/* 질문 / 문의 섹션 */}
             <View
                 style={{
                     padding: 16,
                     borderRadius: 12,
+                    marginTop: 20,
                     backgroundColor: colors.card,
                     borderWidth: 1,
                     borderColor: colors.border,
@@ -363,7 +437,7 @@ export default function MyPagePreview() {
                         <Text style={{ fontSize: 15, color: colors.text }}>
                             관리자 문의
                         </Text>
-                      
+
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />
                 </Pressable>
@@ -392,6 +466,7 @@ export default function MyPagePreview() {
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />
                 </Pressable>
             </View>
+
         </ScrollView>
     );
 }

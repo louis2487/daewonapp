@@ -3,13 +3,15 @@ import type { RootState } from "@/store";
 import { useFocusEffect } from "@react-navigation/native";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
+import { Alert, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { useSelector } from "react-redux";
 import BottomBar from "../components/ui/BottomBar";
 import NewsPreviewSection from "../components/ui/newspreview";
 import PostCard from "../components/ui/postcard";
 import PostCard2 from "../components/ui/postcard2";
+import PostCard3 from "../components/ui/postcard3";
 import { Posts, type Post } from "../lib/api";
+
 
 export default function Postlist() {
   const [storedIsLogin, setStoredIsLogin] = useState<boolean>(false);
@@ -69,22 +71,25 @@ export default function Postlist() {
     }, [load])
   );
 
-  const { type1Items, type2Items } = useMemo(() => {
+  const { type1Items, type2Items, type3Items } = useMemo(() => {
     if (!items || items.length === 0) {
-      return { type1Items: [] as Post[], type2Items: [] as Post[] };
+      return { type1Items: [] as Post[], type2Items: [] as Post[], type3Items: [] as Post[] };
     }
     return {
-      type1Items: items.filter((p) => p.card_type !== 2),
+      type1Items: items.filter((p) => p.card_type === 1),
       type2Items: items.filter((p) => p.card_type === 2),
+      type3Items: items.filter((p) => p.card_type === 3)
     };
   }, [items]);
+
+  const orderedItems = [...type1Items, ...type2Items, ...type3Items];
 
   return (
     <View style={{ flex: 1 }}>
 
       <FlatList
         style={{ flex: 1, backgroundColor: "#E5C196", paddingHorizontal: 10, paddingTop: 3 }}
-        data={type1Items}
+        data={orderedItems}
         keyExtractor={(p) => String(p.id)}
 
         ListHeaderComponent={
@@ -146,7 +151,7 @@ export default function Postlist() {
                 분양프로 공유
               </Text>
               <Text style={{
-                
+
                 color: "black", fontSize: 25, textAlign: "center", fontFamily: "PlusFont1", marginTop: -20,
               }}>
                 포인트 적립 1000점
@@ -158,9 +163,6 @@ export default function Postlist() {
             <NewsPreviewSection />
           </View>
         }
-
-
-
         renderItem={({ item }) => (
           <View
             style={{
@@ -179,7 +181,9 @@ export default function Postlist() {
                 Alert.alert("알림", "로그인이 필요합니다.");
               }}
             >
-              {item.card_type === 2 ? (
+              {item.card_type === 3 ? (
+                <PostCard3 post={item} />
+              ) : item.card_type === 2 ? (
                 <PostCard2 post={item} />
               ) : (
                 <PostCard post={item} />
@@ -206,39 +210,6 @@ export default function Postlist() {
           await load(false);
           setLoadingMore(false);
         }}
-
-
-        ListFooterComponent={
-          <View style={{ paddingBottom: 3 }}>
-            {type2Items.map((item) => (
-              <View
-                key={String(item.id)}
-                style={{
-                  overflow: "hidden",
-                  borderRadius: 10,
-                  marginBottom: 4,
-                  borderWidth: 1,
-                  borderColor: "black",
-                  backgroundColor: "white",
-                  padding: 0,
-                }}
-              ><GuardedTouch
-                enabled={!Boolean(storedIsLogin)}
-                onRequireLogin={() => {
-                  Alert.alert("알림", "로그인이 필요합니다.");
-                }}
-              >
-                  <PostCard2 post={item} />
-                </GuardedTouch>
-              </View>
-            ))}
-            {loadingMore ? (
-              <View style={{ padding: 16 }}>
-                <ActivityIndicator />
-              </View>
-            ) : null}
-          </View>
-        }
       />
       <BottomBar />
     </View>
