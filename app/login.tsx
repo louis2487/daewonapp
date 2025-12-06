@@ -1,5 +1,6 @@
 import { Auth } from "@/lib/api";
 import { setToken } from "@/store/authSlice";
+import * as Notifications from "expo-notifications";
 import { Link, router } from "expo-router";
 import * as SecureStore from 'expo-secure-store';
 import React, { useCallback, useState } from "react";
@@ -23,7 +24,8 @@ export default function LoginScreen() {
 
   const submit = useCallback(async () => {
     try {
-      const res = await Auth.logIn(username, password);
+      const expoPushToken = (await Notifications.getExpoPushTokenAsync()).data;
+      const res = await Auth.logIn(username, password, expoPushToken);
       if (!res?.token) throw new Error("NO_TOKEN");
       Alert.alert("알림", "로그인 성공!");
       await Promise.all([

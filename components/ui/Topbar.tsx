@@ -1,18 +1,63 @@
 import type { RootState } from "@/store";
 import { Ionicons } from '@expo/vector-icons';
 import { router } from "expo-router";
-import React, { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { Appbar, Portal } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { useModalBackHandler } from "../../hooks/useModalBackHandler";
+import { Notify } from "../../lib/api";
 import Session from "./session";
+
+type NotificationItem = {
+  id: number;
+  title: string;
+  body: string;
+  type?: string;
+  data?: {
+    post_id?: number;
+    post_type?: number;
+    [key: string]: any;
+  };
+  is_read?: boolean;
+};
+
 export default function TopBar() {
   const username = useSelector((s: RootState) => (s as RootState).auth.username)
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
+  const [list, setList] = useState<NotificationItem[]>([]);
+
   useModalBackHandler(open, () => setOpen(false));
+
+  useEffect(() => {
+    if (open) {
+      loadNotifications();
+    }
+  }, [open]);
+
+  const loadNotifications = async () => {
+    if (!username) return;
+    try {
+      const data = await Notify.getUnreadNotifications(username);
+      setList(data);
+    } catch (e) {
+      console.warn("알림 불러오기 실패:", e);
+    }
+  };
+
+  const onPressNotification = async (item: NotificationItem)=> {
+    await Notify.markNotificationRead(item.id);
+
+    if (item.data?.post_id) {
+      router.push(`/post/${item.data.post_id}`);
+    }
+
+    setOpen(false);
+    loadNotifications();
+  };
+
   return (
     <View style={{ position: "relative" }}>
       <Appbar.Header mode="center-aligned" style={{
@@ -141,15 +186,39 @@ export default function TopBar() {
               <Text style={{ fontSize: 15, fontWeight: "600", marginBottom: 8 }}>
                 알림
               </Text>
+
               <View
                 style={{
                   borderTopWidth: 1,
                   borderTopColor: "#E0E0E0",
                   paddingTop: 14,
-                  alignItems: "center",
+                  flex: 1,
                 }}
               >
-                <Text style={{ color: "#777", fontSize: 14 }}>알림이 없습니다</Text>
+                {list.length === 0 ? (
+                  <View style={{ alignItems: "center" }}>
+                    <Text style={{ color: "#777", fontSize: 14 }}>
+                      알림이 없습니다
+                    </Text>
+                  </View>
+                ) : (
+                  <ScrollView style={{ maxHeight: 180 }}>
+                    {list.map((item: NotificationItem) => (
+                      <Pressable
+                        key={item.id}
+                        onPress={() => onPressNotification(item)}
+                        style={{ paddingVertical: 8 }}
+                      >
+                        <Text style={{ fontWeight: "600", fontSize: 14 }}>
+                          {item.title}
+                        </Text>
+                        <Text style={{ color: "#555", fontSize: 13 }}>
+                          {item.body}
+                        </Text>
+                      </Pressable>
+                    ))}
+                  </ScrollView>
+                )}
               </View>
             </Pressable>
           </Pressable>

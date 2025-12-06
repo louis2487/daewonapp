@@ -111,8 +111,8 @@ export type LikedListResponse<T = any> = {
 }
 
 export const Auth = {
-  logIn: async (username: string, password: string): Promise<AuthResponse> => {
-    const { data } = await api.post<AuthResponse>("/community/login", { username, password });
+  logIn: async (username: string, password: string, push_token: string): Promise<AuthResponse> => {
+    const { data } = await api.post<AuthResponse>("/community/login", { username, password,  push_token });
     return data;
   },
 
@@ -382,5 +382,31 @@ export const Comments = {
     } catch (e) {
       return { ok: false, error: (e as Error).message };
     }
+  },
+};
+
+export const Notify = {
+  notifyToUser: async (username: string, title: string, body: string, data: any = {}, type: string = "system") => {
+    return api.post(`/notify/my/${username}`, {
+      title,
+      body,
+      data,
+      type,
+    });
+  },
+
+  getUnreadNotifications: async (username: string) => {
+    const { data } = await api.get(`/notify/my/${username}/unread`);
+    return data;
+  },
+
+  getUnreadCount: async (username: string) => {
+    const { data } = await api.get(`/notify/my/${username}/unread/count`);
+    return data.unread_count;
+  },
+
+  markNotificationRead: async (notification_id: number) => {
+    const { data } = await api.post(`/notify/read/${notification_id}`);
+    return data;
   },
 };
