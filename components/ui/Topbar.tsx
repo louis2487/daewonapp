@@ -1,5 +1,6 @@
 import type { RootState } from "@/store";
 import { Ionicons } from '@expo/vector-icons';
+import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
@@ -9,7 +10,6 @@ import { useSelector } from "react-redux";
 import { useModalBackHandler } from "../../hooks/useModalBackHandler";
 import { Notify } from "../../lib/api";
 import Session from "./session";
-
 type NotificationItem = {
   id: number;
   title: string;
@@ -28,6 +28,7 @@ export default function TopBar() {
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const [list, setList] = useState<NotificationItem[]>([]);
+  const [unreadCount, setUnreadCount] = useState(0);
 
   useModalBackHandler(open, () => setOpen(false));
 
@@ -36,7 +37,20 @@ export default function TopBar() {
       loadNotifications();
     }
   }, [open]);
+  useEffect(() => {
+    if (!username) return;
 
+    const fetchBadge = async () => {
+      try {
+        const count = await Notify.getUnreadCount(username);
+        await Notifications.setBadgeCountAsync(count);
+      } catch (e) {
+        console.warn("배지 업데이트 오류:", e);
+      }
+    };
+
+    fetchBadge();
+  }, [username]);
   const loadNotifications = async () => {
     if (!username) return;
     try {
@@ -47,15 +61,36 @@ export default function TopBar() {
     }
   };
 
-  const onPressNotification = async (item: NotificationItem)=> {
+  const onPressNotification = async (item: NotificationItem) => {
     await Notify.markNotificationRead(item.id);
 
+    const count = await Notify.getUnreadCount(username??"");
+    await Notifications.setBadgeCountAsync(count);
+
     if (item.data?.post_id) {
-      router.push(`/post/${item.data.post_id}`);
+      router.push({
+        pathname: "/[id]",
+        params: { id: String(item.data?.post_id) },
+      })
     }
 
     setOpen(false);
     loadNotifications();
+  };
+
+  useEffect(() => {
+    if (username) {
+      loadUnreadCount();
+    }
+  }, [username, open]);
+
+  const loadUnreadCount = async () => {
+    try {
+      const count = await Notify.getUnreadCount(username ?? "");
+      setUnreadCount(count);
+    } catch (e) {
+      console.log("unread count error", e);
+    }
   };
 
   return (
@@ -92,28 +127,51 @@ export default function TopBar() {
         </Pressable>
 
 
+        <View style={{ position: "relative", flex: 1, alignItems: "center" }}>
+          <Pressable
+            onPress={() => {
+              if (!username) {
+                Alert.alert("알림", "로그인이 필요합니다.");
+                return;
+              }
+              setOpen((v) => !v);
+            }}
+            style={{
+              flex: 1,
+              alignItems: "center",
+              justifyContent: "center",
+              paddingVertical: 10,
+              marginTop: -16,
+            }}
+          >
+            <Ionicons name="notifications" size={26} color="white" />
+            <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
+              알림
+            </Text>
+          </Pressable>
 
-        <Pressable
-          onPress={() => {
-            if (!username) {
-              Alert.alert("알림", "로그인이 필요합니다.");
-              return;
-            }
-            setOpen((v) => !v)
-          }}
-          style={{
-            flex: 1,
-            alignItems: "center",
-            justifyContent: "center",
-            paddingVertical: 10,
-            marginTop: -16,
-          }}
-        >
-          <Ionicons name="notifications" size={26} color="white" />
-          <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
-            알림
-          </Text>
-        </Pressable>
+          {unreadCount > 0 && (
+            <View
+              style={{
+                position: "absolute",
+                top: -22,
+                right: 18,
+                minWidth: 18,
+                height: 18,
+                borderRadius: 9,
+                backgroundColor: "red",
+                justifyContent: "center",
+                alignItems: "center",
+                paddingHorizontal: 4,
+              }}
+            >
+              <Text style={{ color: "white", fontSize: 11, fontWeight: "bold" }}>
+                {unreadCount}
+              </Text>
+            </View>
+          )}
+        </View>
+
 
         <Pressable
           onPress={() => router.push("/list")}
@@ -191,13 +249,13 @@ export default function TopBar() {
                 style={{
                   borderTopWidth: 1,
                   borderTopColor: "#E0E0E0",
-                  paddingTop: 14,
+
                   flex: 1,
                 }}
               >
                 {list.length === 0 ? (
                   <View style={{ alignItems: "center" }}>
-                    <Text style={{ color: "#777", fontSize: 14 }}>
+                    <Text style={{ color: "#777", fontSize: 14, marginTop: 8 }}>
                       알림이 없습니다
                     </Text>
                   </View>
@@ -207,7 +265,12 @@ export default function TopBar() {
                       <Pressable
                         key={item.id}
                         onPress={() => onPressNotification(item)}
-                        style={{ paddingVertical: 8 }}
+                        style={{
+                          paddingVertical: 8,
+                          borderBottomWidth: 1,
+                          borderBottomColor: "#E5E5E5",
+
+                        }}
                       >
                         <Text style={{ fontWeight: "600", fontSize: 14 }}>
                           {item.title}
@@ -226,37 +289,5 @@ export default function TopBar() {
       </Portal>
     </View>
 
-  );
-}
-
-function GuardedTouch({
-  enabled,
-  children,
-  onRequireLogin,
-}: {
-  enabled: boolean;
-  children: React.ReactNode;
-  onRequireLogin?: () => void;
-}) {
-  return (
-    <View style={{ flex: 1, position: "relative" }}>
-      <View pointerEvents={enabled ? "none" : "auto"}>
-        {children}
-      </View>
-
-      {enabled ? (
-        <Pressable
-          onPress={onRequireLogin}
-          style={{
-            position: "absolute",
-            top: 0,
-            left: 0,
-            right: 0,
-            bottom: 0,
-            zIndex: 1,
-          }}
-        />
-      ) : null}
-    </View>
   );
 }

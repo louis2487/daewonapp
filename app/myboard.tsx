@@ -89,24 +89,13 @@ export default function MyPagePreview() {
     return (
         <ScrollView
             style={{ flex: 1, backgroundColor: colors.background }}
-            contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
+            contentContainerStyle={{ padding: 16, paddingTop:10 }}
         >
-            {/* 헤더 */}
-            <Text
-                style={{
-                    fontSize: 24,
-                    fontWeight: "bold",
-                    color: colors.text,
-                    marginBottom: 16,
-                }}
-            >
-                마이페이지
-            </Text>
+
 
             {/* 내 정보 카드 */}
             <View
                 style={{
-                    marginBottom: 16,
                     padding: 16,
                     borderRadius: 12,
                     backgroundColor: colors.card,
@@ -214,7 +203,7 @@ export default function MyPagePreview() {
             {/* 내 글 관리 섹션 */}
             <View
                 style={{
-                    marginBottom: 16,
+                    marginTop: 10,
                     padding: 16,
                     borderRadius: 12,
                     backgroundColor: colors.card,
@@ -325,6 +314,7 @@ export default function MyPagePreview() {
             <View
                 style={{
                     padding: 16,
+                    marginTop: 10,
                     borderRadius: 12,
                     backgroundColor: colors.card,
                     borderWidth: 1,
@@ -399,7 +389,7 @@ export default function MyPagePreview() {
                 style={{
                     padding: 16,
                     borderRadius: 12,
-                    marginTop: 20,
+                    marginTop: 10,
                     backgroundColor: colors.card,
                     borderWidth: 1,
                     borderColor: colors.border,

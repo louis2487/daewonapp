@@ -65,7 +65,9 @@ export default function Postcard({ post }: { post: Post }) {
             </View>
           </View>
         </View>
-        <Text style={{ color: post.highlight_color, fontSize: 16, fontWeight: "bold", marginStart:15 }}>
+        <Text style={{ color: post.highlight_color, fontSize: 16, fontWeight: "bold", marginStart: 5 }}
+          numberOfLines={1}
+        >
           {post.highlight_content}
         </Text>
 

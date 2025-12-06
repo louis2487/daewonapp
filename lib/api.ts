@@ -111,8 +111,8 @@ export type LikedListResponse<T = any> = {
 }
 
 export const Auth = {
-  logIn: async (username: string, password: string, push_token: string): Promise<AuthResponse> => {
-    const { data } = await api.post<AuthResponse>("/community/login", { username, password,  push_token });
+  logIn: async (username: string, password: string): Promise<AuthResponse> => {
+    const { data } = await api.post<AuthResponse>("/community/login", { username, password });
     return data;
   },
 

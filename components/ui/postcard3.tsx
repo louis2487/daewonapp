@@ -11,7 +11,7 @@ export default function PostcardTitleOnly({ post }: { post: Post }) {
         >
             <Pressable
                 style={{
-                    paddingVertical: 14,
+                    paddingVertical: 8,
                     paddingHorizontal: 12,
                     backgroundColor: "white",
                     position: "relative",
@@ -25,8 +25,8 @@ export default function PostcardTitleOnly({ post }: { post: Post }) {
                     postLiked={post.liked}
                     style={{
                         position: "absolute",
-                        top: 12,
-                        right: 10,
+                        top: 5,
+                        right: 3,
                         zIndex: 10,
                     }}
                 />
