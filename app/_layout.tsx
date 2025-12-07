@@ -14,7 +14,6 @@ import TopBar from "../components/ui/Topbar";
 import { store } from "../store";
 
 export default function RootLayout() {
-
   useEffect(() => {
     if (Platform.OS === 'android') {
       Notifications.setNotificationChannelAsync('default', {

@@ -1,17 +1,19 @@
 import { Auth } from "@/lib/api";
 import { setToken } from "@/store/authSlice";
+import * as Notifications from "expo-notifications";
 import { Link, router } from "expo-router";
 import * as SecureStore from 'expo-secure-store';
-import React, { useCallback, useState } from "react";
-import { Alert, Pressable, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
+import React, { useCallback, useEffect, useState } from "react";
+import { Alert, Platform, Pressable, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
 import { useDispatch } from "react-redux";
+
 export default function LoginScreen() {
   const dispatch = useDispatch();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [pushToken, setPushToken] = useState<string | null>(null);
   const colorScheme = useColorScheme();
   const isDark = colorScheme === "dark";
-
   const colors = {
     background: isDark ? "#000" : "#fff",
     card: isDark ? "#1c1c1e" : "#f9f9f9",
@@ -20,10 +22,17 @@ export default function LoginScreen() {
     primary: "#4A6CF7",
     link: isDark ? "#90caf9" : "blue",
   };
-
+  useEffect(() => {
+    async function initPush() {
+      const ptoken = await getPushToken();
+      setPushToken(ptoken);
+    }
+    initPush();
+  }, []);
   const submit = useCallback(async () => {
     try {
-      const res = await Auth.logIn(username, password);
+      const res = await Auth.logIn(username, password, pushToken ?? undefined);
+
       if (!res?.token) throw new Error("NO_TOKEN");
       Alert.alert("알림", "로그인 성공!");
       await Promise.all([
@@ -34,6 +43,7 @@ export default function LoginScreen() {
       dispatch(setToken({ token: res.token, username: username }));
       router.replace("/list");
     } catch (e: any) {
+      Alert.alert("푸시 토큰 확인", `pushToken: ${pushToken}`);
       Alert.alert("로그인 실패", e?.response?.data?.detail ?? "아이디 또는 비밀번호를 확인하세요");
     }
   }, [username, password, dispatch, router]);
@@ -100,4 +110,35 @@ export default function LoginScreen() {
       </Link>
     </View>
   );
+}
+async function getPushToken() {
+  try {
+    // 1) 알림 권한 요청
+    const { status } = await Notifications.requestPermissionsAsync();
+    if (status !== "granted") {
+      Alert.alert("알림 권한 거부됨", "푸시 알림을 받기 위해 권한을 허용해주세요.");
+      return null;
+    }
+
+    // 2) Android는 채널 설정이 있어야 배지/알림 안정적
+    if (Platform.OS === "android") {
+      await Notifications.setNotificationChannelAsync("default", {
+        name: "default",
+        importance: Notifications.AndroidImportance.MAX,
+      });
+    }
+
+    // 3) Expo Push Token 발급
+    const tokenData = await Notifications.getExpoPushTokenAsync();
+    const token = tokenData.data;
+
+    Alert.alert("푸시 토큰 획득 완료", token);
+    console.log("### EXPO PUSH TOKEN:", token);
+
+    return token;
+  } catch (err) {
+    console.log("푸시 토큰 획득 오류:", err);
+    Alert.alert("푸시 토큰 오류", String(err));
+    return null;
+  }
 }

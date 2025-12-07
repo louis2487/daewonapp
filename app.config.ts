@@ -23,6 +23,7 @@ const config: ExpoConfig = {
     supportsTablet: true,
   },
   android: {
+    googleServicesFile: "./google-services.json",
     softwareKeyboardLayoutMode: "resize",
     adaptiveIcon: {
       foregroundImage: "./assets/images/adaptive-icon.png",
@@ -32,7 +33,7 @@ const config: ExpoConfig = {
   },
   notification: {
     "icon": "./assets/images/notification-icon.png",
-    "color": "#ffffff"
+    "color": "#ffffff",
   },
   web: {
     bundler: "metro",
