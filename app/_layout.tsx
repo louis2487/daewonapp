@@ -3,6 +3,7 @@ import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { Stack } from 'expo-router';
+import * as SecureStore from "expo-secure-store";
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from "react";
 import { Platform } from 'react-native';
@@ -11,6 +12,7 @@ import 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import TopBar from "../components/ui/Topbar";
+import { Notify } from "../lib/api";
 import { store } from "../store";
 
 export default function RootLayout() {
@@ -21,6 +23,14 @@ export default function RootLayout() {
         importance: Notifications.AndroidImportance.MAX,
         showBadge: true,
       });
+      async function updateBadge() {
+        const username = await SecureStore.getItemAsync("username");
+        if (!username) return;
+
+        const count = await Notify.getUnreadCount(username);
+        await Notifications.setBadgeCountAsync(count);
+      }
+      updateBadge();
     }
   }, []);
 
