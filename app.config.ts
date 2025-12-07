@@ -1,10 +1,10 @@
 import type { ExpoConfig } from '@expo/config';
 import 'dotenv/config';
 
-const projectId = "7e453f68-12ca-4c44-97ae-06a0b7178649"; 
+const projectId = "7e453f68-12ca-4c44-97ae-06a0b7178649";
 const APP_ENV = process.env.APP_ENV ?? "preview";
 const DEFAULT_PREVIEW_API = "https://preview.smartgauge.co.kr";
-const DEFAULT_PROD_API    = "https://api.smartgauge.co.kr";
+const DEFAULT_PROD_API = "https://api.smartgauge.co.kr";
 const NAVER_CLIENT_ID = process.env.NAVER_CLIENT_ID ?? "eifczgze0p";
 const API_BASE_URL =
   process.env.API_BASE_URL ??
@@ -28,7 +28,11 @@ const config: ExpoConfig = {
       foregroundImage: "./assets/images/adaptive-icon.png",
       backgroundColor: "#ffffff"
     },
-    package: "com.smartgauge.mvp"
+    package: "com.smartgauge.mvp",
+  },
+  notification: {
+    "icon": "./assets/images/notification-icon.png",
+    "color": "#ffffff"
   },
   web: {
     bundler: "metro",

@@ -1,8 +1,11 @@
 import { useColorScheme } from '@/hooks/useColorScheme';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
+import * as Notifications from 'expo-notifications';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { useEffect } from "react";
+import { Platform } from 'react-native';
 import { MD3DarkTheme, MD3LightTheme, PaperProvider } from "react-native-paper";
 import 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -19,7 +22,15 @@ export default function RootLayout() {
   if (!loaded) {
     return null;
   }
-
+useEffect(() => {
+    if (Platform.OS === 'android') {
+      Notifications.setNotificationChannelAsync('default', {
+        name: 'default',
+        importance: Notifications.AndroidImportance.MAX,
+        showBadge: true,   
+      });
+    }
+  }, []);
   return (
     <Provider store={store}>
       <PaperProvider theme={paperTheme}>
