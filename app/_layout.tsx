@@ -12,45 +12,49 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import TopBar from "../components/ui/Topbar";
 import { store } from "../store";
+
 export default function RootLayout() {
-  const colorScheme = useColorScheme();
-  const paperTheme = colorScheme === "dark" ? MD3DarkTheme : MD3LightTheme;
-  const [loaded] = useFonts({
-    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
-    PlusFont1 : require("../assets/fonts/BMHANNAPro.ttf"),
-  });
-  if (!loaded) {
-    return null;
-  }
-useEffect(() => {
+
+  useEffect(() => {
     if (Platform.OS === 'android') {
       Notifications.setNotificationChannelAsync('default', {
         name: 'default',
         importance: Notifications.AndroidImportance.MAX,
-        showBadge: true,   
+        showBadge: true,
       });
     }
   }, []);
+
+  const colorScheme = useColorScheme();
+  const paperTheme = colorScheme === "dark" ? MD3DarkTheme : MD3LightTheme;
+  const [loaded] = useFonts({
+    SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
+    PlusFont1: require("../assets/fonts/BMHANNAPro.ttf"),
+  });
+  if (!loaded) {
+    return null;
+  }
+
   return (
     <Provider store={store}>
       <PaperProvider theme={paperTheme}>
         <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-           <SafeAreaView style={{ flex: 1,  backgroundColor: colorScheme === "dark" ? "#000" : "#fff", paddingTop: 0}}edges={['top']}>
-           <TopBar />
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-            <Stack.Screen name="+not-found" />
-            <Stack.Screen name="login" options={{ headerRight: () => null, title: "로그인" }} />
-            <Stack.Screen name="signup" options={{ headerRight: () => null, title: "회원가입" }} />
-            <Stack.Screen name="list"/>
-            <Stack.Screen name="[id]" options={{ title: "상세", headerBackButtonDisplayMode: "minimal" }} />
-            <Stack.Screen name="write" options={{ title: "작성", headerBackButtonDisplayMode: "minimal" }} />
-            <Stack.Screen name="mypage" options={{ title: "마이페이지", headerBackButtonDisplayMode: "minimal" }} />
+          <SafeAreaView style={{ flex: 1, backgroundColor: colorScheme === "dark" ? "#000" : "#fff", paddingTop: 0 }} edges={['top']}>
+            <TopBar />
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+              <Stack.Screen name="+not-found" />
+              <Stack.Screen name="login" options={{ headerRight: () => null, title: "로그인" }} />
+              <Stack.Screen name="signup" options={{ headerRight: () => null, title: "회원가입" }} />
+              <Stack.Screen name="list" />
+              <Stack.Screen name="[id]" options={{ title: "상세", headerBackButtonDisplayMode: "minimal" }} />
+              <Stack.Screen name="write" options={{ title: "작성", headerBackButtonDisplayMode: "minimal" }} />
+              <Stack.Screen name="mypage" options={{ title: "마이페이지", headerBackButtonDisplayMode: "minimal" }} />
 
-            
-          </Stack>
-     
-          <StatusBar style="auto" /></SafeAreaView>
+
+            </Stack>
+
+            <StatusBar style="auto" /></SafeAreaView>
         </ThemeProvider></PaperProvider></Provider>
   );
 }
