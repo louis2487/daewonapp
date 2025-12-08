@@ -6,7 +6,6 @@ import { Stack } from 'expo-router';
 import * as SecureStore from "expo-secure-store";
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from "react";
-import { Platform } from 'react-native';
 import { MD3DarkTheme, MD3LightTheme, PaperProvider } from "react-native-paper";
 import 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -16,22 +15,16 @@ import { Notify } from "../lib/api";
 import { store } from "../store";
 
 export default function RootLayout() {
-  useEffect(() => {
-    if (Platform.OS === 'android') {
-      Notifications.setNotificationChannelAsync('default', {
-        name: 'default',
-        importance: Notifications.AndroidImportance.MAX,
-        showBadge: true,
-      });
-      async function updateBadge() {
-        const username = await SecureStore.getItemAsync("username");
-        if (!username) return;
-
+ useEffect(() => {
+    const subscription = Notifications.addNotificationReceivedListener(async () => {
+      const username = await SecureStore.getItemAsync("username");
+      if (username) {
         const count = await Notify.getUnreadCount(username);
         await Notifications.setBadgeCountAsync(count);
       }
-      updateBadge();
-    }
+    });
+
+    return () => subscription.remove();
   }, []);
 
   const colorScheme = useColorScheme();

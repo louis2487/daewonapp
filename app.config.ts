@@ -30,6 +30,8 @@ const config: ExpoConfig = {
       backgroundColor: "#ffffff"
     },
     package: "com.smartgauge.mvp",
+    permissions: ["POST_NOTIFICATIONS"],
+
   },
   notification: {
     "icon": "./assets/images/notification-icon.png",
