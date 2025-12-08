@@ -36,6 +36,8 @@ const config: ExpoConfig = {
   notification: {
     "icon": "./assets/images/notification-icon.png",
     "color": "#ffffff",
+    "androidMode": "default",
+    "androidCollapsedTitle": "알림"
   },
   web: {
     bundler: "metro",

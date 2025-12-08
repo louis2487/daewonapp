@@ -15,7 +15,7 @@ import {
     View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Posts } from "../lib/api";
+import { Notify, Posts } from "../lib/api";
 
 export default function SimplePostCreate() {
     const scheme = useColorScheme();
@@ -133,6 +133,14 @@ export default function SimplePostCreate() {
                     },
                     username,
                     3 // postType
+                );
+
+                await Notify.notifyToUser(
+                    username,                
+                    "새 글이 등록되었습니다",  
+                    title,                 
+                    { screen: "list" },      
+                    "post"                   
                 );
                 alert("등록 완료!");
             }
