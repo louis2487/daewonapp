@@ -6,6 +6,7 @@ import { Stack } from 'expo-router';
 import * as SecureStore from "expo-secure-store";
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from "react";
+import { Platform } from "react-native";
 import { MD3DarkTheme, MD3LightTheme, PaperProvider } from "react-native-paper";
 import 'react-native-reanimated';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -14,8 +15,27 @@ import TopBar from "../components/ui/Topbar";
 import { Notify } from "../lib/api";
 import { store } from "../store";
 
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
+  }),
+});
+
 export default function RootLayout() {
- useEffect(() => {
+  useEffect(() => {
+    if (Platform.OS === "android") {
+      Notifications.setNotificationChannelAsync("default", {
+        name: "default",
+        importance: Notifications.AndroidImportance.MAX,
+        showBadge: true,
+        sound: "default",
+      });
+    }
+
     const subscription = Notifications.addNotificationReceivedListener(async () => {
       const username = await SecureStore.getItemAsync("username");
       if (username) {
