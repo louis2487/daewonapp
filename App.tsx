@@ -5,6 +5,17 @@ import { useEffect } from "react";
 import { Platform } from "react-native";
 import { Notify } from "./lib/api";
 
+
+Notifications.setNotificationHandler({
+  handleNotification: async () => ({
+    shouldShowAlert: true,
+    shouldPlaySound: true,
+    shouldSetBadge: true,
+    shouldShowBanner: true,
+    shouldShowList: true,
+  }),
+});
+
 export default function App() {
 
   useEffect(() => {
@@ -17,9 +28,10 @@ export default function App() {
           name: 'default',
           importance: Notifications.AndroidImportance.MAX,
           showBadge: true,
+          sound: "default",
         });
       }
-      
+
       const username = await SecureStore.getItemAsync("username");
       if (username) {
         const count = await Notify.getUnreadCount(username);
