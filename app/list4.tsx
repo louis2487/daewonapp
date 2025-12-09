@@ -46,7 +46,7 @@ export default function AdScreen() {
 
         const { items } = await Posts.listByType(4, {
           status: "published",
-          limit: 50,
+          limit: 100,
         });
 
         setItems(items);

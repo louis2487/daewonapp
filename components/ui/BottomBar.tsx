@@ -3,32 +3,48 @@ import { Province, setProvince } from "@/store/regionSlice";
 import { Ionicons } from '@expo/vector-icons';
 import { Picker } from "@react-native-picker/picker";
 import { router } from "expo-router";
-import React, { useMemo, useState } from "react";
+
+import React, { useEffect, useMemo, useState } from "react";
 import { Alert, Modal, Pressable, Text, useColorScheme } from "react-native";
 import { Appbar } from "react-native-paper";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from "react-redux";
+import { Posts, type Post } from "../../lib/api";
 
 import MapMaker from "../MapMaker";
 export default function BottomBar() {
   const username = useSelector((s: RootState) => (s as RootState).auth.username)
   const dispatch = useDispatch();
-
+  const [posts, setPosts] = useState<Post[]>([]);
   const [visible, setVisible] = useState(false);
   const [open, setOpen] = useState(false);
 
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
 
-  const markers = useMemo(() => [
-    { id: "안양수자인리버뷰 오피스텔", lat: 37.4051474, lng: 126.9211406, title: "경기도", desc: "안양시" },
-    { id: "아산자이그랜드파크", lat: 36.7680163, lng: 127.0030636, title: "충청남도", desc: "아산시" },
-    { id: "청주 가경 더 센트럴리티 민감임대", lat: 36.6291902, lng: 127.4299303, title: "충청북도", desc: "청주시" },
-    { id: "제주 계룡 엘리프 애월", lat: 33.4635477, lng: 126.3252429, title: "제주특별자치도", desc: "제주시" },
-    { id: "속초더프라임뷰", lat: 38.207169, lng: 128.59184, title: "강원특별자치도", desc: "속초시" },
-    { id: "마곡 롯데캐슬 르웨스트 오피스텔", lat: 37.5635978, lng: 126.8258228, title: "서울특별시", desc: "강서구" },
-    { id: "부산 에코델타시티 아테라", lat: 35.1388221, lng: 128.907277, title: "부산광역시", desc: "강서구" },
-  ], []);
+  useEffect(() => {
+    const load = async () => {
+      const { items } = await Posts.listByType(1, {
+        status: "published",
+        limit: 100,
+      });
+      setPosts(items);
+    };
+    load();
+  }, []);
+
+
+  const markers = useMemo(() => {
+    return posts
+      .filter(p => p.business_lat && p.business_lng)
+      .map(p => ({
+        id: p.id.toString(),
+        lat: p.business_lat!,
+        lng: p.business_lng!,
+        title: p.title,
+        desc: p.business_address ?? "",
+      }));
+  }, [posts]);
 
 
   const colors = {
@@ -205,18 +221,20 @@ export default function BottomBar() {
           </Pressable>
         </Modal>
 
-
         <MapMaker
           visible={open}
           onClose={() => setOpen(false)}
           clientId={"eifczgze0p"}
           markers={markers}
           onSelectMarker={(id) => {
-            Alert.alert("마커 선택", `선택된 위치: ${id}`);
+            posts.find((p) => p.id.toString() === id);
+            router.push({
+              pathname: "/[id]",
+              params: { id: id },
+            });
             setOpen(false);
           }}
         />
-
 
         <Pressable
           onPress={() => { router.push("/list4") }}

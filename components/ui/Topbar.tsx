@@ -127,7 +127,7 @@ export default function TopBar() {
         </Pressable>
 
 
-        <View style={{ position: "relative", flex: 1, alignItems: "center" }}>
+       
           <Pressable
             onPress={() => {
               if (!username) {
@@ -155,7 +155,7 @@ export default function TopBar() {
               style={{
                 position: "absolute",
                 top: -22,
-                right: 18,
+                right: 248,
                 minWidth: 18,
                 height: 18,
                 borderRadius: 9,
@@ -170,7 +170,7 @@ export default function TopBar() {
               </Text>
             </View>
           )}
-        </View>
+ 
 
 
         <Pressable
@@ -234,6 +234,7 @@ export default function TopBar() {
                 borderRadius: 12,
                 paddingVertical: 16,
                 paddingHorizontal: 12,
+                marginTop:-16,
                 shadowColor: "#000",
                 shadowOpacity: 0.15,
                 shadowRadius: 10,

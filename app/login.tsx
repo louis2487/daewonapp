@@ -113,14 +113,12 @@ export default function LoginScreen() {
 }
 async function getPushToken() {
   try {
-    // 1) 알림 권한 요청
     const { status } = await Notifications.requestPermissionsAsync();
     if (status !== "granted") {
       Alert.alert("알림 권한 거부됨", "푸시 알림을 받기 위해 권한을 허용해주세요.");
       return null;
     }
 
-    // 2) Android는 채널 설정이 있어야 배지/알림 안정적
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync("default", {
         name: "default",
@@ -128,17 +126,14 @@ async function getPushToken() {
       });
     }
 
-    // 3) Expo Push Token 발급
     const tokenData = await Notifications.getExpoPushTokenAsync();
     const token = tokenData.data;
 
-    Alert.alert("푸시 토큰 획득 완료", token);
     console.log("### EXPO PUSH TOKEN:", token);
 
     return token;
   } catch (err) {
     console.log("푸시 토큰 획득 오류:", err);
-    Alert.alert("푸시 토큰 오류", String(err));
     return null;
   }
 }
