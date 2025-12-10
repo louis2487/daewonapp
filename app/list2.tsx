@@ -29,6 +29,17 @@ export default function NewsList() {
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // 🔥 페이지네이션 상태
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 15;
+  const totalPages = Math.ceil(items.length / pageSize);
+
+  // 🔥 현재 페이지의 아이템 15개만 slice
+  const paginatedItems = items.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
+
   useEffect(() => {
     (async () => {
       try {
@@ -58,9 +69,8 @@ export default function NewsList() {
         style={{
           borderTopWidth: 1,
           borderTopColor: colors.border,
-
-          borderBottomWidth: 1,              // ← 추가
-          borderBottomColor: colors.border,   // ← 추가
+          borderBottomWidth: 1,
+          borderBottomColor: colors.border,
           height: 32,
           justifyContent: "center",
         }}
@@ -78,12 +88,98 @@ export default function NewsList() {
     </Pressable>
   );
 
+  const PageBar = () => {
+    if (totalPages <= 1) return null;
+
+    const pagesPerGroup = 5;
+    const pageGroup = Math.floor((currentPage - 1) / pagesPerGroup);
+    const startPage = pageGroup * pagesPerGroup + 1;
+    const endPage = Math.min(startPage + pagesPerGroup - 1, totalPages);
+
+    const pageNumbers = [];
+    for (let p = startPage; p <= endPage; p++) {
+      pageNumbers.push(p);
+    }
+
+    return (
+      <View
+        style={{
+          flexDirection: "row",
+          justifyContent: "center",
+          marginTop: 16,
+          gap: 6,
+        }}
+      >
+        {/* 🔹 이전 그룹( < ) */}
+        {pageGroup > 0 && (
+          <Pressable
+            onPress={() => setCurrentPage(startPage - 1)}
+            style={{
+              paddingHorizontal: 10,
+              paddingVertical: 6,
+              borderRadius: 6,
+              backgroundColor: colors.card,
+              borderWidth: 1,
+              borderColor: colors.border,
+            }}
+          >
+            <Text style={{ color: colors.text }}>{"<"}</Text>
+          </Pressable>
+        )}
+
+        {/* 🔹 현재 그룹 5개의 번호 */}
+        {pageNumbers.map((page) => (
+          <Pressable
+            key={page}
+            onPress={() => setCurrentPage(page)}
+            style={{
+              paddingHorizontal: 10,
+              paddingVertical: 6,
+              borderRadius: 6,
+              backgroundColor:
+                currentPage === page ? colors.primary : colors.card,
+              borderWidth: 1,
+              borderColor: colors.border,
+            }}
+          >
+            <Text
+              style={{
+                color: currentPage === page ? "#fff" : colors.text,
+                fontWeight: "600",
+              }}
+            >
+              {page}
+            </Text>
+          </Pressable>
+        ))}
+
+        {/* 🔹 다음 그룹( > ) */}
+        {endPage < totalPages && (
+          <Pressable
+            onPress={() => setCurrentPage(endPage + 1)}
+            style={{
+              paddingHorizontal: 10,
+              paddingVertical: 6,
+              borderRadius: 6,
+              backgroundColor: colors.card,
+              borderWidth: 1,
+              borderColor: colors.border,
+            }}
+          >
+            <Text style={{ color: colors.text }}>{">"}</Text>
+          </Pressable>
+        )}
+      </View>
+    );
+  };
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
         contentContainerStyle={{
           paddingHorizontal: 12,
           paddingVertical: 12,
+          paddingBottom: 30,
         }}
       >
         <View
@@ -110,13 +206,16 @@ export default function NewsList() {
           </View>
         )}
 
-        {!loading && items.length === 0 ? (
+        {!loading && paginatedItems.length === 0 ? (
           <Text style={{ fontSize: 13, color: colors.subText }}>
             등록된 분양 뉴스가 없습니다.
           </Text>
         ) : (
-          items.map(renderNewsCard)
+          paginatedItems.map(renderNewsCard)
         )}
+
+        {/* 🔥 페이지네이션 바 */}
+        {!loading && totalPages > 1 && <PageBar />}
       </ScrollView>
     </SafeAreaView>
   );

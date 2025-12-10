@@ -113,7 +113,7 @@ export default function AdScreen() {
           >
             <Text style={{
               color: "#FF8A3D",
-              fontWeight: "600",
+              fontWeight: "bold",
               fontSize: 16,
             }}>
               광고하기

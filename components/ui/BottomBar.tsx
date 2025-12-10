@@ -1,11 +1,10 @@
 import type { RootState } from "@/store";
 import { Province, setProvince } from "@/store/regionSlice";
 import { Ionicons } from '@expo/vector-icons';
-import { Picker } from "@react-native-picker/picker";
 import { router } from "expo-router";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Alert, Modal, Pressable, Text, useColorScheme } from "react-native";
+import { Alert, Modal, Pressable, Text, useColorScheme, View } from "react-native";
 import { Appbar } from "react-native-paper";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from "react-redux";
@@ -115,7 +114,7 @@ export default function BottomBar() {
         >
           <Ionicons name="location" size={24} color="white" />
           <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
-            지역검색
+            {selectedFromRedux === "전체" ? "지역검색" : "전국검색"}
           </Text>
         </Pressable>
 
@@ -161,7 +160,8 @@ export default function BottomBar() {
 
         <Modal
           visible={visible}
-          transparent animationType="slide"
+          transparent
+          animationType="slide"
           onRequestClose={onClose}
         >
           <Pressable
@@ -178,6 +178,8 @@ export default function BottomBar() {
                 backgroundColor: colors.card,
                 borderRadius: 12,
                 padding: 16,
+                width: "80%",            // 🔥 창 크기 축소
+                alignSelf: "center",
               }}
               onPress={(e) => e.stopPropagation()}
             >
@@ -192,31 +194,68 @@ export default function BottomBar() {
                 지역 선택
               </Text>
 
-              <Picker
-                selectedValue={selectedFromRedux}
-                onValueChange={(v) => handleSelect(v)}
-                dropdownIconColor={colors.text}
-                style={{ color: colors.text, backgroundColor: colors.card }}
+              {/* 🔥 안내문구 (전체 선택 시 안내) */}
+              <Text style={{ fontSize: 12, color: colors.text, marginBottom: 10 }}>
+                전체 선택 시 전국 검색이 적용됩니다.
+              </Text>
+
+              {/* 🔥 4 x 3 그리드 UI */}
+              <View
+                style={{
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  justifyContent: "space-between",
+                }}
               >
-                <Picker.Item label="전체" value="전체" />
-                <Picker.Item label="서울" value="서울특별시" />
-                <Picker.Item label="경기" value="경기도" />
-                <Picker.Item label="인천" value="인천광역시" />
-                <Picker.Item label="강원" value="강원특별자치도" />
-                <Picker.Item label="충북" value="충청북도" />
-                <Picker.Item label="충남" value="충청남도" />
-                <Picker.Item label="대전" value="대전광역시" />
-                <Picker.Item label="세종" value="세종특별자치시" />
-                <Picker.Item label="경북" value="경상북도" />
-                <Picker.Item label="경남" value="경상남도" />
-                <Picker.Item label="부산" value="부산광역시" />
-                <Picker.Item label="대구" value="대구광역시" />
-                <Picker.Item label="전북" value="전북특별자치도" />
-                <Picker.Item label="전남" value="전라남도" />
-                <Picker.Item label="광주" value="광주광역시" />
-                <Picker.Item label="울산" value="울산광역시" />
-                <Picker.Item label="제주" value="제주특별자치도" />
-              </Picker>
+                {[
+                  "전체",
+                  "서울특별시",
+                  "경기도",
+                  "인천광역시",
+                  "강원특별자치도",
+                  "충청북도",
+                  "충청남도",
+                  "대전광역시",
+                  "세종특별자치시",
+                  "경상북도",
+                  "경상남도",
+                  "부산광역시",
+                  "대구광역시",
+                  "전북특별자치도",
+                  "전라남도",
+                  "광주광역시",
+                  "울산광역시",
+                  "제주특별자치도",
+                ].map((item) => (
+                  <Pressable
+                    key={item}
+                    onPress={() => handleSelect(item as any)}
+                    style={{
+                      width: "30%",              // 🔥 4x3 형태
+                      paddingVertical: 10,
+                      marginBottom: 8,
+                      backgroundColor:
+                        selectedFromRedux === item ? "#4B5A2A" : colors.card,
+                      borderRadius: 8,
+                      borderWidth: 1,
+                      borderColor: "#ccc",
+                      justifyContent: "center",
+                      alignItems: "center",
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color:
+                          selectedFromRedux === item ? "white" : colors.text,
+                        fontSize: 13,
+                        textAlign: "center",
+                      }}
+                    >
+                     {item === "전체" ? "전체" : convertRegionName(item)}
+                    </Text>
+                  </Pressable>
+                ))}
+              </View>
             </Pressable>
           </Pressable>
         </Modal>
@@ -257,3 +296,13 @@ export default function BottomBar() {
 
   );
 }
+
+const convertRegionName = (name: string) => {
+  let short = name.replace(/특별시|광역시|특별자치시|특별자치도|도/g, "");
+  short = short
+    .replace(/^충청/, "충")
+    .replace(/^경상/, "경")
+    .replace(/^전라/, "전");
+
+  return short;
+};

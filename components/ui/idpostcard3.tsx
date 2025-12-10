@@ -1,3 +1,4 @@
+import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useRef, useState } from "react";
 import {
@@ -16,7 +17,7 @@ import {
 } from "react-native";
 import { Card } from "react-native-paper";
 import type { Comment, Post } from "../../lib/api";
-import { Comments } from "../../lib/api";
+import { Comments, Posts } from "../../lib/api";
 import CommentItem, { CommentNode } from "./comment";
 
 type Props = {
@@ -24,6 +25,8 @@ type Props = {
 };
 const screenWidth = Dimensions.get("window").width;
 export default function SimplePostDetail({ post }: Props) {
+  const { fromPush } = useLocalSearchParams();
+  const isFromPush = fromPush === "1";
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
   const scrollRef = useRef<ScrollView>(null);
@@ -42,10 +45,8 @@ export default function SimplePostDetail({ post }: Props) {
     primary: "#4A6CF7",
   };
 
-
   const createdAt = new Date(post.created_at);
 
-  // 댓글 상태
   const [comments, setComments] = useState<Comment[]>([]);
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [loadingComments, setLoadingComments] = useState(true);
@@ -179,6 +180,30 @@ export default function SimplePostDetail({ post }: Props) {
       },
     ]);
   };
+
+  const onDeletePost = () => {
+    Alert.alert("삭제", "정말 게시글을 삭제하시겠습니까?", [
+      { text: "취소", style: "cancel" },
+      {
+        text: "삭제",
+        style: "destructive",
+        onPress: async () => {
+          try {
+            const token = await SecureStore.getItemAsync("token");
+            await Posts.remove(post.id, token ?? "");
+
+            Alert.alert("완료", "게시글이 삭제되었습니다.");
+
+            // 🔥 삭제 후 이동
+            router.back(); // 또는 router.push("/mypage")
+          } catch (e) {
+            Alert.alert("오류", "삭제에 실패했습니다.");
+          }
+        },
+      },
+    ]);
+  };
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <KeyboardAvoidingView
@@ -243,7 +268,7 @@ export default function SimplePostDetail({ post }: Props) {
               borderWidth: 1,
               borderColor: colors.border,
               paddingBottom: 0,
-              marginBottom: 20,
+              marginBottom: 8,
               marginTop: 1,
             }}
           >
@@ -259,6 +284,22 @@ export default function SimplePostDetail({ post }: Props) {
               </Text>
             </Card.Content>
           </Card>
+
+          {isFromPush && (
+            <Pressable
+              onPress={onDeletePost}
+              style={{
+                alignSelf: "flex-end",
+                marginBottom: 12,
+                paddingVertical: 4,
+                paddingHorizontal: 6,
+              }}
+            >
+              <Text style={{ color: "red", fontWeight: "600", fontSize: 14 }}>
+                게시글 삭제
+              </Text>
+            </Pressable>
+          )}
 
           {/* 댓글 제목 */}
           <Text
@@ -406,10 +447,11 @@ function DynamicImage({ uri }: { uri: string }) {
         width: cardWidth,
         height,
         resizeMode: "cover",
-        borderRadius:10,
+        borderRadius: 10,
         alignSelf: "center",
 
       }}
     />
   );
 }
+

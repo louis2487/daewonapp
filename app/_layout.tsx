@@ -2,7 +2,7 @@ import { useColorScheme } from '@/hooks/useColorScheme';
 import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SecureStore from "expo-secure-store";
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from "react";
@@ -44,7 +44,26 @@ export default function RootLayout() {
       }
     });
 
-    return () => subscription.remove();
+    const responseSubscription = Notifications.addNotificationResponseReceivedListener(
+      (response) => {
+        const data = response.notification.request.content.data;
+
+        if (data?.post_id) {
+          router.push({
+            pathname: "/[id]",
+            params: {
+              id: String(data.post_id),
+              fromPush: "1",
+            },
+          });
+        }
+      }
+    );
+
+    return () => {
+      subscription.remove();
+      responseSubscription.remove();
+    };
   }, []);
 
   const colorScheme = useColorScheme();

@@ -12,7 +12,7 @@ export default function SessionPill() {
   const [storedUsername, setStoredUsername] = useState<string | null>(null);
   const [storedIsLogin, setStoredIsLogin] = useState<boolean>(false);
   const isDark = scheme === "dark";
-const [currentUsername, setCurrentUsername] = useState<string | null>(null);
+  const [currentUsername, setCurrentUsername] = useState<string | null>(null);
   const colors = {
     background: "black",
     card: isDark ? "#1c1c1e" : "#fff",
@@ -26,26 +26,26 @@ const [currentUsername, setCurrentUsername] = useState<string | null>(null);
     const [isLoginStr, name, token] = await Promise.all([
       SecureStore.getItemAsync("isLogin"),
       SecureStore.getItemAsync("username"),
-      SecureStore.getItemAsync("token"), 
+      SecureStore.getItemAsync("token"),
     ]);
     const isLogin = isLoginStr === "true";
     setStoredIsLogin(isLogin);
     setStoredUsername(name ?? null);
 
     if (isLogin && name) {
-      dispatch(setToken({ token: token??"", username: name }));
+      dispatch(setToken({ token: token ?? "", username: name }));
     } else {
       dispatch(clearToken());
     }
   }, [dispatch]);
 
   useEffect(() => { reload(); }, [pathname, reload]);
-useEffect(() => {
-  (async () => {
-    const stored = await SecureStore.getItemAsync("username");
-    setCurrentUsername(stored);
-  })();
-}, []);
+  useEffect(() => {
+    (async () => {
+      const stored = await SecureStore.getItemAsync("username");
+      setCurrentUsername(stored);
+    })();
+  }, []);
   const onPress = () => {
     if (!storedIsLogin) {
       router.push({ pathname: "/login" });
@@ -70,7 +70,9 @@ useEffect(() => {
             })();
           },
         },
-      ]);
+      ],
+        { cancelable: true }
+      );
     }
   }
   return (
@@ -80,7 +82,7 @@ useEffect(() => {
         flex: 1,
         alignItems: "center",
         marginTop: -22,
-        backgroundColor: "#4B5A2A" ,
+        backgroundColor: "#4B5A2A",
       }}
     >
       <View style={{ flexDirection: "row", alignItems: "center", gap: 4, }}>

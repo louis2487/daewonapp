@@ -29,13 +29,24 @@ export default function CommunityList() {
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
 
+  // 🔥 페이지네이션 상태
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 15; // 15개씩
+  const totalPages = Math.ceil(items.length / pageSize);
+
+  // 🔥 현재 페이지의 15개 데이터
+  const paginatedItems = items.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
+
   useEffect(() => {
     (async () => {
       try {
         setLoading(true);
         const res = await Posts.listByType(3, {
           status: "published",
-          limit: 100,
+          limit: 100, // 전체를 가져오되, 페이지네이션은 클라이언트에서 처리
         });
         setItems(res.items);
       } finally {
@@ -55,8 +66,8 @@ export default function CommunityList() {
         style={{
           borderTopWidth: 1,
           borderTopColor: colors.border,
-          borderBottomWidth: 1,              // ← 추가
-          borderBottomColor: colors.border,   // ← 추가
+          borderBottomWidth: 1,
+          borderBottomColor: colors.border,
           height: 32,
           justifyContent: "center",
         }}
@@ -74,6 +85,41 @@ export default function CommunityList() {
     </Pressable>
   );
 
+  const PageBar = () => (
+    <View
+      style={{
+        flexDirection: "row",
+        justifyContent: "center",
+        marginTop: 16,
+        gap: 8,
+      }}
+    >
+      {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+        <Pressable
+          key={page}
+          onPress={() => setCurrentPage(page)}
+          style={{
+            paddingHorizontal: 10,
+            paddingVertical: 6,
+            borderRadius: 6,
+            backgroundColor: currentPage === page ? colors.primary : colors.card,
+            borderWidth: 1,
+            borderColor: colors.border,
+          }}
+        >
+          <Text
+            style={{
+              color: currentPage === page ? "#fff" : colors.text,
+              fontWeight: "600",
+            }}
+          >
+            {page}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
@@ -81,9 +127,10 @@ export default function CommunityList() {
         contentContainerStyle={{
           paddingHorizontal: 12,
           paddingVertical: 12,
+          paddingBottom: 30,
         }}
       >
-        {/* 상단 헤더: 제목 + 글 작성 버튼 */}
+        {/* 상단 헤더: 제목 + 글 작성 */}
         <View
           style={{
             flexDirection: "row",
@@ -93,11 +140,7 @@ export default function CommunityList() {
           }}
         >
           <Text
-            style={{
-              fontSize: 22,
-              fontWeight: "bold",
-              color: colors.text,
-            }}
+            style={{ fontSize: 22, fontWeight: "bold", color: colors.text }}
           >
             분양인 수다
           </Text>
@@ -108,16 +151,10 @@ export default function CommunityList() {
               paddingHorizontal: 12,
               paddingVertical: 7,
               borderRadius: 16,
-              backgroundColor: colors.primary, 
+              backgroundColor: colors.primary,
             }}
           >
-            <Text
-              style={{
-                fontSize: 13,
-                color: "#fff", 
-                fontWeight: "600",
-              }}
-            >
+            <Text style={{ fontSize: 13, color: "#fff", fontWeight: "600" }}>
               글 작성
             </Text>
           </Pressable>
@@ -129,13 +166,16 @@ export default function CommunityList() {
           </View>
         )}
 
-        {!loading && items.length === 0 ? (
+        {!loading && paginatedItems.length === 0 ? (
           <Text style={{ fontSize: 13, color: colors.subText }}>
             등록된 커뮤니티 글이 없습니다.
           </Text>
         ) : (
-          items.map(renderPostCard)
+          paginatedItems.map(renderPostCard)
         )}
+
+        {/* 🔥 페이지네이션 바 */}
+        {!loading && totalPages > 1 && <PageBar />}
       </ScrollView>
     </SafeAreaView>
   );
