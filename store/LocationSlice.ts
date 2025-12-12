@@ -14,11 +14,11 @@ type LocationState = {
 const initialState: LocationState = { 
   work_lat: 37.5665,   
   work_lng: 126.9780, 
-  work_zoom: 17,
+  work_zoom: 15,
   work_address :"",
   business_lat: 37.4979,   
   business_lng: 127.0276, 
-  business_zoom: 17,
+  business_zoom: 15,
   business_address :""
  };
 

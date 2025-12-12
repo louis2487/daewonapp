@@ -19,7 +19,7 @@ import { Posts, type Post } from "../lib/api";
 
 const { width } = Dimensions.get("window");
 
-const MAIN_CATEGORIES = ["광고", "인테리어", "대출"] as const;
+const MAIN_CATEGORIES = ["광고", "대출", "기타"] as const;
 const SPECIAL_CATEGORY = "광고하기";
 
 type MainCategory = (typeof MAIN_CATEGORIES)[number];
@@ -116,7 +116,7 @@ export default function AdScreen() {
               fontWeight: "bold",
               fontSize: 16,
             }}>
-              광고하기
+              글올리기
             </Text>
           </TouchableOpacity>
 
@@ -131,13 +131,6 @@ export default function AdScreen() {
         onChange={handleChangeCategory}
       />
 
-      {/* [AD] 안내 배너 */}
-      <View style={styles.noticeBar}>
-        <Text style={styles.noticePrefix}>[안내]</Text>
-        <Text style={styles.noticePrefix} numberOfLines={1}>
-          광고하기를 누르면 광고글 작성 페이지로 넘어갑니다.
-        </Text>
-      </View>
 
       {/* 스크롤 전체 영역 */}
       <ScrollView
@@ -154,7 +147,13 @@ export default function AdScreen() {
             data={filteredItems}
             keyExtractor={(item) => String(item.id)}
             scrollEnabled={false}
-            renderItem={({ item }) => <AdCard item={item} />}
+            renderItem={({ item }) =>
+              item.card_type === 3 ? (
+                <AdCardTitleOnly item={item} />
+              ) : (
+                <AdCardSlim item={item} /> 
+              )
+            }
           />
         )}
       </ScrollView>
@@ -162,11 +161,30 @@ export default function AdScreen() {
   );
 }
 
+function AdCardTitleOnly({ item }: AdCardProps) {
+  return (
+    <TouchableOpacity
+      style={styles.cardTitleOnly}
+      onPress={() =>
+        router.push({
+          pathname: "/[id]",
+          params: { id: String(item.id) },
+        })
+      }
+      activeOpacity={0.9}
+    >
+      <Text style={styles.cardTitleOnlyText} numberOfLines={1}>
+        {item.title}
+      </Text>
+    </TouchableOpacity>
+  );
+}
+
 interface AdCardProps {
   item: Post;
 }
 
-function AdCard({ item }: AdCardProps) {
+function AdCardSlim({ item }: AdCardProps) {
   const source = item.image_url
     ? { uri: item.image_url }
     : require("../assets/images/brend1.png");
@@ -178,7 +196,7 @@ function AdCard({ item }: AdCardProps) {
 
   return (
     <TouchableOpacity
-      style={styles.card}
+      style={styles.cardSlim}
       onPress={() =>
         router.push({
           pathname: "/[id]",
@@ -187,20 +205,21 @@ function AdCard({ item }: AdCardProps) {
       }
       activeOpacity={0.9}
     >
-      {/* 카드 상단 이미지 영역 */}
-      <Image source={source} style={styles.cardImage} />
+      <Image source={source} style={styles.cardSlimImage} />
 
-      {/* 카드 텍스트 영역 */}
-      <View style={styles.cardContent}>
+      <View style={styles.cardSlimContent}>
         {item.company_agency && (
           <Text style={styles.cardAgency}>{item.company_agency}</Text>
         )}
-        <Text style={styles.cardTitle}>{item.title}</Text>
-        <Text style={styles.cardDescription} numberOfLines={2}>
+
+        <Text style={styles.cardTitle} numberOfLines={1}>
+          {item.title}
+        </Text>
+
+        <Text style={styles.cardDescription} numberOfLines={1}>
           {item.highlight_content || item.content}
         </Text>
 
-        {/* 태그 버튼들 */}
         {tags.length > 0 && (
           <View style={styles.tagRow}>
             {tags.map((tag) => (
@@ -225,7 +244,40 @@ const styles = StyleSheet.create({
     backgroundColor: "#F4F5F7",
   },
 
-  /* 탭 */
+  cardSlim: {
+    marginTop: 14,
+    marginHorizontal: 10,
+    backgroundColor: "white",
+    borderRadius: 14,
+    overflow: "hidden",
+    elevation: 2,
+  },
+  cardSlimImage: {
+    width: "100%",
+    height: 140,   // 기존 200 → 약 70% (2/3 축소)
+    backgroundColor: "#DDD",
+  },
+  cardSlimContent: {
+    paddingHorizontal: 12,
+    paddingVertical: 8, // 기존보다 축소
+  },
+
+  /* 3유형 — 제목만 카드 */
+  cardTitleOnly: {
+    marginTop: 12,
+    marginHorizontal: 10,
+    paddingVertical: 18,
+    paddingHorizontal: 14,
+    backgroundColor: "white",
+    borderRadius: 12,
+    elevation: 1,
+    justifyContent: "center",
+  },
+  cardTitleOnlyText: {
+    fontSize: 17,
+    fontWeight: "700",
+    color: "#222",
+  },
 
   tabItem: {
     paddingHorizontal: 12,

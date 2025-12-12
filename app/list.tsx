@@ -3,7 +3,7 @@ import type { RootState } from "@/store";
 import { useFocusEffect } from "@react-navigation/native";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
+import { Alert, FlatList, Pressable, RefreshControl, Text, TouchableOpacity, View } from "react-native";
 import { useSelector } from "react-redux";
 import BottomBar from "../components/ui/BottomBar";
 import NewsPreviewSection from "../components/ui/newspreview";
@@ -11,7 +11,10 @@ import PostCard from "../components/ui/postcard";
 import PostCard2 from "../components/ui/postcard2";
 import PostCard3 from "../components/ui/postcard3";
 import { Posts, type Post } from "../lib/api";
+const PAGE_SIZE = 100;
 
+const normalizeCity = (v?: string) =>
+  v?.replace(/시|군|구/g, "");
 
 export default function Postlist() {
   const [storedIsLogin, setStoredIsLogin] = useState<boolean>(false);
@@ -21,8 +24,11 @@ export default function Postlist() {
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const loadingRef = useRef(false);
-  const [selectedProvince, setSelectedProvince] = useState("전체");
-  const provinceFromRedux = useSelector((s: RootState) => s.region.selectedProvince);
+  const { selectedProvince, selectedCity } = useSelector(
+    (s: RootState) => s.region
+  );
+
+  const [currentPage, setCurrentPage] = useState(1);
 
   const islogin = useCallback(async () => {
     const [isLoginStr, storedUsername] = await Promise.all([
@@ -34,9 +40,11 @@ export default function Postlist() {
   }, []);
 
   useEffect(() => { islogin(); }, [islogin]);
+
   useEffect(() => {
-    setSelectedProvince(provinceFromRedux);
-  }, [provinceFromRedux]);
+    setCursor(undefined);
+    setCurrentPage(1);
+  }, [selectedProvince, selectedCity]);
 
   const load = useCallback(
     async (reset = false) => {
@@ -49,16 +57,18 @@ export default function Postlist() {
           : { username, cursor, status: "published" }
       );
 
-      const filteredItems =
-        selectedProvince === "전체"
-          ? fetchedItems
-          : fetchedItems.filter((p) => p.province === selectedProvince);
+      const filteredItems = fetchedItems.filter((p) => {
+        if (selectedProvince === "전체") return true;
+        if (p.province !== selectedProvince) return false;
+        if (selectedCity === "전체") return true;
+        return normalizeCity(p.city) === normalizeCity(selectedCity);
+      });
 
       setItems((prev) => (reset ? filteredItems : [...prev, ...filteredItems]));
       setCursor(next_cursor);
       loadingRef.current = false;
     },
-    [cursor, selectedProvince, username]
+    [cursor, selectedProvince, selectedCity, username]
   );
 
   useFocusEffect(
@@ -84,12 +94,30 @@ export default function Postlist() {
 
   const orderedItems = [...type1Items, ...type2Items, ...type3Items];
 
+  const totalPages = Math.max(1, Math.ceil(orderedItems.length / PAGE_SIZE));
+
+
+  const paginatedItems = useMemo(() => {
+    const startIndex = (currentPage - 1) * PAGE_SIZE;
+    const endIndex = startIndex + PAGE_SIZE;
+    return orderedItems.slice(startIndex, endIndex);
+  }, [orderedItems, currentPage]);
+
+  // ★ 페이지 번호 묶음(5개씩) 계산: [1 2 3 4 5] / [6 7 8 9 10] 이런 식
+  const startPage = Math.floor((currentPage - 1) / 5) * 5 + 1;
+  const endPage = Math.min(startPage + 4, totalPages);
+  const pageNumbers = [];
+  for (let p = startPage; p <= endPage; p++) {
+    pageNumbers.push(p);
+  }
+
+
   return (
     <View style={{ flex: 1 }}>
 
       <FlatList
         style={{ flex: 1, backgroundColor: "#E5C196", paddingHorizontal: 10, paddingTop: 3 }}
-        data={orderedItems}
+        data={paginatedItems}
         keyExtractor={(p) => String(p.id)}
 
         ListHeaderComponent={
@@ -200,6 +228,7 @@ export default function Postlist() {
               setRefreshing(true);
               await load(true);
               setRefreshing(false);
+
             }}
           />
         }
@@ -210,6 +239,88 @@ export default function Postlist() {
           await load(false);
           setLoadingMore(false);
         }}
+        ListFooterComponent={
+          totalPages > 1 ? (
+            <View
+              style={{
+                paddingVertical: 10,
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+            >
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "center",
+                }}
+              >
+                {startPage > 1 && (
+                  <TouchableOpacity
+                    onPress={() => setCurrentPage(startPage - 1)}
+                    style={{
+                      paddingHorizontal: 8,
+                      paddingVertical: 4,
+                      marginHorizontal: 2,
+                      borderRadius: 6,
+                      borderWidth: 1,
+                      borderColor: "black",
+                      backgroundColor: "white",
+                    }}
+                  >
+                    <Text style={{ fontSize: 16 }}>{"<"}</Text>
+                  </TouchableOpacity>
+                )}
+
+                {pageNumbers.map((p) => (
+                  <TouchableOpacity
+                    key={p}
+                    onPress={() => setCurrentPage(p)}
+                    style={{
+                      paddingHorizontal: 10,
+                      paddingVertical: 6,
+                      marginHorizontal: 2,
+                      borderRadius: 6,
+                      borderWidth: 1,
+                      borderColor: "black",
+                      backgroundColor:
+                        p === currentPage ? "black" : "white",
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontSize: 16,
+                        color: p === currentPage ? "white" : "black",
+                      }}
+                    >
+                      {p}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+
+                {endPage < totalPages && (
+                  <TouchableOpacity
+                    onPress={() => setCurrentPage(endPage + 1)}
+                    style={{
+                      paddingHorizontal: 8,
+                      paddingVertical: 4,
+                      marginHorizontal: 2,
+                      borderRadius: 6,
+                      borderWidth: 1,
+                      borderColor: "black",
+                      backgroundColor: "white",
+                    }}
+                  >
+                    <Text style={{ fontSize: 16 }}>{">"}</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+            </View>
+          ) : null
+        }
+
+
+
       />
       <BottomBar />
     </View>

@@ -32,8 +32,8 @@ const mobile = (value: string) => {
 // 업무 분류 배열 (원하는 값으로 수정 가능)
 const JOB_INDUSTRIES = [
     "광고",
-    "인테리어",
     "대출",
+    "기타",
 ];
 type AdPost = {
     id: number;
