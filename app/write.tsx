@@ -388,7 +388,7 @@ export default function PostWrite() {
         city: selectedRegion?.city || undefined,
 
         agent: agencyMan || undefined,
-      
+
       };
 
       if (id) {
@@ -477,10 +477,35 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 12, marginTop: 10 }]}>소개 이미지</Text>
             {imageUri && (
-              <Image
-                source={{ uri: imageUri }}
-                style={{ width: 100, height: 100, borderRadius: 10, marginBottom: 12 }}
-              />
+              <View style={{ marginBottom: 8 }}>
+                <Image
+                  source={{ uri: imageUri }}
+                  style={{
+                    width: "100%",
+                    height: 180,
+                    borderRadius: 12,
+                  }}
+                  resizeMode="cover"
+                />
+
+                {/* X 버튼 */}
+                <TouchableOpacity
+                  onPress={() => setImageUri(null)}
+                  style={{
+                    position: "absolute",
+                    top: 6,
+                    right: 6,
+                    backgroundColor: "rgba(0,0,0,0.6)",
+                    width: 28,
+                    height: 28,
+                    borderRadius: 14,
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Text style={{ color: "#fff", fontSize: 18, fontWeight: "bold" }}>×</Text>
+                </TouchableOpacity>
+              </View>
             )}
             <TouchableOpacity
               onPress={pickImage}
@@ -545,9 +570,9 @@ export default function PostWrite() {
               placeholder="예시) 현장 한마디"
               placeholderTextColor={placeholder}
               value={onetoking}
-              maxLength={31} 
+              maxLength={31}
               onChangeText={setOneToking}
-              style={[inputStyle, {  color: textColor }]}
+              style={[inputStyle, { color: textColor }]}
             />
           </View>
           {/* 업종 */}
@@ -637,7 +662,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 12 }]}>시행사</Text>
             <TextInput
-              placeholder="예시) 해조건설"
+              placeholder="예시) OO건설"
               placeholderTextColor={placeholder}
               value={companyDeveloper}
               onChangeText={setCompanyDeveloper}
@@ -648,7 +673,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 12, marginTop: 10 }]}>시공사</Text>
             <TextInput
-              placeholder="예시) 롯데건설"
+              placeholder="예시) OO건설"
               placeholderTextColor={placeholder}
               value={companyConstructor}
               onChangeText={setCompanyConstructor}
@@ -659,7 +684,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 12, marginTop: 10 }]}>신탁사</Text>
             <TextInput
-              placeholder="예시) 한국토지신탁"
+              placeholder="예시) OO신탁"
               placeholderTextColor={placeholder}
               value={companyTrustee}
               onChangeText={setCompanyTrustee}
@@ -848,7 +873,7 @@ export default function PostWrite() {
               placeholder="예시) 010-1234-5678"
               placeholderTextColor={placeholder}
               value={agencyCall}
-              onChangeText={(v)=>setAgencyCall(mobile(v))}
+              onChangeText={(v) => setAgencyCall(mobile(v))}
               keyboardType="phone-pad"
               style={[inputStyle, { marginBottom: 12 }]}
             />

@@ -370,17 +370,36 @@ export default function AdPostWrite() {
                     {/* 이미지 업로드 */}
                     <View style={{ marginBottom: 16 }}>
                         <Text style={[label, { marginBottom: 8, fontSize: 16 }]}>광고 이미지</Text>
-                        {imageUri && (
-                            <Image
-                                source={{ uri: imageUri }}
-                                style={{
-                                    width: "100%",
-                                    height: 180,
-                                    borderRadius: 12,
-                                    marginBottom: 8,
-                                }}
-                                resizeMode="cover"
-                            />
+                       {imageUri && (
+                            <View style={{ marginBottom: 8 }}>
+                                <Image
+                                    source={{ uri: imageUri }}
+                                    style={{
+                                        width: "100%",
+                                        height: 180,
+                                        borderRadius: 12,
+                                    }}
+                                    resizeMode="cover"
+                                />
+
+                                {/* X 버튼 */}
+                                <TouchableOpacity
+                                    onPress={() => setImageUri(null)}
+                                    style={{
+                                        position: "absolute",
+                                        top: 6,
+                                        right: 6,
+                                        backgroundColor: "rgba(0,0,0,0.6)",
+                                        width: 28,
+                                        height: 28,
+                                        borderRadius: 14,
+                                        alignItems: "center",
+                                        justifyContent: "center",
+                                    }}
+                                >
+                                    <Text style={{ color: "#fff", fontSize: 18, fontWeight: "bold" }}>×</Text>
+                                </TouchableOpacity>
+                            </View>
                         )}
                         <TouchableOpacity
                             onPress={pickImage}
