@@ -12,7 +12,7 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  View
+  View,
 } from "react-native";
 import { useSelector } from "react-redux";
 import { Posts, type Post } from "../lib/api";
@@ -63,14 +63,6 @@ export default function AdScreen() {
   const filteredItems = items.filter(
     (p) => mapJobToCategory(p.job_industry) === activeCategory
   );
-
-
-  const bannerItems = items.filter(
-    (p) =>
-      p.image_url &&
-      mapJobToCategory(p.job_industry) === activeCategory
-  );
-
   const handleChangeCategory = (c: Category) => {
     if (c === "광고하기") {
       if (!username) {
@@ -151,7 +143,7 @@ export default function AdScreen() {
               item.card_type === 3 ? (
                 <AdCardTitleOnly item={item} />
               ) : (
-                <AdCardSlim item={item} /> 
+                <AdCardSlim item={item} />
               )
             }
           />
@@ -208,27 +200,13 @@ function AdCardSlim({ item }: AdCardProps) {
       <Image source={source} style={styles.cardSlimImage} />
 
       <View style={styles.cardSlimContent}>
-        {item.company_agency && (
-          <Text style={styles.cardAgency}>{item.company_agency}</Text>
-        )}
 
         <Text style={styles.cardTitle} numberOfLines={1}>
           {item.title}
         </Text>
 
-        <Text style={styles.cardDescription} numberOfLines={1}>
-          {item.highlight_content || item.content}
-        </Text>
 
-        {tags.length > 0 && (
-          <View style={styles.tagRow}>
-            {tags.map((tag) => (
-              <View key={tag} style={styles.tagChip}>
-                <Text style={styles.tagText}>{tag}</Text>
-              </View>
-            ))}
-          </View>
-        )}
+
       </View>
     </TouchableOpacity>
   );
@@ -254,15 +232,15 @@ const styles = StyleSheet.create({
   },
   cardSlimImage: {
     width: "100%",
-    height: 140,   // 기존 200 → 약 70% (2/3 축소)
+    height: 200,   // 기존 200 → 약 70% (2/3 축소)
     backgroundColor: "#DDD",
   },
   cardSlimContent: {
+    height: 52,              // ← 제목 영역 높이 (조절 가능)
+    justifyContent: "center",// ← 수직 중앙
     paddingHorizontal: 12,
-    paddingVertical: 8, // 기존보다 축소
   },
 
-  /* 3유형 — 제목만 카드 */
   cardTitleOnly: {
     marginTop: 12,
     marginHorizontal: 10,
@@ -371,7 +349,6 @@ const styles = StyleSheet.create({
   cardTitle: {
     fontSize: 17,
     fontWeight: "700",
-    marginBottom: 4,
     color: "#222",
   },
   cardDescription: {

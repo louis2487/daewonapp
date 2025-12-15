@@ -1,11 +1,12 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
+  Dimensions,
   Image,
   SafeAreaView,
   ScrollView,
   Text,
   View,
-  useColorScheme
+  useColorScheme,
 } from "react-native";
 import { Card } from "react-native-paper";
 import type { Post } from "../../lib/api";
@@ -16,6 +17,8 @@ import NaverMap from "./navermap";
 type Props = {
   post: Post;
 };
+
+
 
 const WORK_ROLES = ["업무1", "업무2", "업무3", "업무4"] as const;
 
@@ -33,10 +36,17 @@ export default function IdPostCard4({ post }: Props) {
     badge: isDark ? "#2f3b52" : "#eef2ff",
   };
 
+  const cardBase = {
+    marginHorizontal: 10,
+    borderRadius: 8,
+    backgroundColor: colors.card,
+    borderColor: colors.border,
+  } as const;
+
   const sectionCard = {
     marginHorizontal: 10,
     marginTop: 10,
-    marginBottom: 5,
+
     borderRadius: 8,
     backgroundColor: colors.card,
     borderColor: colors.border,
@@ -52,74 +62,54 @@ export default function IdPostCard4({ post }: Props) {
         style={{ backgroundColor: colors.background }}
 
       >
-        {/* 헤더: 작성자 / 날짜 */}
-        {(post.author?.username || createdAtText) && (
-          <Card mode="elevated" style={{
+        <Card
+          mode="elevated"
+          style={{
             marginHorizontal: 10,
             marginTop: 10,
-            marginBottom: 1,
-            borderRadius: 8,
+            borderRadius: 12,
             backgroundColor: colors.card,
             borderColor: colors.border,
-          }}>
-            <Card.Content>
-              <View
+            overflow: "hidden", // ⭐ 핵심
+          }}
+        >
+          {/* 1️⃣ 저자 + 날짜 */}
+          {(post.author?.username || createdAtText) && (
+            <View
+              style={{
+                paddingHorizontal: 16,
+                paddingVertical: 12,
+                flexDirection: "row",
+                justifyContent: "space-between",
+              }}
+            >
+              <Text
                 style={{
-                  flexDirection: "row",
-                  justifyContent: "space-between",
+                  fontWeight: "600",
+                  fontSize: 15,
+                  color: colors.text,
                 }}
               >
+                {post.author?.username ?? "광고"}
+              </Text>
+
+              {createdAtText && (
                 <Text
                   style={{
-                    fontWeight: "600",
-                    fontSize: 15,
-                    color: colors.text,
+                    fontSize: 13,
+                    color: colors.subText,
                   }}
                 >
-                  {post.author?.username ?? "광고"}
+                  {createdAtText}
                 </Text>
-                {createdAtText && (
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      color: colors.subText,
-                    }}
-                  >
-                    {createdAtText}
-                  </Text>
-                )}
-              </View>
-            </Card.Content>
-          </Card>
-        )}
+              )}
+            </View>
+          )}
 
-        {/* 메인 이미지 */}
-        {post.image_url && (
-          <View style={{ marginHorizontal: 10 }}>
-            <Image
-              source={{ uri: post.image_url }}
-              style={{
-                width: "100%",
-                height: 220,
-                borderRadius: 10,
-              }}
-              resizeMode="cover"
-            />
-          </View>
-        )}
+          {post.image_url && <DynamicImage uri={post.image_url} />}
 
-        {/* 제목 + 광고 한마디 */}
-        <Card mode="elevated" style={{
-          marginHorizontal: 10,
-          marginTop: -15,
-          marginBottom: 5,
-          borderRadius: 8,
-          backgroundColor: colors.card,
-          borderColor: colors.border,
-        }}>
-          <Card.Content style={{ paddingVertical: 14 }}>
-
-            {/* 제목 */}
+          {/* 3️⃣ 제목 + 현장 한마디 */}
+          <View style={{ padding: 16 }}>
             <Text
               style={{
                 fontSize: 22,
@@ -138,19 +128,17 @@ export default function IdPostCard4({ post }: Props) {
                   fontSize: 14,
                   fontWeight: "600",
                   color: colors.primary,
-                  marginBottom: 6,
                 }}
               >
                 {post.highlight_content}
               </Text>
             )}
-          </Card.Content>
+          </View>
         </Card>
 
         <Card mode="elevated" style={{
           marginHorizontal: 10,
           marginTop: 10,
-          marginBottom: 10,
           borderRadius: 8,
           backgroundColor: colors.card,
           borderColor: colors.border,
@@ -274,16 +262,35 @@ export default function IdPostCard4({ post }: Props) {
           </Card.Content>
         </Card>
 
+        {/* 상세 내용 */}
+        <Card mode="elevated" style={{ ...sectionCard }}>
+          <Card.Content>
+            <Text
+              style={{
+                color: colors.text,
+                fontSize: 18,
+                fontWeight: "bold",
+                marginBottom: 12,
+              }}
+            >
+              상세 내용
+            </Text>
+            <Text style={{ color: colors.text, lineHeight: 22, fontSize: 16, }}>
+              {post.content}
+            </Text>
+          </Card.Content>
+        </Card>
 
 
         {/* 사업지 주소 (광고 상세도 현장 상세와 동일 레이아웃) */}
         <View
           style={{
             marginHorizontal: 10,
-            marginBottom: 5,
+            marginTop: 10,
             borderRadius: 8,
             backgroundColor: colors.card,
             borderWidth: 1,
+            marginBottom: 10,
             borderColor: colors.border,
           }}
         >
@@ -322,26 +329,42 @@ export default function IdPostCard4({ post }: Props) {
             zoom: 15,
           }}
         />
-        {/* 상세 내용 */}
-        <Card mode="elevated" style={{ ...sectionCard, marginBottom: 20 }}>
-          <Card.Content>
-            <Text
-              style={{
-                color: colors.text,
-                fontSize: 18,
-                fontWeight: "bold",
-                marginBottom: 12,
-              }}
-            >
-              상세 내용
-            </Text>
-            <Text style={{ color: colors.text, lineHeight: 22, fontSize: 16, }}>
-              {post.content}
-            </Text>
-          </Card.Content>
-        </Card>
+
+
       </ScrollView>
     </SafeAreaView>
+  );
+}
+function DynamicImage({ uri }: { uri: string }) {
+  const [height, setHeight] = useState(200);
+
+  useEffect(() => {
+    Image.getSize(
+      uri,
+      (width, height) => {
+        const screenWidth = Dimensions.get("window").width;
+        const cardHorizontalMargin = 10 * 2; // Card marginHorizontal
+        const cardWidth = screenWidth - cardHorizontalMargin;
+
+        const scale = cardWidth / width;
+        setHeight(height * scale);
+      },
+      () => {
+        // 실패 시 fallback
+        setHeight(200);
+      }
+    );
+  }, [uri]);
+
+  return (
+    <Image
+      source={{ uri }}
+      resizeMode="cover"
+      style={{
+        width: "100%",
+        height,
+      }}
+    />
   );
 }
 
