@@ -526,7 +526,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginTop: 10, marginBottom: 10 }]}>제목</Text>
             <TextInput
-              placeholder="예시) 평택신영지웰분양"
+              placeholder="예) 평택신영지웰분양"
               placeholderTextColor={placeholder}
               value={title}
               onChangeText={setTitle}
@@ -567,7 +567,7 @@ export default function PostWrite() {
 
             {/* 입력창 */}
             <TextInput
-              placeholder="예시) 현장 한마디"
+              placeholder="예) 현장 한마디"
               placeholderTextColor={placeholder}
               value={onetoking}
               maxLength={31}
@@ -579,7 +579,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginTop: 10 }]}>업종</Text>
             <TextInput
-              placeholder="예시) 아파트"
+              placeholder="예) 아파트"
               placeholderTextColor={placeholder}
               value={jobIndustry}
               onChangeText={setJobIndustry}
@@ -647,7 +647,7 @@ export default function PostWrite() {
                 <View key={role} style={{ marginBottom: 12 }}>
                   <Text style={[label, { marginBottom: 6 }]}>{role} 수수료</Text>
                   <TextInput
-                    placeholder="예시) 5,000,000"
+                    placeholder="예) 5,000,000"
                     placeholderTextColor={placeholder}
                     value={fees[role]}
                     onChangeText={(v) => onChangeFee(role, v)}
@@ -662,7 +662,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 12 }]}>시행사</Text>
             <TextInput
-              placeholder="예시) OO건설"
+              placeholder="예) OO건설"
               placeholderTextColor={placeholder}
               value={companyDeveloper}
               onChangeText={setCompanyDeveloper}
@@ -673,7 +673,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 12, marginTop: 10 }]}>시공사</Text>
             <TextInput
-              placeholder="예시) OO건설"
+              placeholder="예) OO건설"
               placeholderTextColor={placeholder}
               value={companyConstructor}
               onChangeText={setCompanyConstructor}
@@ -684,7 +684,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 12, marginTop: 10 }]}>신탁사</Text>
             <TextInput
-              placeholder="예시) OO신탁"
+              placeholder="예) OO신탁"
               placeholderTextColor={placeholder}
               value={companyTrustee}
               onChangeText={setCompanyTrustee}
@@ -695,7 +695,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 12, marginTop: 10 }]}>대행사</Text>
             <TextInput
-              placeholder="예시) 대원파트너스"
+              placeholder="예) 대원파트너스"
               placeholderTextColor={placeholder}
               value={companyAgency}
               onChangeText={setCompanyAgency}
@@ -758,7 +758,7 @@ export default function PostWrite() {
                 <View style={{ marginBottom: 12 }}>
                   <Text style={[label, { marginBottom: 6 }]}>일비 지원</Text>
                   <TextInput
-                    placeholder="예시) 10,000"
+                    placeholder="예) 10,000"
                     placeholderTextColor={placeholder}
                     value={fees2.일비}
                     onChangeText={onChangeDailyFee}
@@ -801,7 +801,7 @@ export default function PostWrite() {
                 <Text style={[label, { marginBottom: 6 }]}>숙소 지원</Text>
 
                 <TextInput
-                  placeholder="예시) 지원비 2만"
+                  placeholder="예) 지원비 2만"
                   placeholderTextColor="#888"
                   value={House.숙소}
                   onChangeText={(text) => setHouse({ 숙소: text })} // ✅ 상태 업데이트
@@ -818,7 +818,7 @@ export default function PostWrite() {
                     <Text style={[label, { marginBottom: 6 }]}>{role}</Text>
                     <View style={{ gap: 8 }}>
                       <TextInput
-                        placeholder="항목 [예시) 교통비]"
+                        placeholder="항목 [예) 교통비]"
                         placeholderTextColor={placeholder}
                         value={extraSupport[role].item}
                         onChangeText={v => onChangeExtraItem(role, v)}
@@ -826,7 +826,7 @@ export default function PostWrite() {
                         keyboardType="default"
                       />
                       <TextInput
-                        placeholder="금액 [예시) 20,000]"
+                        placeholder="금액 [예) 20,000]"
                         placeholderTextColor={placeholder}
                         value={extraSupport[role].amount}
                         onChangeText={v => onChangeExtraAmount(role, v)}
@@ -859,7 +859,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 12, marginTop: 10 }]}>담당자</Text>
             <TextInput
-              placeholder="예시) 김대원 본부장"
+              placeholder="예) 김대원 본부장"
               placeholderTextColor={placeholder}
               value={agencyMan}
               onChangeText={setAgencyMan}
@@ -870,7 +870,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 12, marginTop: 10 }]}>연락처</Text>
             <TextInput
-              placeholder="예시) 010-1234-5678"
+              placeholder="예) 010-1234-5678"
               placeholderTextColor={placeholder}
               value={agencyCall}
               onChangeText={(v) => setAgencyCall(mobile(v))}

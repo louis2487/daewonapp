@@ -343,7 +343,7 @@ export default function AdPostWrite() {
     }, [id]);
 
     return (
-        
+
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
             <KeyboardAvoidingView
                 style={{ flex: 1 }}
@@ -370,7 +370,7 @@ export default function AdPostWrite() {
                     {/* 이미지 업로드 */}
                     <View style={{ marginBottom: 16 }}>
                         <Text style={[label, { marginBottom: 8, fontSize: 16 }]}>광고 이미지</Text>
-                       {imageUri && (
+                        {imageUri && (
                             <View style={{ marginBottom: 8 }}>
                                 <Image
                                     source={{ uri: imageUri }}
@@ -430,7 +430,7 @@ export default function AdPostWrite() {
                     <View style={{ marginBottom: 16 }}>
                         <Text style={[label, { marginBottom: 8 }]}>광고 한마디</Text>
                         <TextInput
-                            placeholder="예시)건당 100원 발송 현장 바로 콜 뜨는 광고"
+                            placeholder="예) 건당 100원 발송 현장 바로 콜 뜨는 광고"
                             placeholderTextColor={colors.subText}
                             value={highlight}
                             onChangeText={setHighlight}
@@ -443,7 +443,7 @@ export default function AdPostWrite() {
                     <View style={{ marginBottom: 16 }}>
                         <Text style={[label, { marginBottom: 8 }]}>상호</Text>
                         <TextInput
-                            placeholder="예시) 대원파트너스"
+                            placeholder="예) 대원파트너스"
                             placeholderTextColor={colors.subText}
                             value={companyAgency}
                             onChangeText={setCompanyAgency}
@@ -454,7 +454,7 @@ export default function AdPostWrite() {
                     <View style={{ marginBottom: 16 }}>
                         <Text style={[label, { marginBottom: 8 }]}>담당자</Text>
                         <TextInput
-                            placeholder="예시) 김대원 본부장"
+                            placeholder="예) 김대원 본부장"
                             placeholderTextColor={colors.subText}
                             value={agent}
                             onChangeText={setAgent}
@@ -465,7 +465,7 @@ export default function AdPostWrite() {
                     <View style={{ marginBottom: 16 }}>
                         <Text style={[label, { marginBottom: 8 }]}>연락처</Text>
                         <TextInput
-                            placeholder="예시) 010-1234-5678"
+                            placeholder="예) 010-1234-5678"
                             placeholderTextColor={colors.subText}
                             value={agencyCall}
                             onChangeText={v => setAgencyCall(mobile(v))}
@@ -474,20 +474,7 @@ export default function AdPostWrite() {
                         />
                     </View>
 
-                    {/* 사업지 주소 + 지도 모달 */}
-                    <View style={{ marginBottom: 16 }}>
-                        <NaverMap
-                            title="사업지 주소"
-                            placeholder="도로명 주소를 선택하세요"
-                            address={businessAddress}
-                            lat={businessLat}
-                            lng={businessLng}
-                            under={10}
-                            onOpenModal={() => {
-                                setShowBizModal(true);
-                            }}
-                        />
-                    </View>
+
 
                     {/* 업무 분류 */}
                     <View style={{ marginBottom: 16 }}>
@@ -523,7 +510,7 @@ export default function AdPostWrite() {
                     </View>
 
                     {/* 업무 1~4 동적폼 */}
-                    <View style={{ marginBottom: 16 }}>
+                    <View style={{ marginBottom: 0}}>
                         <Text style={[label, { marginBottom: 8 }]}>업무 상세 (최대 4개)</Text>
 
                         {/* 버튼 배열 – 근무후생 칩 느낌 */}
@@ -582,7 +569,7 @@ export default function AdPostWrite() {
                     </View>
 
                     {/* 상세 내용 */}
-                    <View style={{ marginBottom: 24 }}>
+                    <View style={{ marginBottom: 16 }}>
                         <Text style={[label, { marginBottom: 8 }]}>상세 내용</Text>
                         <TextInput
                             placeholder="상세 내용을 입력하세요"
@@ -594,6 +581,22 @@ export default function AdPostWrite() {
                                 inputStyle,
                                 { minHeight: 200, textAlignVertical: "top" },
                             ]}
+                        />
+                    </View>
+
+
+                    {/* 사업지 주소 + 지도 모달 */}
+                    <View style={{ marginBottom: 16 }}>
+                        <NaverMap
+                            title="사업지 주소"
+                            placeholder="도로명 주소를 선택하세요"
+                            address={businessAddress}
+                            lat={businessLat}
+                            lng={businessLng}
+                            under={10}
+                            onOpenModal={() => {
+                                setShowBizModal(true);
+                            }}
                         />
                     </View>
 
