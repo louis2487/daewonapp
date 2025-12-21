@@ -117,11 +117,11 @@ export default function Postlist() {
   const totalPages = Math.max(1, Math.ceil(orderedItems.length / PAGE_SIZE));
 
   const regionLabel =
-    selectedProvince === "전체"
+    convertRegionName(selectedProvince) === "전체"
       ? "전국"
       : selectedCity === "전체"
         ? selectedProvince
-        : `${selectedProvince} ${selectedCity}`;
+        : `${convertRegionName(selectedProvince)} ${selectedCity}`;
 
   const paginatedItems = useMemo(() => {
     const startIndex = (currentPage - 1) * PAGE_SIZE;
@@ -130,7 +130,7 @@ export default function Postlist() {
   }, [orderedItems, currentPage]);
 
   // ★ 페이지 번호 묶음(5개씩) 계산: [1 2 3 4 5] / [6 7 8 9 10] 이런 식
-  const startPage = Math.floor((currentPage - 1) / 5) * 5 + 1;
+  const startPage = Math.floor((currentPage - 1) / 5) * 5 + 1; 
   const endPage = Math.min(startPage + 4, totalPages);
   const pageNumbers = [];
   for (let p = startPage; p <= endPage; p++) {
@@ -164,7 +164,6 @@ export default function Postlist() {
 
         ListHeaderComponent={
           <View>
-
             <View
               style={{
                 flexDirection: "row",
@@ -172,6 +171,8 @@ export default function Postlist() {
                 justifyContent: "space-between",
                 paddingHorizontal: 16,
                 paddingVertical: 10,
+                marginBottom:5,
+                borderRadius:5,
                 backgroundColor: colors.card,
                 borderBottomWidth: 1,
                 borderBottomColor: colors.border,
@@ -179,7 +180,7 @@ export default function Postlist() {
             >
               <Text style={{ fontSize: 13, color: colors.text }}>
                 <Text style={{ fontWeight: "700" }}>{regionLabel}</Text>
-                {"가 검색중입니다."}
+                {" 검색중입니다."}
               </Text>
 
               {selectedProvince !== "전체" && (
@@ -461,3 +462,12 @@ function GuardedTouch({
     </View>
   );
 }
+const convertRegionName = (name: string) => {
+  let short = name.replace(/특별시|광역시|특별자치시|특별자치도|도/g, "");
+  short = short
+    .replace(/^충청/, "충")
+    .replace(/^경상/, "경")
+    .replace(/^전라/, "전");
+
+  return short;
+};
