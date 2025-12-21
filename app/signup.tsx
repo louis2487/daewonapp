@@ -227,15 +227,18 @@ export default function SignupScreen() {
           />
         </View>
 
-        <Pressable onPress={() => setRegionModalOpen(true)}>
-          <TextInput
-            value={region}
-            placeholder="거주지역 선택"
-            editable={false}
-            style={inputStyle}
-            pointerEvents="none"
-          />
-        </Pressable>
+        <View>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>거주지역</Text>
+          <Pressable onPress={() => setRegionModalOpen(true)}>
+            <TextInput
+              value={region}
+              placeholder="거주지역 선택"
+              editable={false}
+              style={inputStyle}
+              pointerEvents="none"
+            />
+          </Pressable>
+        </View>
 
         <RegionSelectModal
           visible={regionModalOpen}
