@@ -1,22 +1,30 @@
 // app/list.tsx
 import type { RootState } from "@/store";
+import { setCity, setProvince } from "@/store/regionSlice";
 import { useFocusEffect } from "@react-navigation/native";
+import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, FlatList, Pressable, RefreshControl, Text, TouchableOpacity, View } from "react-native";
-import { useSelector } from "react-redux";
+import { Alert, Animated, FlatList, Pressable, RefreshControl, Text, TouchableOpacity, useColorScheme, View } from "react-native";
+import { useDispatch, useSelector } from "react-redux";
+import ScrollNavigator from "../components/ScrollNavigator";
 import BottomBar from "../components/ui/BottomBar";
 import NewsPreviewSection from "../components/ui/newspreview";
 import PostCard from "../components/ui/postcard";
 import PostCard2 from "../components/ui/postcard2";
 import PostCard3 from "../components/ui/postcard3";
 import { Posts, type Post } from "../lib/api";
+
 const PAGE_SIZE = 100;
 
 const normalizeCity = (v?: string) =>
   v?.replace(/시|군|구/g, "");
 
 export default function Postlist() {
+  const dispatch = useDispatch();
+
+  const contentHeightRef = useRef(1);
+  const layoutHeightRef = useRef(1);
   const [storedIsLogin, setStoredIsLogin] = useState<boolean>(false);
   const [username, setUsername] = useState<string | undefined>(undefined);
   const [items, setItems] = useState<Post[]>([]);
@@ -24,12 +32,24 @@ export default function Postlist() {
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
   const loadingRef = useRef(false);
+  const scheme = useColorScheme();
+  const isDark = scheme === "dark";
   const { selectedProvince, selectedCity } = useSelector(
     (s: RootState) => s.region
   );
-
+  const BOTTOM_BAR_HEIGHT = 60;
   const [currentPage, setCurrentPage] = useState(1);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const listRef = useRef<FlatList>(null);
 
+  const colors = {
+    background: isDark ? "#000" : "#fff",
+    card: isDark ? "#1c1c1e" : "#f9f9f9",
+    text: isDark ? "#fff" : "#000",
+    border: isDark ? "#333" : "#ddd",
+    primary: "#4A6CF7",
+    link: isDark ? "#90caf9" : "blue",
+  };
   const islogin = useCallback(async () => {
     const [isLoginStr, storedUsername] = await Promise.all([
       SecureStore.getItemAsync("isLogin"),
@@ -96,6 +116,12 @@ export default function Postlist() {
 
   const totalPages = Math.max(1, Math.ceil(orderedItems.length / PAGE_SIZE));
 
+  const regionLabel =
+    selectedProvince === "전체"
+      ? "전국"
+      : selectedCity === "전체"
+        ? selectedProvince
+        : `${selectedProvince} ${selectedCity}`;
 
   const paginatedItems = useMemo(() => {
     const startIndex = (currentPage - 1) * PAGE_SIZE;
@@ -116,13 +142,70 @@ export default function Postlist() {
     <View style={{ flex: 1 }}>
 
       <FlatList
+        onContentSizeChange={(_, h) => {
+          contentHeightRef.current = h;
+        }}
+
+        onLayout={(e) => {
+          layoutHeightRef.current =
+            e.nativeEvent.layout.height - BOTTOM_BAR_HEIGHT;
+        }}
+        showsVerticalScrollIndicator={false}
         style={{ flex: 1, backgroundColor: "#E5C196", paddingHorizontal: 10, paddingTop: 3 }}
         data={paginatedItems}
+        ref={listRef}
         keyExtractor={(p) => String(p.id)}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: false }
+        )}
+        scrollEventThrottle={16}
+
 
         ListHeaderComponent={
           <View>
+
             <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                paddingHorizontal: 16,
+                paddingVertical: 10,
+                backgroundColor: colors.card,
+                borderBottomWidth: 1,
+                borderBottomColor: colors.border,
+              }}
+            >
+              <Text style={{ fontSize: 13, color: colors.text }}>
+                <Text style={{ fontWeight: "700" }}>{regionLabel}</Text>
+                {"가 검색중입니다."}
+              </Text>
+
+              {selectedProvince !== "전체" && (
+                <Pressable
+                  onPress={() => {
+                    dispatch(setProvince("전체"));
+                    dispatch(setCity("전체"));
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontSize: 13,
+                      color: colors.primary,
+                      fontWeight: "600",
+                    }}
+                  >
+                    전체보기
+                  </Text>
+                </Pressable>
+              )}
+            </View>
+
+            <Pressable
+              onPress={() => {
+                router.push("/write");
+              }}
               style={{
                 top: 0,
                 left: 0,
@@ -152,7 +235,8 @@ export default function Postlist() {
                 포인트 적립 1000점
               </Text>
 
-            </View>
+            </Pressable>
+
 
             <View
               style={{
@@ -318,9 +402,28 @@ export default function Postlist() {
             </View>
           ) : null
         }
-
-
-
+      />
+      <ScrollNavigator
+        scrollY={scrollY}
+        getMetrics={() => ({
+          contentHeight: contentHeightRef.current,
+          layoutHeight: layoutHeightRef.current,
+        })}
+        onTop={() =>
+          listRef.current?.scrollToOffset({
+            offset: 0,
+            animated: true,
+          })
+        }
+        onBottom={() =>
+          listRef.current?.scrollToOffset({
+            offset: Math.max(
+              contentHeightRef.current - layoutHeightRef.current,
+              0
+            ),
+            animated: true,
+          })
+        }
       />
       <BottomBar />
     </View>

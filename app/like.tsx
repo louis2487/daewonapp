@@ -77,7 +77,7 @@ export default function LikedPostsScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#E5D7C4", padding: 8 }}>
+    <View style={{ flex: 1, backgroundColor: "#E5C196", padding: 8 }}>
       {loading && items.length === 0 ? (
         <ActivityIndicator size="large" style={{ marginTop: 40 }} />
       ) : (

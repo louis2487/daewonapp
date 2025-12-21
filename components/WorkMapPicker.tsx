@@ -1,6 +1,6 @@
 import { setWorkLocation } from "@/store/LocationSlice";
 import React, { useEffect, useMemo } from "react";
-import { BackHandler, Modal, Pressable, SafeAreaView, Text, View } from "react-native";
+import { Alert, BackHandler, Modal, Pressable, SafeAreaView, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "../store";
@@ -13,6 +13,7 @@ type Props = {
   baseUrl?: string;
   allowedOrigins?: string[];
   initial?: { address?: string; lat?: number; lng?: number; zoom?: number };
+  business?: { address?: string; lat?: number; lng?: number };
 };
 
 export default function WorkMapPicker({
@@ -20,9 +21,10 @@ export default function WorkMapPicker({
   onClose,
   onPick,
   clientId,
-  baseUrl ="https://api.smartgauge.co.kr",
+  baseUrl = "https://api.smartgauge.co.kr",
   allowedOrigins = [],
   initial,
+  business,
 }: Props) {
   const { work_lat, work_lng, work_address, work_zoom } = useSelector((state: RootState) => state.location);
   const dispatch = useDispatch();
@@ -39,9 +41,9 @@ export default function WorkMapPicker({
 
   const html = useMemo(() => {
     const initLat = work_lat;
-    const initLng =  work_lng;
-    const initZoom = work_zoom ;
-    const initAddr = work_address??"";
+    const initLng = work_lng;
+    const initZoom = work_zoom;
+    const initAddr = work_address ?? "";
 
 
     return `<!doctype html><html><head>
@@ -127,6 +129,36 @@ export default function WorkMapPicker({
       <SafeAreaView style={{ flex: 1 }}>
         <View style={{ height: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12 }}>
           <Text style={{ fontSize: 16, fontWeight: "600" }}>주소 검색 & 위치 선택</Text>
+          <Pressable
+            onPress={() => {
+              if (!business?.lat || !business?.lng || !business?.address) {
+                Alert.alert(
+                  "사업지 주소 없음",
+                  "사업지 주소를 먼저 입력해주세요."
+                );
+                return;
+              }
+
+              dispatch(setWorkLocation({
+                work_lat: business.lat,
+                work_lng: business.lng,
+                work_address: business.address,
+                work_zoom: 15,
+              }));
+
+              onPick?.({
+                lat: business.lat,
+                lng: business.lng,
+                address: business.address,
+              });
+
+              onClose();
+            }}
+          >
+            <Text style={{ color: "#007aff", fontWeight: "600" }}>
+              사업지 주소와 동일
+            </Text>
+          </Pressable>
           <Pressable onPress={onClose}><Text style={{ color: "#007aff" }}>닫기</Text></Pressable>
         </View>
         <WebView

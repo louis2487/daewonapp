@@ -1,4 +1,4 @@
-import RegionPickerModal from "@/components/ui/regionPicker";
+import RegionSelectModal from "@/components/RegionSelectModal";
 import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
@@ -526,7 +526,6 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginTop: 10, marginBottom: 10 }]}>제목</Text>
             <TextInput
-              placeholder="예) 평택신영지웰분양"
               placeholderTextColor={placeholder}
               value={title}
               onChangeText={setTitle}
@@ -567,7 +566,6 @@ export default function PostWrite() {
 
             {/* 입력창 */}
             <TextInput
-              placeholder="예) 현장 한마디"
               placeholderTextColor={placeholder}
               value={onetoking}
               maxLength={31}
@@ -590,6 +588,7 @@ export default function PostWrite() {
           {/* 지역 선택 */}
           <View style={{ marginTop: 10 }}>
             <Text style={label}>지역</Text>
+
             <Pressable
               style={{
                 borderWidth: 1,
@@ -609,10 +608,15 @@ export default function PostWrite() {
             </Pressable>
           </View>
 
-          <RegionPickerModal
+          <RegionSelectModal
             visible={regionModalVisible}
             onClose={() => setRegionModalVisible(false)}
-            onSelect={(province, city) => setSelectedRegion({ province, city })}
+            onSelect={(province, city) => {
+              setSelectedRegion({
+                province,
+                city,
+              });
+            }}
           />
 
           <View style={{ flex: 1 }}>
@@ -662,7 +666,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 12 }]}>시행사</Text>
             <TextInput
-              placeholder="예) OO건설"
+              placeholder="예) ○ ○ 시 행"
               placeholderTextColor={placeholder}
               value={companyDeveloper}
               onChangeText={setCompanyDeveloper}
@@ -673,7 +677,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 12, marginTop: 10 }]}>시공사</Text>
             <TextInput
-              placeholder="예) OO건설"
+              placeholder="예) ○ ○ 건 설"
               placeholderTextColor={placeholder}
               value={companyConstructor}
               onChangeText={setCompanyConstructor}
@@ -684,7 +688,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 12, marginTop: 10 }]}>신탁사</Text>
             <TextInput
-              placeholder="예) OO신탁"
+              placeholder="예) ○ ○ 신 탁"
               placeholderTextColor={placeholder}
               value={companyTrustee}
               onChangeText={setCompanyTrustee}
@@ -930,6 +934,7 @@ export default function PostWrite() {
             lat: work_lat,
             lng: work_lng,
           }}
+          business={{ address: business_address, lat: business_lat, lng: business_lng }}
         />
 
         <BusinessPicker

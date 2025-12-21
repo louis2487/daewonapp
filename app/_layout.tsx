@@ -27,6 +27,25 @@ Notifications.setNotificationHandler({
 
 export default function RootLayout() {
   useEffect(() => {
+
+    (async () => {
+      const lastResponse =
+        await Notifications.getLastNotificationResponseAsync();
+
+      const data =
+        lastResponse?.notification?.request?.content?.data;
+
+      if (data?.post_id) {
+        router.push({
+          pathname: "/[id]",
+          params: {
+            id: String(data.post_id),
+            fromPush: "1",
+          },
+        });
+      }
+    })();
+
     if (Platform.OS === "android") {
       Notifications.setNotificationChannelAsync("default", {
         name: "default",

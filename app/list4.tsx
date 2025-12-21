@@ -219,7 +219,7 @@ const PRIMARY = "#0099FF";
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#F4F5F7",
+    backgroundColor: "#E5C196",
   },
 
   cardSlim: {

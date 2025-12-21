@@ -20,6 +20,7 @@ export default function ServiceTermsScreen({
   const [checked, setChecked] = useState(false);
   const [contentH, setContentH] = useState(0);
   const [scrollH, setScrollH] = useState(0);
+  const [marketingAgree, setMarketingAgree] = useState(false);
 
   const canContinue = hasReachedEnd && checked;
   const colorScheme = useColorScheme();
@@ -88,7 +89,21 @@ export default function ServiceTermsScreen({
           <View style={[styles.checkbox, checked && styles.checkboxOn]}>
             {checked ? <Ionicons name="checkmark" size={16} /> : null}
           </View>
-          <Text style={styles.checkLabel}>약관 내용을 모두 확인했고 동의합니다.</Text>
+          <Text style={styles.checkLabel}>약관 및 방침을 모두 확인했고 동의합니다(필수)</Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => setMarketingAgree(v => !v)}
+          style={styles.checkRow}
+          accessibilityRole="checkbox"
+          accessibilityState={{ checked: marketingAgree }}
+        >
+          <View style={[styles.checkbox, marketingAgree && styles.checkboxOn]}>
+            {marketingAgree ? <Ionicons name="checkmark" size={16} /> : null}
+          </View>
+          <Text style={styles.checkLabel}>
+            광고성 문자(SMS/MMS) 수신에 동의합니다(선택)
+          </Text>
         </Pressable>
 
         <Pressable
@@ -191,7 +206,7 @@ const DEFAULT_TERMS = `
 
 필수 항목: 아이디(닉네임), 비밀번호
 
-선택 항목: 성함, 직책, 전화번호, 거주지역
+선택 항목: 성함, 전화번호, 거주지역
 
 제 3 조 (개인정보의 처리 및 보유기간)
 
@@ -256,6 +271,28 @@ const DEFAULT_TERMS = `
 물리적 보관장소 출입통제
 
 
+회사는 서비스 이용과 관련하여 이벤트, 혜택, 신규 서비스 안내, 프로모션 등의 광고성 정보를 문자메시지(SMS/MMS/LMS)로 발송할 수 있습니다.
+
+이에 대해 동의하실 경우 아래와 같이 개인정보를 이용합니다.
+
+1. 수집 항목
+- 휴대전화번호
+
+2. 이용 목적
+- 이벤트 및 혜택 안내
+- 신규 서비스 및 프로모션 정보 제공
+- 마케팅 및 광고 활용
+
+3. 보유 및 이용 기간
+- 광고성 정보 수신 동의 철회 시 또는 회원 탈퇴 시까지
+
+4. 동의 거부 권리 및 불이익
+- 이용자는 광고성 정보 수신에 대한 동의를 거부할 수 있으며,
+  동의하지 않더라도 서비스 이용에는 제한이 없습니다.
+
+5. 수신 동의 철회 방법
+- 문자 하단의 수신거부 안내
+- 앱 내 설정 메뉴 또는 고객센터를 통한 철회
 `;
 
 const styles = StyleSheet.create({

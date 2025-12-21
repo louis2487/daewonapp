@@ -1,7 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useEffect, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, ScrollView, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
+import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
+import RegionSelectModal from "../components/RegionSelectModal";
 import { Auth } from "../lib/api";
 // 전화번호 포맷
 const mobile = (value: string) => {
@@ -18,7 +19,7 @@ export default function SignupScreen() {
   const [name, setName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [region, setRegion] = useState("");
-
+  const [regionModalOpen, setRegionModalOpen] = useState(false);
   const params = useLocalSearchParams<{ mode?: string; username?: string }>();
   const isEditMode = params.mode === "edit";
   const originalUsername = params.username as string | undefined;
@@ -122,7 +123,7 @@ export default function SignupScreen() {
           Alert.alert("알림", "비밀번호가 일치하지 않습니다!");
           return;
         }
-        
+
         if (res.status === 3) {
           Alert.alert("알림", "성함을 입력해주세요!");
           return;
@@ -132,7 +133,7 @@ export default function SignupScreen() {
           Alert.alert("알림", "전화번호를 입력해주세요!");
           return;
         }
-        
+
         if (res.status === 5) {
           Alert.alert("알림", "거주지역을 입력해주세요!");
           return;
@@ -171,7 +172,7 @@ export default function SignupScreen() {
       <ScrollView contentContainerStyle={{ padding: 16, gap: 12, backgroundColor: colors.background }}>
 
         <View>
-          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>닉네임</Text>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>닉네임 (한글가능)</Text>
           <TextInput
             placeholder="username"
             placeholderTextColor={isDark ? "#888" : "#666"}
@@ -206,7 +207,7 @@ export default function SignupScreen() {
         <View>
           <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>성함</Text>
           <TextInput
-            placeholder="김철수"
+            placeholder="김대원"
             placeholderTextColor={isDark ? "#888" : "#666"}
             value={name}
             onChangeText={setName}
@@ -226,16 +227,23 @@ export default function SignupScreen() {
           />
         </View>
 
-        <View>
-          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>거주지역</Text>
+        <Pressable onPress={() => setRegionModalOpen(true)}>
           <TextInput
-            placeholder="평택"
-            placeholderTextColor={isDark ? "#888" : "#666"}
             value={region}
-            onChangeText={setRegion}
+            placeholder="거주지역 선택"
+            editable={false}
             style={inputStyle}
+            pointerEvents="none"
           />
-        </View>
+        </Pressable>
+
+        <RegionSelectModal
+          visible={regionModalOpen}
+          onClose={() => setRegionModalOpen(false)}
+          onSelect={(province, city) => {
+            setRegion(city === "전체" ? province : `${province} ${city}`);
+          }}
+        />
 
         <TouchableOpacity
           onPress={submit}
