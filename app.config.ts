@@ -29,7 +29,7 @@ const config: ExpoConfig = {
       foregroundImage: "./assets/images/adaptive-icon.png",
       backgroundColor: "#ffffff"
     },
-    package: "com.smartgauge.mvp",
+    package: "com.smartgauge.bunyangpro",
     permissions: ["POST_NOTIFICATIONS"],
 
   },
