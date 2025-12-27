@@ -32,7 +32,7 @@
       "autoIncrement": true,
       "distribution": "store",
       "channel": "production",
-      "android": { "buildType": "apk" },
+      "android": { "buildType": "app-bundle" },
       "env": {
         "APP_ENV": "production",
         "API_BASE_URL": "https://api.smartgauge.co.kr",
