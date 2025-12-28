@@ -216,7 +216,7 @@ export default function SignupScreen() {
         </View>
 
         <View>
-          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>전화번호</Text>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>핸드폰</Text>
           <TextInput
             placeholder="010-1234-5678"
             placeholderTextColor={isDark ? "#888" : "#666"}
@@ -228,11 +228,11 @@ export default function SignupScreen() {
         </View>
 
         <View>
-          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>거주지역</Text>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>지역</Text>
           <Pressable onPress={() => setRegionModalOpen(true)}>
             <TextInput
               value={region}
-              placeholder="거주지역 선택"
+              placeholder="지역 선택"
               editable={false}
               style={inputStyle}
               pointerEvents="none"

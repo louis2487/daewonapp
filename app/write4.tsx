@@ -33,7 +33,8 @@ const mobile = (value: string) => {
 const JOB_INDUSTRIES = [
     "광고",
     "대출",
-    "기타",
+    "급매물",
+    "장터"
 ];
 type AdPost = {
     id: number;
@@ -510,7 +511,7 @@ export default function AdPostWrite() {
                     </View>
 
                     {/* 업무 1~4 동적폼 */}
-                    <View style={{ marginBottom: 0}}>
+                    <View style={{ marginBottom: 0 }}>
                         <Text style={[label, { marginBottom: 8 }]}>업무 상세 (최대 4개)</Text>
 
                         {/* 버튼 배열 – 근무후생 칩 느낌 */}

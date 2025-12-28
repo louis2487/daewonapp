@@ -137,12 +137,22 @@ export default function MyPagePreview() {
                         <Text
                             style={{
                                 fontSize: 16,
-                                fontWeight: "bold",
+                                fontWeight: "500",
                                 color: colors.text,
                             }}
                         >
-                            100,000P
+                            캐시 : 10000원
                         </Text>
+                          <Text
+                            style={{
+                                fontSize: 16,
+                                fontWeight: "500",
+                                color: colors.text,
+                            }}
+                        >
+                            포인트 : 1000점
+                        </Text>
+                        
                     </View>
 
                     {/* 오른쪽: 내정보 수정 버튼 + 가입일 */}
@@ -351,7 +361,7 @@ export default function MyPagePreview() {
                     />
                     <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 15, color: colors.text }}>
-                            포인트 충전
+                            캐시 충전
                         </Text>
 
                     </View>
@@ -425,7 +435,7 @@ export default function MyPagePreview() {
                     />
                     <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 15, color: colors.text }}>
-                            관리자 문의
+                            Q&A 문의
                         </Text>
 
                     </View>

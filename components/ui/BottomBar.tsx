@@ -731,7 +731,7 @@ export default function BottomBar() {
         >
           <Ionicons name="megaphone" size={24} color="white" />
           <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
-            광고업체
+            광고
           </Text>
         </Pressable>
       </Appbar.Header>

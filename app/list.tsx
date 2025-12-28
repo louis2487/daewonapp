@@ -37,7 +37,7 @@ export default function Postlist() {
   const { selectedProvince, selectedCity } = useSelector(
     (s: RootState) => s.region
   );
-  const BOTTOM_BAR_HEIGHT = 60;
+  const BOTTOM_BAR_HEIGHT = 61;
   const [currentPage, setCurrentPage] = useState(1);
   const scrollY = useRef(new Animated.Value(0)).current;
   const listRef = useRef<FlatList>(null);
@@ -130,7 +130,7 @@ export default function Postlist() {
   }, [orderedItems, currentPage]);
 
   // ★ 페이지 번호 묶음(5개씩) 계산: [1 2 3 4 5] / [6 7 8 9 10] 이런 식
-  const startPage = Math.floor((currentPage - 1) / 5) * 5 + 1; 
+  const startPage = Math.floor((currentPage - 1) / 5) * 5 + 1;
   const endPage = Math.min(startPage + 4, totalPages);
   const pageNumbers = [];
   for (let p = startPage; p <= endPage; p++) {
@@ -140,6 +140,43 @@ export default function Postlist() {
 
   return (
     <View style={{ flex: 1 }}>
+
+      {selectedProvince !== "전체" && (
+        <View
+          style={{
+            flexDirection: "row",
+            alignItems: "center",
+            justifyContent: "space-between",
+            paddingHorizontal: 16,
+            paddingVertical: 10,
+            backgroundColor: "#0B1E3A",
+          }}
+        >
+          <Text style={{ fontSize: 13, color: "#FFFFFF" /* ✅ 흰색 */ }}>
+            <Text style={{ fontWeight: "800", color: "#FFFFFF" }}>
+              {regionLabel}
+            </Text>
+            {" 검색중입니다."}
+          </Text>
+
+          <Pressable
+            onPress={() => {
+              dispatch(setProvince("전체"));
+              dispatch(setCity("전체"));
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 13,
+                color: "#FF7A00", // ✅ 주황
+                fontWeight: "800",
+              }}
+            >
+              전체지역보기
+            </Text>
+          </Pressable>
+        </View>
+      )}
 
       <FlatList
         onContentSizeChange={(_, h) => {
@@ -158,50 +195,14 @@ export default function Postlist() {
         onScroll={Animated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
           { useNativeDriver: false }
-        )}
+        )
+        }
         scrollEventThrottle={16}
 
 
         ListHeaderComponent={
           <View>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                justifyContent: "space-between",
-                paddingHorizontal: 16,
-                paddingVertical: 10,
-                marginBottom:5,
-                borderRadius:5,
-                backgroundColor: colors.card,
-                borderBottomWidth: 1,
-                borderBottomColor: colors.border,
-              }}
-            >
-              <Text style={{ fontSize: 13, color: colors.text }}>
-                <Text style={{ fontWeight: "700" }}>{regionLabel}</Text>
-                {" 검색중입니다."}
-              </Text>
 
-              {selectedProvince !== "전체" && (
-                <Pressable
-                  onPress={() => {
-                    dispatch(setProvince("전체"));
-                    dispatch(setCity("전체"));
-                  }}
-                >
-                  <Text
-                    style={{
-                      fontSize: 13,
-                      color: colors.primary,
-                      fontWeight: "600",
-                    }}
-                  >
-                    전체보기
-                  </Text>
-                </Pressable>
-              )}
-            </View>
 
             <Pressable
               onPress={() => {
@@ -225,14 +226,29 @@ export default function Postlist() {
                 shadowRadius: 4,
               }}
             >
-              <Text style={{
-                color: "black", fontSize: 25, textAlign: "center", fontFamily: "PlusFont1", marginTop: -8,
-              }}>
-                분양프로 글 올리기
+              <Text
+                style={{
+                  color: "black",
+                  fontSize: 25,
+                  textAlign: "center",
+                  fontFamily: "PlusFont1",
+                  marginTop: 0, // ✅ 기존 -8 보다 덜 올림
+                  lineHeight: 28,
+                }}
+              >
+                분양프로 글 작성하기 <Text style={{ color: "red" }}>이벤트</Text>
               </Text>
-              <Text style={{
-                color: "black", fontSize: 25, textAlign: "center", fontFamily: "PlusFont1", marginTop: -20,
-              }}>
+
+              <Text
+                style={{
+                  color: "black",
+                  fontSize: 25,
+                  textAlign: "center",
+                  fontFamily: "PlusFont1",
+                  marginTop: 0, // ✅ 기존 -20 -> -12 (줄 간격 감소)
+                  lineHeight: 28,
+                }}
+              >
                 포인트 적립 1000점
               </Text>
 
@@ -258,18 +274,31 @@ export default function Postlist() {
                 shadowRadius: 4,
               }}
             >
-              <Text style={{
-                color: "black", fontSize: 25, textAlign: "center", fontFamily: "PlusFont1", marginTop: -8,
-              }}>
-                분양프로 공유
+              <Text
+                style={{
+                  color: "black",
+                  fontSize: 25,
+                  textAlign: "center",
+                  fontFamily: "PlusFont1",
+                  marginTop: 0,
+                  lineHeight: 28,
+                }}
+              >
+                분양프로 공유하기 <Text style={{ color: "red" }}>이벤트</Text>
               </Text>
-              <Text style={{
 
-                color: "black", fontSize: 25, textAlign: "center", fontFamily: "PlusFont1", marginTop: -20,
-              }}>
-                포인트 적립 1000점
+              <Text
+                style={{
+                  color: "black",
+                  fontSize: 25,
+                  textAlign: "center",
+                  fontFamily: "PlusFont1",
+                  marginTop: 0,
+                  lineHeight: 28,
+                }}
+              >
+                추천인 1000점 추천한 유저 1000점
               </Text>
-
             </View>
 
 
@@ -410,6 +439,7 @@ export default function Postlist() {
           contentHeight: contentHeightRef.current,
           layoutHeight: layoutHeightRef.current,
         })}
+        rightOffset={0}
         onTop={() =>
           listRef.current?.scrollToOffset({
             offset: 0,
@@ -425,6 +455,11 @@ export default function Postlist() {
             animated: true,
           })
         }
+        bottomOffset={BOTTOM_BAR_HEIGHT}
+        topOffset={0}
+        trackOpacity={0.6}
+        thumbOpacity={1.0}
+        barWidth={4}
       />
       <BottomBar />
     </View>

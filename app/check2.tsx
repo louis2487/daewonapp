@@ -102,7 +102,7 @@ export default function ServiceTermsScreen({
             {marketingAgree ? <Ionicons name="checkmark" size={16} /> : null}
           </View>
           <Text style={styles.checkLabel}>
-            광고성 문자(SMS/MMS) 수신에 동의합니다(선택)
+            분양 광고성 문자 수신에 동의합니다(선택)
           </Text>
         </Pressable>
 

@@ -847,7 +847,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 12 }]}>상세 내용</Text>
             <TextInput
-              placeholder="컨텍스트를 입력하세요"
+              placeholder="내용을 입력하세요"
               placeholderTextColor={placeholder}
               value={content}
               onChangeText={setContent}

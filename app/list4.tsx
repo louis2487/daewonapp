@@ -19,7 +19,7 @@ import { Posts, type Post } from "../lib/api";
 
 const { width } = Dimensions.get("window");
 
-const MAIN_CATEGORIES = ["광고", "대출", "기타"] as const;
+const MAIN_CATEGORIES = ["광고", "대출", "급매물","장터"] as const;
 const SPECIAL_CATEGORY = "광고하기";
 
 type MainCategory = (typeof MAIN_CATEGORIES)[number];
@@ -108,7 +108,7 @@ export default function AdScreen() {
               fontWeight: "bold",
               fontSize: 16,
             }}>
-              글올리기
+              글 작성
             </Text>
           </TouchableOpacity>
 
@@ -388,7 +388,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
   },
 
-  /* 메인 탭 3개 균등 분배 */
   mainTab: {
     flex: 1,
     alignItems: "center",
@@ -412,7 +411,6 @@ const styles = StyleSheet.create({
 
   /* 광고등록 버튼 */
   specialTabItem: {
-    paddingHorizontal: 18,
     paddingVertical: 10,
     marginLeft: 10,
     elevation: 3,

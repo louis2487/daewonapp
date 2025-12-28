@@ -21,6 +21,8 @@ expo-env.d.ts
 # Metro
 .metro-health-check*
 
+*.keystore
+
 # debug
 npm-debug.*
 yarn-debug.*
