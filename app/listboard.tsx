@@ -56,8 +56,8 @@ export default function NewBoard() {
         style={{
           borderTopWidth: 1,
           borderTopColor: colors.border,
-          borderBottomWidth: 1,              // ← 추가
-          borderBottomColor: colors.border,   // ← 추가
+          borderBottomWidth: 1,              
+          borderBottomColor: colors.border,  
           height: 32,
           justifyContent: "center",
         }}
@@ -90,8 +90,8 @@ export default function NewBoard() {
           borderTopWidth: 1,
           borderTopColor: colors.border,
 
-          borderBottomWidth: 1,              // ← 추가
-          borderBottomColor: colors.border,   // ← 추가
+          borderBottomWidth: 1,             
+          borderBottomColor: colors.border,  
           height: 32,
           justifyContent: "center",
         }}

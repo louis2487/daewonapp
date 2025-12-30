@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     },
     track: {
         flex: 1,
-        backgroundColor: "black", 
+        backgroundColor: "#9E9E9E", 
         overflow: "hidden",
     },
     thumb: {
@@ -162,7 +162,7 @@ const styles = StyleSheet.create({
         width: 36,
         height: 36,
         borderRadius: 18,
-        backgroundColor: "rgba(0,0,0,0.6)",
+        backgroundColor: "#4D4D4D",
         alignItems: "center",
         justifyContent: "center",
     },

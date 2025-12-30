@@ -129,7 +129,6 @@ export default function Postlist() {
     return orderedItems.slice(startIndex, endIndex);
   }, [orderedItems, currentPage]);
 
-  // ★ 페이지 번호 묶음(5개씩) 계산: [1 2 3 4 5] / [6 7 8 9 10] 이런 식
   const startPage = Math.floor((currentPage - 1) / 5) * 5 + 1;
   const endPage = Math.min(startPage + 4, totalPages);
   const pageNumbers = [];
@@ -236,7 +235,7 @@ export default function Postlist() {
                   lineHeight: 28,
                 }}
               >
-                분양프로 글 작성하기 <Text style={{ color: "red" }}>이벤트</Text>
+                분양프로 무료 구인등록 <Text style={{ color: "red" }}>이벤트</Text>
               </Text>
 
               <Text
@@ -284,13 +283,13 @@ export default function Postlist() {
                   lineHeight: 28,
                 }}
               >
-                분양프로 공유하기 <Text style={{ color: "red" }}>이벤트</Text>
+                분양프로 공유하기 추천 <Text style={{ color: "red" }}>이벤트</Text>
               </Text>
 
               <Text
                 style={{
                   color: "black",
-                  fontSize: 25,
+                  fontSize: 23,
                   textAlign: "center",
                   fontFamily: "PlusFont1",
                   marginTop: 0,
@@ -398,7 +397,7 @@ export default function Postlist() {
                       borderWidth: 1,
                       borderColor: "black",
                       backgroundColor:
-                        p === currentPage ? "black" : "white",
+                        p === currentPage ? "#4A6CF7" : "white",
                     }}
                   >
                     <Text
@@ -455,7 +454,7 @@ export default function Postlist() {
             animated: true,
           })
         }
-        bottomOffset={BOTTOM_BAR_HEIGHT}
+        bottomOffset={BOTTOM_BAR_HEIGHT + 5}
         topOffset={0}
         trackOpacity={0.6}
         thumbOpacity={1.0}
