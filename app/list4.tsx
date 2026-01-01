@@ -19,7 +19,7 @@ import { Posts, type Post } from "../lib/api";
 
 const { width } = Dimensions.get("window");
 
-const MAIN_CATEGORIES = ["광고", "대출", "급매물","장터"] as const;
+const MAIN_CATEGORIES = ["광고", "대출", "급매물","중고장터"] as const;
 const SPECIAL_CATEGORY = "광고하기";
 
 type MainCategory = (typeof MAIN_CATEGORIES)[number];
@@ -108,7 +108,7 @@ export default function AdScreen() {
               fontWeight: "bold",
               fontSize: 16,
             }}>
-              글 작성
+              글작성
             </Text>
           </TouchableOpacity>
 

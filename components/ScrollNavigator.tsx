@@ -8,8 +8,8 @@ type Props = {
     onTop: () => void;
     onBottom: () => void;
 
-    topOffset?: number;    
-    bottomOffset?: number;  
+    topOffset?: number;
+    bottomOffset?: number;
     rightOffset?: number;   // 우측 여백
     barWidth?: number;      // 스크롤 너비(얇게: 3~4 추천)
     trackOpacity?: number;  // 트랙 투명도(더 투명하게: 0.15~0.25)
@@ -33,7 +33,7 @@ export default function ScrollNavigator({
     barWidth = 3,
     trackOpacity = 0.22,
     thumbOpacity = 0.65,
-    buttonOpacity = 0.32,
+    buttonOpacity = 1,
 }: Props) {
     const { contentHeight, layoutHeight } = getMetrics();
 
@@ -60,7 +60,7 @@ export default function ScrollNavigator({
 
     const translateY = scrollY.interpolate({
         inputRange: [0, maxScroll],
-        outputRange: [0, maxTranslateY+3],
+        outputRange: [0, maxTranslateY + 3],
         extrapolate: "clamp",
     });
 
@@ -105,7 +105,7 @@ export default function ScrollNavigator({
                     style={[styles.fab, { opacity: buttonOpacity }]}
                     hitSlop={10}
                 >
-                    <Ionicons name="chevron-up" size={20} color="white" />
+                    <Ionicons name="chevron-up" size={20} color="#111" />
                 </Pressable>
 
                 <View style={{ height: 10 }} />
@@ -115,7 +115,7 @@ export default function ScrollNavigator({
                     style={[styles.fab, { opacity: buttonOpacity }]}
                     hitSlop={10}
                 >
-                    <Ionicons name="chevron-down" size={20} color="white" />
+                    <Ionicons name="chevron-down" size={20} color="#111" />
                 </Pressable>
             </View>
         </View>
@@ -146,7 +146,7 @@ const styles = StyleSheet.create({
     },
     track: {
         flex: 1,
-        backgroundColor: "#9E9E9E", 
+        backgroundColor: "rgba(255,255,255,0.9)",
         overflow: "hidden",
     },
     thumb: {
@@ -162,7 +162,9 @@ const styles = StyleSheet.create({
         width: 36,
         height: 36,
         borderRadius: 18,
-        backgroundColor: "#4D4D4D",
+        backgroundColor: "rgba(255,255,255,0.9)",
+        borderWidth: 1,
+        borderColor: "rgba(0,0,0,0.6)",
         alignItems: "center",
         justifyContent: "center",
     },

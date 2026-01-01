@@ -89,7 +89,7 @@ export default function MyPagePreview() {
     return (
         <ScrollView
             style={{ flex: 1, backgroundColor: colors.background }}
-            contentContainerStyle={{ padding: 16, paddingTop:10 }}
+            contentContainerStyle={{ padding: 16, paddingTop: 10 }}
         >
 
 
@@ -105,20 +105,7 @@ export default function MyPagePreview() {
                     alignItems: "center",
                 }}
             >
-                {/* 아바타 */}
-                <View
-                    style={{
-                        width: 56,
-                        height: 56,
-                        borderRadius: 28,
-                        backgroundColor: isDark ? "#333" : "#e0e0e0",
-                        alignItems: "center",
-                        justifyContent: "center",
-                        marginRight: 16,
-                    }}
-                >
-                    <Ionicons name="person" size={28} color={colors.subText} />
-                </View>
+
 
                 {/* 텍스트 + 우측 버튼영역 */}
                 <View style={{ flex: 1, flexDirection: "row", alignItems: "center" }}>
@@ -134,6 +121,25 @@ export default function MyPagePreview() {
                         >
                             {username}
                         </Text>
+                        {/* 가입일 */}
+                        <Text
+                            style={{
+                                fontSize: 13,
+                                color: colors.subText,
+                                fontWeight: "600",
+                            }}
+                        >
+                            가입일: {summary?.signup_date}
+                        </Text>
+                        <Text
+                            style={{
+                                fontSize: 16,
+                                fontWeight: "500",
+                                color: colors.text,
+                            }}
+                        >
+                            포인트 : 10000점
+                        </Text>
                         <Text
                             style={{
                                 fontSize: 16,
@@ -143,20 +149,22 @@ export default function MyPagePreview() {
                         >
                             캐시 : 10000원
                         </Text>
-                          <Text
-                            style={{
-                                fontSize: 16,
-                                fontWeight: "500",
-                                color: colors.text,
-                            }}
-                        >
-                            포인트 : 1000점
-                        </Text>
-                        
+
                     </View>
 
                     {/* 오른쪽: 내정보 수정 버튼 + 가입일 */}
                     <View style={{ alignItems: "flex-end", justifyContent: "center" }}>
+
+                        <Text
+                            style={{
+                                fontSize: 13,
+                                fontWeight: "500",
+                                color: colors.text,
+                                marginTop: 3,
+                            }}
+                        >
+                            추천인 코드 : 23542
+                        </Text>
                         <Pressable
                             style={{
                                 paddingHorizontal: 10,
@@ -166,7 +174,8 @@ export default function MyPagePreview() {
                                 borderColor: colors.primary,
                                 flexDirection: "row",
                                 alignItems: "center",
-                                marginBottom: 6,
+                                marginBottom: 3,
+                                marginTop:15,
                             }}
                             onPress={() => {
                                 router.push({
@@ -180,7 +189,45 @@ export default function MyPagePreview() {
                         >
                             <Text
                                 style={{
-                                    fontSize: 13,
+                                    fontSize: 11,
+                                    color: colors.primary,
+                                    marginRight: 4,
+                                    fontWeight: "600",
+                                }}
+                            >
+                                내가 추천한 회원
+                            </Text>
+                            <Ionicons
+                                name="chevron-forward"
+                                size={14}
+                                color={colors.primary}
+                            />
+                        </Pressable>
+
+                        <Pressable
+                            style={{
+                                paddingHorizontal: 10,
+                                paddingVertical: 6,
+                                borderRadius: 8,
+                                borderWidth: 1,
+                                borderColor: colors.primary,
+                                flexDirection: "row",
+                                alignItems: "center",
+                                marginBottom: 0,
+                            }}
+                            onPress={() => {
+                                router.push({
+                                    pathname: "/signup",
+                                    params: {
+                                        mode: "edit",
+                                        username,
+                                    },
+                                });
+                            }}
+                        >
+                            <Text
+                                style={{
+                                    fontSize: 11,
                                     color: colors.primary,
                                     marginRight: 4,
                                     fontWeight: "600",
@@ -195,16 +242,7 @@ export default function MyPagePreview() {
                             />
                         </Pressable>
 
-                        {/* 가입일 */}
-                        <Text
-                            style={{
-                                fontSize: 12,
-                                color: colors.subText,
-                                fontWeight: "600",
-                            }}
-                        >
-                            가입일: {summary?.signup_date}
-                        </Text>
+
                     </View>
                 </View>
             </View>
@@ -238,9 +276,7 @@ export default function MyPagePreview() {
                     >
                         내 글 관리
                     </Text>
-                    <Text style={{ fontSize: 12, color: colors.subText }}>
-                        구인 · 수다 · 광고
-                    </Text>
+
                 </View>
 
                 {/* 내 구인글 */}
@@ -414,7 +450,7 @@ export default function MyPagePreview() {
                         marginBottom: 8,
                     }}
                 >
-                    문의 / 탈퇴
+                    문의
                 </Text>
 
                 <Pressable

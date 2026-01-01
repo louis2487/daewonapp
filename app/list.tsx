@@ -5,7 +5,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Animated, FlatList, Pressable, RefreshControl, Text, TouchableOpacity, useColorScheme, View } from "react-native";
+import { Alert, Animated, BackHandler, FlatList, Modal, Pressable, RefreshControl, Text, ToastAndroid, TouchableOpacity, useColorScheme, View } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import ScrollNavigator from "../components/ScrollNavigator";
 import BottomBar from "../components/ui/BottomBar";
@@ -22,7 +22,7 @@ const normalizeCity = (v?: string) =>
 
 export default function Postlist() {
   const dispatch = useDispatch();
-
+  const [exitConfirmVisible, setExitConfirmVisible] = useState(false);
   const contentHeightRef = useRef(1);
   const layoutHeightRef = useRef(1);
   const [storedIsLogin, setStoredIsLogin] = useState<boolean>(false);
@@ -41,7 +41,33 @@ export default function Postlist() {
   const [currentPage, setCurrentPage] = useState(1);
   const scrollY = useRef(new Animated.Value(0)).current;
   const listRef = useRef<FlatList>(null);
+  const lastBackPressed = useRef<number>(0);
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener("hardwareBackPress", () => {
+        const now = Date.now();
 
+        // 2초 안에 두 번이면 종료
+        if (now - lastBackPressed.current < 2000) {
+          BackHandler.exitApp();
+          return true;
+        }
+
+        lastBackPressed.current = now;
+
+        // 첫 번째는 안내 토스트
+        ToastAndroid.showWithGravity(
+          "두 번 누르면 종료됩니다.",
+          ToastAndroid.SHORT,
+          ToastAndroid.BOTTOM
+        );
+
+        return true; // 기본 뒤로가기 막기
+      });
+
+      return () => sub.remove();
+    }, [])
+  );
   const colors = {
     background: isDark ? "#000" : "#fff",
     card: isDark ? "#1c1c1e" : "#f9f9f9",
@@ -147,15 +173,15 @@ export default function Postlist() {
             alignItems: "center",
             justifyContent: "space-between",
             paddingHorizontal: 16,
-            paddingVertical: 10,
-            backgroundColor: "#0B1E3A",
+            paddingVertical: 3,
+            backgroundColor: "#4A6CF7",
           }}
         >
           <Text style={{ fontSize: 13, color: "#FFFFFF" /* ✅ 흰색 */ }}>
             <Text style={{ fontWeight: "800", color: "#FFFFFF" }}>
-              {regionLabel}
+              '{regionLabel}'
             </Text>
-            {" 검색중입니다."}
+            {" 검색중 입니다."}
           </Text>
 
           <Pressable
@@ -171,7 +197,7 @@ export default function Postlist() {
                 fontWeight: "800",
               }}
             >
-              전체지역보기
+              전체지역 보기
             </Text>
           </Pressable>
         </View>
@@ -240,7 +266,7 @@ export default function Postlist() {
 
               <Text
                 style={{
-                  color: "black",
+                  color: "blue",
                   fontSize: 25,
                   textAlign: "center",
                   fontFamily: "PlusFont1",
@@ -288,15 +314,15 @@ export default function Postlist() {
 
               <Text
                 style={{
-                  color: "black",
-                  fontSize: 23,
+                  color: "blue",
+                  fontSize: 15,
                   textAlign: "center",
                   fontFamily: "PlusFont1",
                   marginTop: 0,
                   lineHeight: 28,
                 }}
               >
-                추천인 1000점 추천한 유저 1000점
+                추천한 회원 1000점 / 추천받은 회원 1000점
               </Text>
             </View>
 
@@ -460,8 +486,81 @@ export default function Postlist() {
         thumbOpacity={1.0}
         barWidth={4}
       />
+
+
+
+      <Modal
+        visible={exitConfirmVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setExitConfirmVisible(false)}
+      >
+        {/* 배경 클릭 시 닫기(원하면 제거 가능) */}
+        <Pressable
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.45)",
+            justifyContent: "center",
+            alignItems: "center",
+          }}
+          onPress={() => setExitConfirmVisible(false)}
+        >
+          {/* 카드 클릭은 닫히지 않게 */}
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={{
+              width: "82%",
+              backgroundColor: "white",
+              borderRadius: 14,
+              padding: 16,
+            }}
+          >
+            <Text style={{ fontSize: 16, fontWeight: "800", marginBottom: 10 }}>
+              종료하시겠습니까?
+            </Text>
+
+            <Text style={{ fontSize: 13, color: "#666", marginBottom: 14 }}>
+              뒤로가기를 한 번 더 누르면 앱이 종료됩니다.
+            </Text>
+
+            <View style={{ flexDirection: "row", gap: 10 }}>
+              <TouchableOpacity
+                onPress={() => setExitConfirmVisible(false)}
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: "#ddd",
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ fontWeight: "700" }}>취소</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                onPress={() => BackHandler.exitApp()}
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 12,
+                  backgroundColor: "#4A6CF7",
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ fontWeight: "800", color: "white" }}>종료</Text>
+              </TouchableOpacity>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+
       <BottomBar />
     </View>
+
+
+
   );
 }
 

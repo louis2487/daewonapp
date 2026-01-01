@@ -1,3 +1,4 @@
+import IndustrySelectModal from "@/components/IndustrySelectModal";
 import RegionSelectModal from "@/components/RegionSelectModal";
 import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
@@ -67,7 +68,16 @@ export default function PostWrite() {
   const [houseSupport, setHouseSupport] = useState(false);
 
 
-  const ROLES = ["총괄", "본부장", "팀장", "팀원"] as const;
+  const INDUSTRIES = [
+    "아파트/상가/오피스",
+    "오피스텔/도시형생활주택/레지던스",
+    "호텔/리조트/지식산업센터",
+    "타운하우스/토지/기타",
+  ] as const;
+
+  const [industryModalVisible, setIndustryModalVisible] = useState(false);
+
+  const ROLES = ["총괄", "본부장", "팀장", "팀원", "기타"] as const;
   type Role = typeof ROLES[number];
 
   const ROLES2 = ["일비", "케터링", "숙소", "지원1", "지원2", "지원3", "지원4"] as const;
@@ -76,6 +86,7 @@ export default function PostWrite() {
   const EXTRA_ROLES = ["지원1", "지원2", "지원3", "지원4"] as const;
   type ExtraRole = typeof EXTRA_ROLES[number];
 
+  const [otherRoleName, setOtherRoleName] = useState("");
 
   const [fees2, setFees2] = useState<Record<"일비", string>>({ 일비: "" });
   const [House, setHouse] = useState<Record<"숙소", string>>({ 숙소: "" });
@@ -168,6 +179,7 @@ export default function PostWrite() {
             본부장: "",
             팀장: "",
             팀원: "",
+            기타: "",
           };
 
           if (data.total_use) {
@@ -422,6 +434,7 @@ export default function PostWrite() {
     본부장: "",
     팀장: "",
     팀원: "",
+    기타: "",
   });
 
   const [selected2, setSelected2] = useState<Set<Role2>>(new Set());
@@ -574,16 +587,32 @@ export default function PostWrite() {
             />
           </View>
           {/* 업종 */}
-          <View>
-            <Text style={[label, { marginTop: 10 }]}>업종</Text>
-            <TextInput
-              placeholder="예) 아파트"
-              placeholderTextColor={placeholder}
-              value={jobIndustry}
-              onChangeText={setJobIndustry}
-              style={[inputStyle, { marginTop: 10 }]}
-            />
+          <View style={{ marginTop: 10 }}>
+            <Text style={label}>업종</Text>
+
+            <Pressable
+              style={{
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 12,
+                padding: 12,
+                backgroundColor: colors.card,
+                marginTop: 10,
+              }}
+              onPress={() => setIndustryModalVisible(true)}
+            >
+              <Text style={{ fontSize: 14, color: colors.text }}>
+                {jobIndustry ? jobIndustry : "업종을 선택하세요"}
+              </Text>
+            </Pressable>
           </View>
+
+          <IndustrySelectModal
+            visible={industryModalVisible}
+            selectedIndustry={jobIndustry}
+            onClose={() => setIndustryModalVisible(false)}
+            onSelect={(industry) => setJobIndustry(industry)}
+          />
 
           {/* 지역 선택 */}
           <View style={{ marginTop: 10 }}>
@@ -621,6 +650,8 @@ export default function PostWrite() {
 
           <View style={{ flex: 1 }}>
             <Text style={[label, { marginBottom: 8, marginTop: 10 }]}>모집</Text>
+
+            {/* 1) 모집 선택 버튼(항상 보여야 함) */}
             <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
               {ROLES.map((role) => {
                 const active = selected.has(role);
@@ -646,22 +677,51 @@ export default function PostWrite() {
               })}
             </View>
 
+            {/* 2) 선택된 항목만 입력창 */}
             {ROLES.map((role) =>
               selected.has(role) ? (
-                <View key={role} style={{ marginBottom: 12 }}>
-                  <Text style={[label, { marginBottom: 6 }]}>{role} 수수료</Text>
-                  <TextInput
-                    placeholder="예) 5,000,000"
-                    placeholderTextColor={placeholder}
-                    value={fees[role]}
-                    onChangeText={(v) => onChangeFee(role, v)}
-                    style={inputStyle}
-                    keyboardType="number-pad"
-                  />
-                </View>
+                role === "기타" ? (
+                  <View key={role} style={{ marginBottom: 12 }}>
+                    <Text style={[label, { marginBottom: 6 }]}>기타 항목(직접입력)</Text>
+                    <TextInput
+                      placeholder="예) 알바, 용역"
+                      placeholderTextColor={placeholder}
+                      value={otherRoleName}
+                      onChangeText={setOtherRoleName}
+                      style={inputStyle}
+                    />
+
+                    <Text style={[label, { marginBottom: 6, marginTop: 10 }]}>
+                      {otherRoleName ? `${otherRoleName} 수수료` : "수수료"}
+                    </Text>
+                    <TextInput
+                      placeholder="예) 5,000,000"
+                      placeholderTextColor={placeholder}
+                      value={fees["기타"]}
+                      onChangeText={(v) => onChangeFee("기타", v)}
+                      style={inputStyle}
+                      keyboardType="number-pad"
+                      editable={otherRoleName.trim().length > 0}
+                    />
+                  </View>
+                ) : (
+                  <View key={role} style={{ marginBottom: 12 }}>
+                    <Text style={[label, { marginBottom: 6 }]}>{role} 수수료</Text>
+                    <TextInput
+                      placeholder="예) 5,000,000"
+                      placeholderTextColor={placeholder}
+                      value={fees[role]}
+                      onChangeText={(v) => onChangeFee(role, v)}
+                      style={inputStyle}
+                      keyboardType="number-pad"
+                    />
+                  </View>
+                )
               ) : null
             )}
           </View>
+
+
 
           <View>
             <Text style={[label, { marginBottom: 12 }]}>시행사</Text>

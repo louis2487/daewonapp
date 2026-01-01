@@ -379,7 +379,7 @@ export default function RegionSelectModal({
   const styles = makeStyles(isDark);
 
   return (
-    <Modal visible={visible} transparent animationType="fade">
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} >
       <Pressable style={styles.overlay} onPress={onClose}>
         <Pressable style={styles.card} onPress={(e) => e.stopPropagation()}>
           {/* 헤더 */}
