@@ -1,8 +1,10 @@
 import type { RootState } from "@/store";
 import { useFocusEffect } from "@react-navigation/native";
-import React, { useCallback, useState } from "react";
-import { ActivityIndicator, Alert, FlatList, RefreshControl, Text, View } from "react-native";
+import React, { useCallback, useRef, useState } from "react";
+import { ActivityIndicator, Alert, Animated, FlatList, RefreshControl, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
+import ScrollNavigator from "../components/ScrollNavigator";
 import PostCard from "../components/ui/postcard";
 import type { Post } from "../lib/api";
 import { Posts } from "../lib/api";
@@ -14,6 +16,13 @@ export default function LikedPostsScreen() {
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const insets = useSafeAreaInsets();
+  
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [contentHeight, setContentHeight] = useState(1);
+  const [layoutHeight, setLayoutHeight] = useState(1);
+  const listRef = useRef<FlatList>(null);
+  const BOTTOM_BAR_HEIGHT = 61;
 
   const fetchLikedPosts = async (next?: string) => {
     if (!isLogin) return;
@@ -66,6 +75,11 @@ export default function LikedPostsScreen() {
     }
   };
 
+  const getMetrics = useCallback(() => ({
+    contentHeight,
+    layoutHeight,
+  }), [contentHeight, layoutHeight]);
+
   if (!isLogin) {
     return (
       <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
@@ -82,8 +96,22 @@ export default function LikedPostsScreen() {
         <ActivityIndicator size="large" style={{ marginTop: 40 }} />
       ) : (
         <FlatList
+          ref={listRef}
           data={items}
           keyExtractor={(item) => String(item.id)}
+          onContentSizeChange={(_, h) => {
+            setContentHeight(h);
+          }}
+          onLayout={(e) => {
+            setLayoutHeight(e.nativeEvent.layout.height);
+          }}
+          onScroll={Animated.event(
+            [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+            { useNativeDriver: false }
+          )}
+          scrollEventThrottle={16}
+          showsVerticalScrollIndicator={false}
+          contentContainerStyle={{ paddingBottom: BOTTOM_BAR_HEIGHT + 10 }}
           renderItem={({ item }) =>
             <View style={{
               backgroundColor: "#fff",
@@ -116,6 +144,31 @@ export default function LikedPostsScreen() {
           }
         />
       )}
+      <ScrollNavigator
+        scrollY={scrollY}
+        getMetrics={getMetrics}
+        rightOffset={0}
+        onTop={() =>
+          listRef.current?.scrollToOffset({
+            offset: 0,
+            animated: true,
+          })
+        }
+        onBottom={() =>
+          listRef.current?.scrollToOffset({
+            offset: Math.max(
+              contentHeight - layoutHeight,
+              0
+            ),
+            animated: true,
+          })
+        }
+        bottomOffset={BOTTOM_BAR_HEIGHT + insets.bottom}
+        topOffset={0}
+        trackOpacity={0.6}
+        thumbOpacity={1.0}
+        barWidth={4}
+      />
     </View>
   );
 }

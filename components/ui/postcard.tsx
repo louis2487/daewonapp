@@ -28,7 +28,7 @@ export default function Postcard({ post }: { post: Post }) {
             />
           )}
           <View style={{ flex: 1 }}>
-            <View style={{ paddingTop: isSingleLine ? 5 : 0, minHeight: isSingleLine ? 28 : 55, justifyContent: isSingleLine ? "center" : "flex-start", }}>
+            <View style={{ paddingTop: isSingleLine ? 5 : 2, minHeight: isSingleLine ? 28 : 55, justifyContent: isSingleLine ? "center" : "flex-start", }}>
               <Text style={{ fontWeight: "bold", fontSize: 19, color: "black" }} numberOfLines={2} ellipsizeMode="tail"
                 onTextLayout={(e) => {
                   const lines = e.nativeEvent.lines.length;

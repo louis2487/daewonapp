@@ -1,11 +1,10 @@
-import IndustrySelectModal from "@/components/IndustrySelectModal";
 import RegionSelectModal from "@/components/RegionSelectModal";
 import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useState } from "react";
-import { Alert, Image, KeyboardAvoidingView, Platform, Pressable, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
+import { Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import BusinessPicker from "../components/BusinessMapPicker";
 import NaverMap from "../components/ui/navermap";
@@ -53,6 +52,7 @@ export default function PostWrite() {
   const [businessMapUrl, setBusinessMapUrl] = useState<string | undefined>(undefined);
 
   const [jobIndustry, setJobIndustry] = useState<string | undefined>(undefined);
+  const [selectedIndustries, setSelectedIndustries] = useState<Set<string>>(new Set());
   const [jobCategory, setJobCategory] = useState<string | undefined>(undefined);
 
   const [companyDeveloper, setCompanyDeveloper] = useState<string | undefined>(undefined);
@@ -67,7 +67,6 @@ export default function PostWrite() {
   const [mealSupport, setMealSupport] = useState(false);
   const [houseSupport, setHouseSupport] = useState(false);
 
-
   const INDUSTRIES = [
     "아파트/상가/오피스",
     "오피스텔/도시형생활주택/레지던스",
@@ -75,10 +74,43 @@ export default function PostWrite() {
     "타운하우스/토지/기타",
   ] as const;
 
-  const [industryModalVisible, setIndustryModalVisible] = useState(false);
+  const INDUSTRY_ITEMS = [
+    "아파트",
+    "상가",
+    "오피스",
+    "오피스텔",
+    "도시형생활주택",
+    "레지던스",
+    "호텔",
+    "리조트",
+    "지식산업센터",
+    "타운하우스",
+    "토지",
+    "기타",
+  ] as const;
 
-  const ROLES = ["총괄", "본부장", "팀장", "팀원", "기타"] as const;
+  // 업종 모달 사용 위한 상태
+  const [industryModalVisible, setIndustryModalVisible] = useState(false);
+  const [industryTempSelected, setIndustryTempSelected] = useState<Set<string>>(new Set()); // 임시 선택 저장
+
+  // 모집에서 본부장은 '본부'로 축약
+  const ROLES = [
+    "총괄",
+    "본부",    // 축약 표기
+    "팀장",
+    "팀원",
+    "기타"
+  ] as const;
   type Role = typeof ROLES[number];
+
+  // 실제 내부 값은 기존과 동일하게 매핑
+  const roleValue: Record<Role, string> = {
+    총괄: "총괄",
+    본부: "본부장",
+    팀장: "팀장",
+    팀원: "팀원",
+    기타: "기타"
+  };
 
   const ROLES2 = ["일비", "케터링", "숙소", "지원1", "지원2", "지원3", "지원4"] as const;
   type Role2 = typeof ROLES2[number];
@@ -91,8 +123,6 @@ export default function PostWrite() {
   const [fees2, setFees2] = useState<Record<"일비", string>>({ 일비: "" });
   const [House, setHouse] = useState<Record<"숙소", string>>({ 숙소: "" });
   const [cateringYes, setCateringYes] = useState<"예" | "아니오" | null>(null);
-
-
 
   const [extraSupport, setExtraSupport] = useState<
     Record<ExtraRole, { item: string; amount: string }>
@@ -116,6 +146,7 @@ export default function PostWrite() {
     background: isDark ? "#000" : "#fff",
     card: isDark ? "#1c1c1e" : "#fff",
     text: isDark ? "#fff" : "#000",
+    subText: isDark ? "#aaa" : "#666",
     border: isDark ? "#333" : "#ddd",
     primary: "#4A6CF7",
     link: isDark ? "#90caf9" : "blue",
@@ -157,6 +188,15 @@ export default function PostWrite() {
           setBusinessAddress(data.business_address ?? undefined);
           setBusinessMapUrl(data.business_map_url ?? undefined);
           setJobIndustry(data.job_industry ?? undefined);
+          // 업종이 쉼표로 구분된 문자열인 경우 배열로 변환
+          if (data.job_industry) {
+            const industries = data.job_industry.split(",").map(s => s.trim()).filter(Boolean);
+            setSelectedIndustries(new Set(industries));
+            setIndustryTempSelected(new Set(industries));
+          } else {
+            setSelectedIndustries(new Set());
+            setIndustryTempSelected(new Set());
+          }
           setJobCategory(data.job_category ?? undefined);
           setCompanyDeveloper(data.company_developer ?? undefined);
           setCompanyConstructor(data.company_constructor ?? undefined);
@@ -173,10 +213,11 @@ export default function PostWrite() {
             province: data.province,
             city: data.city,
           });
+          // mapping for internal role keys
           const nextSelected = new Set<Role>();
           const nextFees: Record<Role, string> = {
             총괄: "",
-            본부장: "",
+            본부: "",
             팀장: "",
             팀원: "",
             기타: "",
@@ -187,8 +228,8 @@ export default function PostWrite() {
             nextFees["총괄"] = data.total_fee ?? "";
           }
           if (data.branch_use) {
-            nextSelected.add("본부장");
-            nextFees["본부장"] = data.branch_fee ?? "";
+            nextSelected.add("본부");
+            nextFees["본부"] = data.branch_fee ?? "";
           }
           if (data.leader_use) {
             nextSelected.add("팀장");
@@ -265,8 +306,6 @@ export default function PostWrite() {
           setCateringYes(nextCatering);
           setExtraSupport(nextExtra);
 
-
-
           dispatch(setWorkLocation({
             work_lat: data.workplace_lat ?? undefined,
             work_lng: data.workplace_lng ?? undefined,
@@ -287,7 +326,6 @@ export default function PostWrite() {
       })();
     }
   }, [id]);
-
 
   const pickImage = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({
@@ -338,7 +376,7 @@ export default function PostWrite() {
         business_address: businessAddress || undefined,
         business_map_url: businessMapUrl || undefined,
 
-        job_industry: jobIndustry || undefined,
+        job_industry: selectedIndustries.size > 0 ? Array.from(selectedIndustries).join(",") : undefined,
         job_category: jobCategory || undefined,
 
         pay_support: !!paySupport,
@@ -359,8 +397,8 @@ export default function PostWrite() {
         total_use: selected.has("총괄"),
         total_fee: fees["총괄"] || undefined,
 
-        branch_use: selected.has("본부장"),
-        branch_fee: fees["본부장"] || undefined,
+        branch_use: selected.has("본부"),
+        branch_fee: fees["본부"] || undefined,
 
         leader_use: selected.has("팀장"),
         leader_fee: fees["팀장"] || undefined,
@@ -415,7 +453,6 @@ export default function PostWrite() {
     }
   };
 
-
   const onPickWork = ({ address, lat, lng }: LocationSel) => {
     setWorkplaceAddress(address);
     setWorkplaceMapUrl(buildNaverMapUrl(lat, lng));
@@ -431,7 +468,7 @@ export default function PostWrite() {
   const [selected, setSelected] = useState<Set<Role>>(new Set());
   const [fees, setFees] = useState<Record<Role, string>>({
     총괄: "",
-    본부장: "",
+    본부: "",
     팀장: "",
     팀원: "",
     기타: "",
@@ -458,7 +495,6 @@ export default function PostWrite() {
   const onChangeExtraAmount = (role: ExtraRole, v: string) =>
     setExtraSupport(prev => ({ ...prev, [role]: { ...prev[role], amount: comma(v) } }));
 
-
   const toggleRole2 = (role: Role2) => {
     setSelected2(prev2 => {
       const next = new Set(prev2);
@@ -470,7 +506,7 @@ export default function PostWrite() {
   const onChangeFee = (role: Role, v: string) =>
     setFees(prev => ({ ...prev, [role]: comma(v) }));
 
-
+  // --- Start of RELEVANT UI Rewrite ---
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <KeyboardAvoidingView
@@ -478,13 +514,18 @@ export default function PostWrite() {
         behavior={Platform.select({ ios: "padding", android: "height" }) as any}
         keyboardVerticalOffset={100}
       >
-        <ScrollView contentContainerStyle={{ padding: 16, gap: 0, backgroundColor: colors.background }}>
+        <ScrollView 
+          contentContainerStyle={{ 
+            padding: 16, 
+            paddingBottom: 100,
+            gap: 0, 
+            backgroundColor: colors.background 
+          }}
+        >
 
           <Text style={{ fontSize: 18, fontWeight: "bold", marginBottom: 10, color: colors.text }}>
             구인등록을 위해 입력해주세요
           </Text>
-
-
 
           {/* 소개 이미지 */}
           <View>
@@ -586,11 +627,15 @@ export default function PostWrite() {
               style={[inputStyle, { color: textColor }]}
             />
           </View>
+
           {/* 업종 */}
           <View style={{ marginTop: 10 }}>
             <Text style={label}>업종</Text>
-
-            <Pressable
+            <TouchableOpacity
+              onPress={() => {
+                setIndustryTempSelected(new Set(selectedIndustries)); // 현재 선택 복사
+                setIndustryModalVisible(true);
+              }}
               style={{
                 borderWidth: 1,
                 borderColor: colors.border,
@@ -598,21 +643,143 @@ export default function PostWrite() {
                 padding: 12,
                 backgroundColor: colors.card,
                 marginTop: 10,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                minHeight: 45
               }}
-              onPress={() => setIndustryModalVisible(true)}
+              activeOpacity={0.8}
             >
-              <Text style={{ fontSize: 14, color: colors.text }}>
-                {jobIndustry ? jobIndustry : "업종을 선택하세요"}
+              <Text style={{ color: selectedIndustries.size > 0 ? colors.text : placeholder }}>
+                {selectedIndustries.size > 0
+                  ? Array.from(selectedIndustries).join(", ")
+                  : "업종을 선택하세요"}
               </Text>
-            </Pressable>
+            </TouchableOpacity>
           </View>
 
-          <IndustrySelectModal
+          {/* 업종 모달 */}
+          <Modal
+            transparent={true}
             visible={industryModalVisible}
-            selectedIndustry={jobIndustry}
-            onClose={() => setIndustryModalVisible(false)}
-            onSelect={(industry) => setJobIndustry(industry)}
-          />
+            animationType="fade"
+            onRequestClose={() => setIndustryModalVisible(false)}
+          >
+            <Pressable
+              style={{
+                flex: 1,
+                backgroundColor: "rgba(0,0,0,0.4)",
+                justifyContent: "center",
+                alignItems: "center",
+              }}
+              onPress={() => setIndustryModalVisible(false)}
+            >
+              <Pressable
+                style={{
+                  width: "85%",
+                  backgroundColor: colors.card,
+                  borderRadius: 14,
+                  padding: 16,
+                }}
+                onPress={(e) => e.stopPropagation()}
+              >
+                {/* 헤더 */}
+                <View style={{ marginBottom: 6 }}>
+                  <Text style={{ fontSize: 16, fontWeight: "700", color: colors.text }}>
+                    업종 선택
+                  </Text>
+                  <Text style={{ fontSize: 12, color: colors.subText, marginTop: 4, marginBottom: 12 }}>
+                    여러 개를 선택할 수 있습니다
+                  </Text>
+                </View>
+
+                {/* 버튼 그리드 - 3x4 */}
+                <View
+                  style={{
+                    flexDirection: "row",
+                    flexWrap: "wrap",
+                    justifyContent: "space-between",
+                  }}
+                >
+                  {INDUSTRY_ITEMS.map((industry) => {
+                    const active = industryTempSelected.has(industry);
+                    return (
+                      <Pressable
+                        key={industry}
+                        onPress={() => {
+                          setIndustryTempSelected(prev => {
+                            const next = new Set(prev);
+                            if (next.has(industry)) {
+                              next.delete(industry);
+                            } else {
+                              next.add(industry);
+                            }
+                            return next;
+                          });
+                        }}
+                        style={{
+                          width: "30%",
+                          paddingVertical: 12,
+                          marginBottom: 8,
+                          borderRadius: 8,
+                          borderWidth: 1,
+                          borderColor: active ? colors.primary : colors.border,
+                          backgroundColor: active ? colors.primary : "transparent",
+                          alignItems: "center",
+                          justifyContent: "center",
+                          minHeight: 48,
+                        }}
+                      >
+                        <Text
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.7}
+                          style={{
+                            fontSize: 13,
+                            color: active ? "#fff" : colors.text,
+                            fontWeight: active ? "700" : "400",
+                            textAlign: "center",
+                          }}
+                        >
+                          {industry}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+
+                {/* 버튼 */}
+                <View style={{ flexDirection: "row", justifyContent: "flex-end", marginTop: 12, gap: 8 }}>
+                  <Pressable
+                    onPress={() => setIndustryModalVisible(false)}
+                    style={{
+                      paddingVertical: 10,
+                      paddingHorizontal: 20,
+                      borderRadius: 8,
+                      borderWidth: 1,
+                      borderColor: colors.border,
+                    }}
+                  >
+                    <Text style={{ color: colors.text, fontWeight: "700" }}>취소</Text>
+                  </Pressable>
+                  <Pressable
+                    onPress={() => {
+                      setSelectedIndustries(new Set(industryTempSelected));
+                      setIndustryModalVisible(false);
+                    }}
+                    style={{
+                      paddingVertical: 10,
+                      paddingHorizontal: 20,
+                      borderRadius: 8,
+                      backgroundColor: colors.primary,
+                    }}
+                  >
+                    <Text style={{ color: "#fff", fontWeight: "700" }}>확인</Text>
+                  </Pressable>
+                </View>
+              </Pressable>
+            </Pressable>
+          </Modal>
 
           {/* 지역 선택 */}
           <View style={{ marginTop: 10 }}>
@@ -648,24 +815,28 @@ export default function PostWrite() {
             }}
           />
 
+          {/* 모집 섹션: 한 줄로 버튼 나열 */}
           <View style={{ flex: 1 }}>
             <Text style={[label, { marginBottom: 8, marginTop: 10 }]}>모집</Text>
-
-            {/* 1) 모집 선택 버튼(항상 보여야 함) */}
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-              {ROLES.map((role) => {
+            <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 12 }}>
+              {ROLES.map((role, idx) => {
                 const active = selected.has(role);
                 return (
                   <TouchableOpacity
                     key={role}
                     onPress={() => toggleRole(role)}
                     style={{
-                      paddingVertical: 10,
-                      paddingHorizontal: 16,
-                      borderRadius: 12,
+                      flex: 1,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      marginHorizontal: idx !== 0 && idx !== ROLES.length - 1 ? 3 : 0,
+                      marginRight: idx === ROLES.length - 1 ? 0 : 3,
+                      marginLeft: idx === 0 ? 0 : 3,
+                      backgroundColor: active ? colors.primary : colors.card,
                       borderWidth: 1,
                       borderColor: active ? colors.primary : colors.border,
-                      backgroundColor: active ? colors.primary : colors.card,
+                      borderRadius: 12,
+                      paddingVertical: 10,
                     }}
                   >
                     <Text style={{ color: active ? "#fff" : colors.text, fontWeight: "600" }}>
@@ -677,7 +848,7 @@ export default function PostWrite() {
               })}
             </View>
 
-            {/* 2) 선택된 항목만 입력창 */}
+            {/* 2) 선택된 항목만 입력창, 본부장일 경우 "본부장 수수료"로 라벨 */}
             {ROLES.map((role) =>
               selected.has(role) ? (
                 role === "기타" ? (
@@ -706,7 +877,9 @@ export default function PostWrite() {
                   </View>
                 ) : (
                   <View key={role} style={{ marginBottom: 12 }}>
-                    <Text style={[label, { marginBottom: 6 }]}>{role} 수수료</Text>
+                    <Text style={[label, { marginBottom: 6 }]}>
+                      {role === "본부" ? "본부장 수수료" : `${role} 수수료`}
+                    </Text>
                     <TextInput
                       placeholder="예) 5,000,000"
                       placeholderTextColor={placeholder}
@@ -720,8 +893,6 @@ export default function PostWrite() {
               ) : null
             )}
           </View>
-
-
 
           <View>
             <Text style={[label, { marginBottom: 12 }]}>시행사</Text>
@@ -923,7 +1094,7 @@ export default function PostWrite() {
           <View>
             <Text style={[label, { marginBottom: 12, marginTop: 10 }]}>담당자</Text>
             <TextInput
-              placeholder="예) 김대원 본부장"
+              placeholder="예) 김대원 이사"
               placeholderTextColor={placeholder}
               value={agencyMan}
               onChangeText={setAgencyMan}
@@ -1008,5 +1179,3 @@ export default function PostWrite() {
     </SafeAreaView >
   );
 }
-
-

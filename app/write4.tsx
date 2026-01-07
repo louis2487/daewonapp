@@ -34,7 +34,7 @@ const JOB_INDUSTRIES = [
     "광고",
     "대출",
     "급매물",
-    "장터"
+    "중고장터"
 ];
 type AdPost = {
     id: number;
@@ -455,7 +455,7 @@ export default function AdPostWrite() {
                     <View style={{ marginBottom: 16 }}>
                         <Text style={[label, { marginBottom: 8 }]}>담당자</Text>
                         <TextInput
-                            placeholder="예) 김대원 본부장"
+                            placeholder="예) 김대원 이사"
                             placeholderTextColor={colors.subText}
                             value={agent}
                             onChangeText={setAgent}

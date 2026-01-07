@@ -82,21 +82,20 @@ export default function AdScreen() {
     return (
       <View style={styles.tabsWrapper}>
         <View style={styles.tabsRow}>
-
-          {MAIN_CATEGORIES.map((c) => {
-            const isActive = c === active;
-            return (
-              <TouchableOpacity
-                key={c}
-                style={[styles.mainTab, isActive && styles.mainTabActive]}
-                onPress={() => onChange(c)}
-              >
-                <Text style={[styles.mainTabText, isActive && styles.mainTabTextActive]}>
-                  {c}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
+            {MAIN_CATEGORIES.map((c) => {
+              const isActive = c === active;
+              return (
+                <TouchableOpacity
+                  key={c}
+                  style={[styles.mainTab, isActive && styles.mainTabActive]}
+                  onPress={() => onChange(c)}
+                >
+                  <Text style={[styles.mainTabText, isActive && styles.mainTabTextActive]}>
+                    {c}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
 
           {/* 광고등록 버튼 */}
           <TouchableOpacity
@@ -384,13 +383,14 @@ const styles = StyleSheet.create({
   tabsRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 10,
+    justifyContent: "flex-start",
+    paddingHorizontal: 0,
   },
 
   mainTab: {
     flex: 1,
     alignItems: "center",
+    justifyContent: "center",
     paddingVertical: 10,
   },
 
@@ -411,8 +411,9 @@ const styles = StyleSheet.create({
 
   /* 광고등록 버튼 */
   specialTabItem: {
+    flex: 1,
+    alignItems: "center",
     paddingVertical: 10,
-    marginLeft: 10,
     elevation: 3,
   },
   specialTabText: {

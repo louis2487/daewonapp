@@ -9,7 +9,6 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import { useModalBackHandler } from "../../hooks/useModalBackHandler";
 import { Notify } from "../../lib/api";
-import Session from "./session";
 type NotificationItem = {
   id: number;
   title: string;
@@ -98,7 +97,7 @@ export default function TopBar() {
       <Appbar.Header mode="center-aligned" style={{
         height: 35,
         backgroundColor: "#4B5A2A",
-        justifyContent: "space-around",
+        justifyContent: "flex-start",
         borderBottomWidth: 1,
         borderColor: "black",
         overflow: "visible"
@@ -126,52 +125,21 @@ export default function TopBar() {
           </Text>
         </Pressable>
 
-
-       
-          <Pressable
-            onPress={() => {
-              if (!username) {
-                Alert.alert("알림", "로그인이 필요합니다.");
-                return;
-              }
-              setOpen((v) => !v);
-            }}
-            style={{
-              flex: 1,
-              alignItems: "center",
-              justifyContent: "center",
-              paddingVertical: 10,
-              marginTop: -16,
-            }}
-          >
-            <Ionicons name="notifications" size={26} color="white" />
-            <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
-              알림
-            </Text>
-          </Pressable>
-
-          {unreadCount > 0 && (
-            <View
-              style={{
-                position: "absolute",
-                top: -22,
-                right: 248,
-                minWidth: 18,
-                height: 18,
-                borderRadius: 9,
-                backgroundColor: "red",
-                justifyContent: "center",
-                alignItems: "center",
-                paddingHorizontal: 4,
-              }}
-            >
-              <Text style={{ color: "white", fontSize: 11, fontWeight: "bold" }}>
-                {unreadCount}
-              </Text>
-            </View>
-          )}
- 
-
+        <Pressable
+          onPress={() => router.push("/list4")}
+          style={{
+            flex: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            paddingVertical: 10,
+            marginTop: -16,
+          }}
+        >
+          <Ionicons name="megaphone" size={24} color="white" />
+          <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
+            광고
+          </Text>
+        </Pressable>
 
         <Pressable
           onPress={() => router.push("/list")}
@@ -189,8 +157,62 @@ export default function TopBar() {
           </Text>
         </Pressable>
 
-
-        <Session />
+        {username ? (
+          <Pressable
+            onPress={() => {
+              setOpen((v) => !v);
+            }}
+            style={{
+              flex: 1,
+              alignItems: "center",
+              justifyContent: "center",
+              paddingVertical: 10,
+              marginTop: -16,
+              position: "relative",
+            }}
+          >
+            <Ionicons name="notifications" size={26} color="white" />
+            <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
+              알림
+            </Text>
+            {unreadCount > 0 && (
+              <View
+                style={{
+                  position: "absolute",
+                  top: -2,
+                  right: 8,
+                  minWidth: 18,
+                  height: 18,
+                  borderRadius: 9,
+                  backgroundColor: "red",
+                  justifyContent: "center",
+                  alignItems: "center",
+                  paddingHorizontal: 4,
+                }}
+              >
+                <Text style={{ color: "white", fontSize: 11, fontWeight: "bold" }}>
+                  {unreadCount}
+                </Text>
+              </View>
+            )}
+          </Pressable>
+        ) : (
+          <Pressable
+            onPress={() => router.push("/login")}
+            style={{
+              flex: 1,
+              alignItems: "center",
+              justifyContent: "center",
+              paddingVertical: 10,
+              marginTop: -16,
+            }}
+          >
+            <Ionicons name="log-in" size={24} color="white" />
+            <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
+              로그인
+            </Text>
+          </Pressable>
+        )}
 
         <Pressable
           onPress={() => {
@@ -209,7 +231,9 @@ export default function TopBar() {
         >
           <Ionicons name="person" size={24} color="white" />
           <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
-            {username ? "내 페이지" : "회원가입"}</Text></Pressable>
+            {username ? "내 페이지" : "회원가입"}
+          </Text>
+        </Pressable>
 
       </Appbar.Header>
 

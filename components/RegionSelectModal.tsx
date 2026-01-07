@@ -508,8 +508,8 @@ const makeStyles = (isDark: boolean) =>
       alignItems: "center",
     },
     itemActive: {
-      backgroundColor: "#4B5A2A",
-      borderColor: "#4B5A2A",
+      backgroundColor: "#4A6CF7",
+      borderColor: "#4A6CF7",
     },
     itemText: {
       fontSize: 13,

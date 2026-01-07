@@ -1,6 +1,8 @@
 import * as SecureStore from "expo-secure-store";
-import React, { useState } from "react";
-import { ActivityIndicator, Alert, FlatList, Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
+import React, { useCallback, useRef, useState } from "react";
+import { ActivityIndicator, Alert, Animated, FlatList, Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import ScrollNavigator from "../components/ScrollNavigator";
 import PostCard2 from "../components/ui/postcard2";
 import { Posts, type Post } from "../lib/api";
 
@@ -9,6 +11,13 @@ export default function SearchScreen() {
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
   const [storedIsLogin, setStoredIsLogin] = useState(false);
+  const insets = useSafeAreaInsets();
+  
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [contentHeight, setContentHeight] = useState(1);
+  const [layoutHeight, setLayoutHeight] = useState(1);
+  const listRef = useRef<FlatList>(null);
+  const BOTTOM_BAR_HEIGHT = 61;
   
   React.useEffect(() => {
     (async () => {
@@ -52,6 +61,11 @@ export default function SearchScreen() {
     }
   };
 
+  const getMetrics = useCallback(() => ({
+    contentHeight,
+    layoutHeight,
+  }), [contentHeight, layoutHeight]);
+
   return (
     <View style={{ flex: 1, backgroundColor: "#E5C196", padding: 10 }}>
       <View
@@ -92,8 +106,22 @@ export default function SearchScreen() {
       {loading && <ActivityIndicator style={{ marginTop: 20 }} />}
 
       <FlatList
+        ref={listRef}
         data={items}
         keyExtractor={(item) => String(item.id)}
+        onContentSizeChange={(_, h) => {
+          setContentHeight(h);
+        }}
+        onLayout={(e) => {
+          setLayoutHeight(e.nativeEvent.layout.height);
+        }}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: false }
+        )}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={{ paddingBottom: insets.bottom + 10 }}
         renderItem={({ item }) => (
           <View
             style={{
@@ -127,6 +155,31 @@ export default function SearchScreen() {
             </Text>
           ) : null
         }
+      />
+      <ScrollNavigator
+        scrollY={scrollY}
+        getMetrics={getMetrics}
+        rightOffset={0}
+        onTop={() =>
+          listRef.current?.scrollToOffset({
+            offset: 0,
+            animated: true,
+          })
+        }
+        onBottom={() =>
+          listRef.current?.scrollToOffset({
+            offset: Math.max(
+              contentHeight - layoutHeight,
+              0
+            ),
+            animated: true,
+          })
+        }
+        bottomOffset={BOTTOM_BAR_HEIGHT + insets.bottom}
+        topOffset={0}
+        trackOpacity={0.6}
+        thumbOpacity={1.0}
+        barWidth={4}
       />
     </View>
   );

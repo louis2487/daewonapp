@@ -81,6 +81,7 @@ export default function SessionPill() {
       style={{
         flex: 1,
         alignItems: "center",
+        justifyContent: "center",
         marginTop: -22,
         backgroundColor: "#4B5A2A",
       }}

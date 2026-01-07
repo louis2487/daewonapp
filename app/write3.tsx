@@ -240,7 +240,7 @@ export default function SimplePostCreate() {
                     </Text>
 
                     <TextInput
-                        placeholder="여기에 내용을 입력하세요\n현장에 피해를 주거나, 특정인을 비방하는 등 관리자가 판단하여 부적절한 글은 경고없이 삭제됩니다."
+                        placeholder="현장에 피해를 주거나, 특정인을 비방하는 등 관리자가 판단하여 부적절한 글은 경고없이 삭제됩니다."
                         placeholderTextColor={colors.subText}
                         value={content}
                         onChangeText={setContent}

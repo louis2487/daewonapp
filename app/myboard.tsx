@@ -1,12 +1,15 @@
+import { clearToken } from "@/store/authSlice";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, useColorScheme, View } from "react-native";
+import { useDispatch } from "react-redux";
 import { Auth } from "../lib/api";
 export default function MyPagePreview() {
     const scheme = useColorScheme();
     const isDark = scheme === "dark";
+    const dispatch = useDispatch();
 
     const [username, setUsername] = useState<string | null>(null);
 
@@ -48,6 +51,25 @@ export default function MyPagePreview() {
         })();
     }, []);
 
+    const handleLogout = () => {
+        Alert.alert("로그아웃", "정말 로그아웃할까요?", [
+            { text: "취소", style: "cancel" },
+            {
+                text: "로그아웃",
+                style: "destructive",
+                onPress: async () => {
+                    await Promise.all([
+                        SecureStore.deleteItemAsync("isLogin"),
+                        SecureStore.deleteItemAsync("username"),
+                        SecureStore.deleteItemAsync("token"),
+                    ]);
+                    dispatch(clearToken());
+                    router.replace("/list");
+                },
+            },
+        ]);
+    };
+
     const handleDeleteAccount = () => {
         if (!username) {
             Alert.alert("오류", "로그인 정보가 없습니다.");
@@ -69,9 +91,10 @@ export default function MyPagePreview() {
                             if (res.status === 0) {
                                 await SecureStore.deleteItemAsync("username");
                                 await SecureStore.deleteItemAsync("token");
-                                await SecureStore.deleteItemAsync("isLogin"),
+                                await SecureStore.deleteItemAsync("isLogin");
+                                dispatch(clearToken());
 
-                                    Alert.alert("탈퇴 완료", "회원 탈퇴가 정상적으로 처리되었습니다.");
+                                Alert.alert("탈퇴 완료", "회원 탈퇴가 정상적으로 처리되었습니다.");
 
                                 router.replace("/list");
                             } else {
@@ -92,161 +115,363 @@ export default function MyPagePreview() {
             contentContainerStyle={{ padding: 16, paddingTop: 10 }}
         >
 
-
             {/* 내 정보 카드 */}
             <View
                 style={{
-                    padding: 16,
-                    borderRadius: 12,
+                    padding: 20,
+                    borderRadius: 16,
                     backgroundColor: colors.card,
                     borderWidth: 1,
                     borderColor: colors.border,
-                    flexDirection: "row",
-                    alignItems: "center",
+                    shadowColor: isDark ? "#000" : "#000",
+                    shadowOffset: { width: 0, height: 2 },
+                    shadowOpacity: isDark ? 0.3 : 0.1,
+                    shadowRadius: 4,
+                    elevation: 3,
                 }}
             >
-
-
-                {/* 텍스트 + 우측 버튼영역 */}
-                <View style={{ flex: 1, flexDirection: "row", alignItems: "center" }}>
-                    {/* 왼쪽: 분양인 / username */}
-                    <View style={{ flex: 1, justifyContent: "center" }}>
+                {/* 프로필 헤더 */}
+                <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 16 }}>
+                    <View
+                        style={{
+                            width: 56,
+                            height: 56,
+                            borderRadius: 28,
+                            backgroundColor: colors.primary,
+                            justifyContent: "center",
+                            alignItems: "center",
+                            marginRight: 12,
+                        }}
+                    >
+                        <Ionicons name="person" size={28} color="#fff" />
+                    </View>
+                    <View style={{ flex: 1 }}>
                         <Text
                             style={{
-                                fontSize: 18,
-                                fontWeight: "600",
+                                fontSize: 20,
+                                fontWeight: "700",
                                 color: colors.text,
-                                marginBottom: 2,
+                                marginBottom: 4,
                             }}
                         >
                             {username}
                         </Text>
-                        {/* 가입일 */}
-                        <Text
-                            style={{
-                                fontSize: 13,
-                                color: colors.subText,
-                                fontWeight: "600",
-                            }}
-                        >
-                            가입일: {summary?.signup_date}
-                        </Text>
-                        <Text
-                            style={{
-                                fontSize: 16,
-                                fontWeight: "500",
-                                color: colors.text,
-                            }}
-                        >
-                            포인트 : 10000점
-                        </Text>
-                        <Text
-                            style={{
-                                fontSize: 16,
-                                fontWeight: "500",
-                                color: colors.text,
-                            }}
-                        >
-                            캐시 : 10000원
-                        </Text>
-
+                        <View style={{ flexDirection: "row", alignItems: "center" }}>
+                            <Ionicons name="calendar-outline" size={12} color={colors.subText} />
+                            <Text
+                                style={{
+                                    fontSize: 12,
+                                    color: colors.subText,
+                                    marginLeft: 4,
+                                }}
+                            >
+                                가입일: {summary?.signup_date || "정보 없음"}
+                            </Text>
+                        </View>
                     </View>
+                </View>
 
-                    {/* 오른쪽: 내정보 수정 버튼 + 가입일 */}
-                    <View style={{ alignItems: "flex-end", justifyContent: "center" }}>
-
+                {/* 포인트 & 캐시 정보 */}
+                <View
+                    style={{
+                        flexDirection: "row",
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                        paddingTop: 16,
+                        gap: 12,
+                    }}
+                >
+                    <View
+                        style={{
+                            flex: 1,
+                            backgroundColor: isDark ? "#2a2a2e" : "#f8f9fa",
+                            padding: 12,
+                            borderRadius: 10,
+                            borderWidth: 1,
+                            borderColor: colors.border,
+                        }}
+                    >
+                        <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
+                            <Ionicons name="star" size={16} color="#FFD700" />
+                            <Text
+                                style={{
+                                    fontSize: 12,
+                                    color: colors.subText,
+                                    marginLeft: 6,
+                                    fontWeight: "500",
+                                }}
+                            >
+                                포인트
+                            </Text>
+                        </View>
                         <Text
                             style={{
-                                fontSize: 13,
-                                fontWeight: "500",
+                                fontSize: 18,
+                                fontWeight: "700",
                                 color: colors.text,
-                                marginTop: 3,
                             }}
                         >
-                            추천인 코드 : 23542
+                            10,000점
                         </Text>
-                        <Pressable
-                            style={{
-                                paddingHorizontal: 10,
-                                paddingVertical: 6,
-                                borderRadius: 8,
-                                borderWidth: 1,
-                                borderColor: colors.primary,
-                                flexDirection: "row",
-                                alignItems: "center",
-                                marginBottom: 3,
-                                marginTop:15,
-                            }}
-                            onPress={() => {
-                                router.push({
-                                    pathname: "/signup",
-                                    params: {
-                                        mode: "edit",
-                                        username,
-                                    },
-                                });
-                            }}
-                        >
+                    </View>
+                    <View
+                        style={{
+                            flex: 1,
+                            backgroundColor: isDark ? "#2a2a2e" : "#f8f9fa",
+                            padding: 12,
+                            borderRadius: 10,
+                            borderWidth: 1,
+                            borderColor: colors.border,
+                        }}
+                    >
+                        <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
+                            <Ionicons name="wallet" size={16} color={colors.primary} />
                             <Text
                                 style={{
-                                    fontSize: 11,
-                                    color: colors.primary,
-                                    marginRight: 4,
-                                    fontWeight: "600",
+                                    fontSize: 12,
+                                    color: colors.subText,
+                                    marginLeft: 6,
+                                    fontWeight: "500",
                                 }}
                             >
-                                내가 추천한 회원
+                                캐시
                             </Text>
-                            <Ionicons
-                                name="chevron-forward"
-                                size={14}
-                                color={colors.primary}
-                            />
-                        </Pressable>
-
-                        <Pressable
+                        </View>
+                        <Text
                             style={{
-                                paddingHorizontal: 10,
-                                paddingVertical: 6,
-                                borderRadius: 8,
-                                borderWidth: 1,
-                                borderColor: colors.primary,
-                                flexDirection: "row",
-                                alignItems: "center",
-                                marginBottom: 0,
-                            }}
-                            onPress={() => {
-                                router.push({
-                                    pathname: "/signup",
-                                    params: {
-                                        mode: "edit",
-                                        username,
-                                    },
-                                });
+                                fontSize: 18,
+                                fontWeight: "700",
+                                color: colors.text,
                             }}
                         >
-                            <Text
-                                style={{
-                                    fontSize: 11,
-                                    color: colors.primary,
-                                    marginRight: 4,
-                                    fontWeight: "600",
-                                }}
-                            >
-                                내 정보 수정
-                            </Text>
-                            <Ionicons
-                                name="chevron-forward"
-                                size={14}
-                                color={colors.primary}
-                            />
-                        </Pressable>
-
-
+                            10,000원
+                        </Text>
                     </View>
                 </View>
             </View>
 
+            {/* 추가로 분리된 "추천/내 정보 관리" 섹션 */}
+            <View
+                style={{
+                    marginTop: 10,
+                    paddingTop: 16,
+                    paddingHorizontal: 16,
+                    paddingBottom: 8,
+                    borderRadius: 12,
+                    backgroundColor: colors.card,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                }}
+            >
+                <Text
+                    style={{
+                        fontSize: 18,
+                        fontWeight: "bold",
+                        color: colors.text,
+                        marginBottom: 8,
+                    }}
+                >
+                    내 정보 관리
+                </Text>
+                {/* 추천인 코드 */}
+                <View
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        paddingVertical: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                    }}
+                >
+                    <Ionicons
+                        name="key-outline"
+                        size={20}
+                        color={colors.primary}
+                        style={{ marginRight: 10 }}
+                    />
+                    <Text
+                        style={{
+                            fontSize: 15,
+                            color: colors.text,
+                        }}
+                    >
+                        추천인 코드 : 23542
+                    </Text>
+                </View>
+                {/* 내가 추천한 회원 */}
+                <Pressable
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        paddingVertical: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                    }}
+                    onPress={() => {
+                        router.push({
+                            pathname: "/signup",
+                            params: {
+                                mode: "edit",
+                                username,
+                            },
+                        });
+                    }}
+                >
+                    <Ionicons
+                        name="people-outline"
+                        size={20}
+                        color={colors.primary}
+                        style={{ marginRight: 10 }}
+                    />
+                    <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, color: colors.text }}>
+                            나를 추천한 회원
+                        </Text>
+                    </View>
+                    <Ionicons
+                        name="chevron-forward"
+                        size={18}
+                        color={colors.subText}
+                    />
+                </Pressable>
+                {/* 내 정보 수정 */}
+                <Pressable
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        paddingVertical: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                    }}
+                    onPress={() => {
+                        router.push({
+                            pathname: "/signup",
+                            params: {
+                                mode: "edit",
+                                username,
+                            },
+                        });
+                    }}
+                >
+                    <Ionicons
+                        name="create-outline"
+                        size={20}
+                        color={colors.primary}
+                        style={{ marginRight: 10 }}
+                    />
+                    <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, color: colors.text }}>
+                            내 정보 수정
+                        </Text>
+                    </View>
+                    <Ionicons
+                        name="chevron-forward"
+                        size={18}
+                        color={colors.subText}
+                    />
+                </Pressable>
+                {/* 내 포인트 적립 내역 */}
+                <Pressable
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        paddingVertical: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                    }}
+                    onPress={() => { }}
+                >
+                    <Ionicons
+                        name="star-outline"
+                        size={20}
+                        color={colors.primary}
+                        style={{ marginRight: 10 }}
+                    />
+                    <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, color: colors.text }}>
+                            내 포인트 적립 내역
+                        </Text>
+                    </View>
+                    <Ionicons
+                        name="chevron-forward"
+                        size={18}
+                        color={colors.subText}
+                    />
+                </Pressable>
+            </View>
+
+            {/* 내 캐시 관리 섹션 */}
+            <View
+                style={{
+                    padding: 16,
+                    marginTop: 10,
+                    borderRadius: 12,
+                    backgroundColor: colors.card,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                }}
+
+            >
+                <Text
+                    style={{
+                        fontSize: 18,
+                        fontWeight: "bold",
+                        color: colors.text,
+                        marginBottom: 8,
+                    }}
+                >
+                    내 캐시 관리
+                </Text>
+
+                <Pressable
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        paddingVertical: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                    }}
+                    onPress={() => { }}
+                >
+                    <Ionicons
+                        name="wallet-outline"
+                        size={20}
+                        color={colors.primary}
+                        style={{ marginRight: 10 }}
+                    />
+                    <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, color: colors.text }}>
+                            캐시 충전
+                        </Text>
+
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                </Pressable>
+
+                <Pressable
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        paddingTop: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                    }}
+                    onPress={() => { }}
+                >
+                    <Ionicons
+                        name="receipt-outline"
+                        size={20}
+                        color={colors.primary}
+                        style={{ marginRight: 10 }}
+                    />
+                    <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, color: colors.text }}>
+                            적립/사용 내역
+                        </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                </Pressable>
+            </View>
 
             {/* 내 글 관리 섹션 */}
             <View
@@ -276,7 +501,6 @@ export default function MyPagePreview() {
                     >
                         내 글 관리
                     </Text>
-
                 </View>
 
                 {/* 내 구인글 */}
@@ -350,85 +574,10 @@ export default function MyPagePreview() {
                         <Text style={{ fontSize: 15, color: colors.text }}>
                             내 광고글 ({mockCounts.ads})
                         </Text>
-
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />
                 </Pressable>
             </View>
-
-            {/* 내 포인트 관리 섹션 */}
-            <View
-                style={{
-                    padding: 16,
-                    marginTop: 10,
-                    borderRadius: 12,
-                    backgroundColor: colors.card,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                }}
-
-            >
-                <Text
-                    style={{
-                        fontSize: 18,
-                        fontWeight: "bold",
-                        color: colors.text,
-                        marginBottom: 8,
-                    }}
-                >
-                    내 포인트 관리
-                </Text>
-
-                <Pressable
-                    style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        paddingVertical: 10,
-                        borderTopWidth: 1,
-                        borderTopColor: colors.border,
-                    }}
-                    onPress={() => { }}
-                >
-                    <Ionicons
-                        name="wallet-outline"
-                        size={20}
-                        color={colors.primary}
-                        style={{ marginRight: 10 }}
-                    />
-                    <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 15, color: colors.text }}>
-                            캐시 충전
-                        </Text>
-
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
-                </Pressable>
-
-                <Pressable
-                    style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        paddingTop: 10,
-                        borderTopWidth: 1,
-                        borderTopColor: colors.border,
-                    }}
-                    onPress={() => { }}
-                >
-                    <Ionicons
-                        name="receipt-outline"
-                        size={20}
-                        color={colors.primary}
-                        style={{ marginRight: 10 }}
-                    />
-                    <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 15, color: colors.text }}>
-                            적립/사용 내역
-                        </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
-                </Pressable>
-            </View>
-
 
             {/* 질문 / 문의 섹션 */}
             <View
@@ -471,9 +620,57 @@ export default function MyPagePreview() {
                     />
                     <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 15, color: colors.text }}>
-                            Q&A 문의
+                             관리자 문의
                         </Text>
 
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                </Pressable>
+
+                <Pressable
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        paddingVertical: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                    }}
+                    onPress={() => router.push("/write3")}
+                >
+                    <Ionicons
+                        name="chatbubble-ellipses-outline"
+                        size={20}
+                        color={colors.primary}
+                        style={{ marginRight: 10 }}
+                    />
+                    <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, color: colors.text }}>
+                            건의사항
+                        </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                </Pressable>
+
+                <Pressable
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        paddingVertical: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                    }}
+                    onPress={handleLogout}
+                >
+                    <Ionicons
+                        name="log-out-outline"
+                        size={20}
+                        color={colors.primary}
+                        style={{ marginRight: 10 }}
+                    />
+                    <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, color: colors.text }}>
+                            로그아웃
+                        </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />
                 </Pressable>
@@ -501,6 +698,84 @@ export default function MyPagePreview() {
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />
                 </Pressable>
+            </View>
+
+            {/* 회사 정보 섹션 */}
+            <View
+                style={{
+                    paddingHorizontal: 16,
+                    paddingTop: 20,
+                    paddingBottom: 20,
+                    marginTop: 10,
+                    alignItems: "center",
+                }}
+            >
+                <Text
+                    style={{
+                        fontSize: 11,
+                        color: colors.subText,
+                        marginBottom: 2,
+                        lineHeight: 16,
+                        textAlign: "center",
+                    }}
+                >
+                    (주)대원파트너스 대표이사 김대원
+                </Text>
+              
+                <Text
+                    style={{
+                        fontSize: 11,
+                        color: colors.subText,
+                        marginBottom: 2,
+                        lineHeight: 16,
+                        textAlign: "center",
+                    }}
+                >
+                    경기도 평택시 고덕면 도시지원1길 116, 113호(지1지식산업센터)
+                </Text>
+                <Text
+                    style={{
+                        fontSize: 11,
+                        color: colors.subText,
+                        marginBottom: 2,
+                        lineHeight: 16,
+                        textAlign: "center",
+                    }}
+                >
+                    사업자등록번호 219-87-04066
+                </Text>
+                <Text
+                    style={{
+                        fontSize: 11,
+                        color: colors.subText,
+                        marginBottom: 2,
+                        lineHeight: 16,
+                        textAlign: "center",
+                    }}
+                >
+                    통신판매업신고번호 제2026-분양프로-0001호
+                </Text>
+                <Text
+                    style={{
+                        fontSize: 11,
+                        color: colors.subText,
+                        marginBottom: 2,
+                        lineHeight: 16,
+                        textAlign: "center",
+                    }}
+                >
+                    이메일 daewon469@naver.com
+                </Text>
+                <Text
+                    style={{
+                        fontSize: 11,
+                        color: colors.subText,
+                        lineHeight: 16,
+                        textAlign: "center",
+                    }}
+                >
+                    고객센터 031-664-1119
+                </Text>
             </View>
 
         </ScrollView>

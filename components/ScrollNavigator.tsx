@@ -35,34 +35,65 @@ export default function ScrollNavigator({
     thumbOpacity = 0.65,
     buttonOpacity = 1,
 }: Props) {
-    const { contentHeight, layoutHeight } = getMetrics();
+    // ✅ state로 높이 관리
+    const [contentHeight, setContentHeight] = useState(0);
+    const [layoutHeight, setLayoutHeight] = useState(0);
+    const [trackHeight, setTrackHeight] = useState(1);
 
-    const isScrollable = contentHeight > layoutHeight + 20;
-    if (!isScrollable) return null;
+    // getMetrics를 통해 state 업데이트
+    React.useEffect(() => {
+        const metrics = getMetrics();
+        setContentHeight(prev => {
+            if (prev !== metrics.contentHeight) {
+                return metrics.contentHeight;
+            }
+            return prev;
+        });
+        setLayoutHeight(prev => {
+            if (prev !== metrics.layoutHeight) {
+                return metrics.layoutHeight;
+            }
+            return prev;
+        });
+    }, [getMetrics]);
 
+    // 모든 hooks를 early return 전에 호출해야 함
     const safeContent = Math.max(contentHeight, 0);
     const safeLayout = Math.max(layoutHeight, 1);
     const maxScroll = Math.max(safeContent - safeLayout, 0);
-
-    // ✅ 핵심: 트랙 높이는 ref가 아니라 state로(그래야 translateY가 제대로 계산됨)
-    const [trackHeight, setTrackHeight] = useState(1);
-
+    
     // 트랙 높이 기반으로 thumb 계산
     const thumbHeight = useMemo(() => {
         // 트랙이 아직 측정 전이면 대충
         if (trackHeight <= 1) return 40;
+        if (safeContent <= 0 || safeLayout <= 0) return 40;
         const ratio = clamp(safeLayout / safeContent, 0, 1);
         const h = trackHeight * ratio;
         return clamp(h, 28, trackHeight);
     }, [trackHeight, safeLayout, safeContent]);
 
-    const maxTranslateY = Math.max(trackHeight - thumbHeight, 0);
+    // thumb의 하단이 트랙의 하단에 정확히 붙도록 계산
+    const maxTranslateY = useMemo(() => {
+        if (trackHeight <= 1 || thumbHeight <= 0) return 0;
+        return Math.max(trackHeight - thumbHeight, 0);
+    }, [trackHeight, thumbHeight]);
+    
+    // 안전한 interpolate 생성
+    const zeroValue = React.useRef(new Animated.Value(0)).current;
+    const translateY = useMemo(() => {
+        if (maxScroll > 0 && maxTranslateY > 0) {
+            return scrollY.interpolate({
+                inputRange: [0, maxScroll],
+                outputRange: [0, maxTranslateY],
+                extrapolate: "clamp",
+            });
+        }
+        return zeroValue;
+    }, [scrollY, maxScroll, maxTranslateY]);
 
-    const translateY = scrollY.interpolate({
-        inputRange: [0, maxScroll],
-        outputRange: [0, maxTranslateY + 3],
-        extrapolate: "clamp",
-    });
+    // early return은 모든 hooks 호출 후에
+    const isScrollable = contentHeight > layoutHeight + 20;
+    if (!isScrollable) return null;
 
     return (
         <View
@@ -126,8 +157,7 @@ const styles = StyleSheet.create({
     wrapper: {
         position: "absolute",
         right: 20,      // (2번에서 스크롤바 더 오른쪽으로 옮길 때 조정)
-        top: 8,
-        bottom: 72,
+
         width: 52,       // ✅ 34 -> 52 (공간 확보)
         alignItems: "flex-end", // ✅ center -> flex-end (트랙을 오른쪽 끝으로)
         justifyContent: "space-between",
@@ -148,9 +178,12 @@ const styles = StyleSheet.create({
         flex: 1,
         backgroundColor: "rgba(255,255,255,0.9)",
         overflow: "hidden",
+        borderRadius: 999,
+
     },
     thumb: {
         backgroundColor: "red", // thumb는 조금 더 진하게
+        borderRadius: 999,
     },
     buttons: {
         position: "absolute",

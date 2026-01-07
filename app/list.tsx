@@ -10,6 +10,7 @@ import { useDispatch, useSelector } from "react-redux";
 import ScrollNavigator from "../components/ScrollNavigator";
 import BottomBar from "../components/ui/BottomBar";
 import NewsPreviewSection from "../components/ui/newspreview";
+import PointEventModal from "../components/ui/PointEventModal";
 import PostCard from "../components/ui/postcard";
 import PostCard2 from "../components/ui/postcard2";
 import PostCard3 from "../components/ui/postcard3";
@@ -23,8 +24,8 @@ const normalizeCity = (v?: string) =>
 export default function Postlist() {
   const dispatch = useDispatch();
   const [exitConfirmVisible, setExitConfirmVisible] = useState(false);
-  const contentHeightRef = useRef(1);
-  const layoutHeightRef = useRef(1);
+  const [contentHeight, setContentHeight] = useState(1);
+  const [layoutHeight, setLayoutHeight] = useState(1);
   const [storedIsLogin, setStoredIsLogin] = useState<boolean>(false);
   const [username, setUsername] = useState<string | undefined>(undefined);
   const [items, setItems] = useState<Post[]>([]);
@@ -42,6 +43,7 @@ export default function Postlist() {
   const scrollY = useRef(new Animated.Value(0)).current;
   const listRef = useRef<FlatList>(null);
   const lastBackPressed = useRef<number>(0);
+  const [pointEventModalVisible, setPointEventModalVisible] = useState(false);
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -91,6 +93,35 @@ export default function Postlist() {
     setCursor(undefined);
     setCurrentPage(1);
   }, [selectedProvince, selectedCity]);
+
+  // 팝업 표시 여부 확인 (화면 진입 시)
+  useFocusEffect(
+    useCallback(() => {
+      const checkAndShowPopup = async () => {
+        try {
+          const today = new Date().toISOString().split("T")[0]; // YYYY-MM-DD 형식
+          const dontShowDate = await SecureStore.getItemAsync("pointEventDontShowDate");
+          
+          if (dontShowDate !== today) {
+            setPointEventModalVisible(true);
+          }
+        } catch (e) {
+          console.warn("팝업 표시 확인 오류:", e);
+        }
+      };
+      
+      checkAndShowPopup();
+    }, [])
+  );
+
+  const handleDontShowToday = async () => {
+    try {
+      const today = new Date().toISOString().split("T")[0];
+      await SecureStore.setItemAsync("pointEventDontShowDate", today);
+    } catch (e) {
+      console.warn("팝업 숨김 설정 오류:", e);
+    }
+  };
 
   const load = useCallback(
     async (reset = false) => {
@@ -162,6 +193,10 @@ export default function Postlist() {
     pageNumbers.push(p);
   }
 
+  const getMetrics = useCallback(() => ({
+    contentHeight,
+    layoutHeight,
+  }), [contentHeight, layoutHeight]);
 
   return (
     <View style={{ flex: 1 }}>
@@ -205,15 +240,15 @@ export default function Postlist() {
 
       <FlatList
         onContentSizeChange={(_, h) => {
-          contentHeightRef.current = h;
+          setContentHeight(h);
         }}
 
         onLayout={(e) => {
-          layoutHeightRef.current =
-            e.nativeEvent.layout.height - BOTTOM_BAR_HEIGHT;
+          setLayoutHeight(e.nativeEvent.layout.height - BOTTOM_BAR_HEIGHT);
         }}
         showsVerticalScrollIndicator={false}
         style={{ flex: 1, backgroundColor: "#E5C196", paddingHorizontal: 10, paddingTop: 3 }}
+        contentContainerStyle={{ paddingBottom: BOTTOM_BAR_HEIGHT + 2 }}
         data={paginatedItems}
         ref={listRef}
         keyExtractor={(p) => String(p.id)}
@@ -460,10 +495,7 @@ export default function Postlist() {
       />
       <ScrollNavigator
         scrollY={scrollY}
-        getMetrics={() => ({
-          contentHeight: contentHeightRef.current,
-          layoutHeight: layoutHeightRef.current,
-        })}
+        getMetrics={getMetrics}
         rightOffset={0}
         onTop={() =>
           listRef.current?.scrollToOffset({
@@ -474,13 +506,13 @@ export default function Postlist() {
         onBottom={() =>
           listRef.current?.scrollToOffset({
             offset: Math.max(
-              contentHeightRef.current - layoutHeightRef.current,
+              contentHeight - layoutHeight,
               0
             ),
             animated: true,
           })
         }
-        bottomOffset={BOTTOM_BAR_HEIGHT + 5}
+        bottomOffset={BOTTOM_BAR_HEIGHT+0}
         topOffset={0}
         trackOpacity={0.6}
         thumbOpacity={1.0}
@@ -555,6 +587,11 @@ export default function Postlist() {
         </Pressable>
       </Modal>
 
+      <PointEventModal
+        visible={pointEventModalVisible}
+        onClose={() => setPointEventModalVisible(false)}
+        onDontShowToday={handleDontShowToday}
+      />
 
       <BottomBar />
     </View>
