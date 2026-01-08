@@ -5,7 +5,7 @@ import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, useColorScheme, View } from "react-native";
 import { useDispatch } from "react-redux";
-import { Auth } from "../lib/api";
+import { Auth, type MyPageSummaryResponse } from "../lib/api";
 export default function MyPagePreview() {
     const scheme = useColorScheme();
     const isDark = scheme === "dark";
@@ -13,10 +13,7 @@ export default function MyPagePreview() {
 
     const [username, setUsername] = useState<string | null>(null);
 
-    const [summary, setSummary] = useState<{
-        signup_date: string | null;
-        posts: { type1: number; type3: number; type4: number };
-    } | null>(null);
+    const [summary, setSummary] = useState<MyPageSummaryResponse | null>(null);
 
 
     const colors = {
@@ -36,17 +33,35 @@ export default function MyPagePreview() {
 
     useEffect(() => {
         (async () => {
-            const stored = await SecureStore.getItemAsync("username");
-            if (!stored) return;
+            try {
+                const stored = await SecureStore.getItemAsync("username");
+                if (!stored) {
+                    console.warn("myboard: username not found in SecureStore");
+                    return;
+                }
 
-            setUsername(stored);
+                setUsername(stored);
 
-            const res = await Auth.getMyPageSummary(stored);
-            if (res.status === 0) {
-                setSummary({
-                    signup_date: res.signup_date,
-                    posts: res.posts,
-                });
+                const res = await Auth.getMyPageSummary(stored);
+                console.log("myboard: getMyPageSummary response:", res);
+                
+                if (res.status === 0) {
+                    setSummary({
+                        status: res.status,
+                        signup_date: res.signup_date,
+                        posts: res.posts,
+                        point_balance: res.point_balance ?? 0,
+                        cash_balance: res.cash_balance ?? 0,
+                        admin_acknowledged: res.admin_acknowledged ?? false,
+                        referral_code: res.referral_code ?? null,
+                    });
+                } else {
+                    console.error("myboard: getMyPageSummary failed with status:", res.status);
+                    Alert.alert("오류", "회원 정보를 불러올 수 없습니다.");
+                }
+            } catch (error) {
+                console.error("myboard: error loading user data:", error);
+                Alert.alert("오류", "회원 정보를 불러오는데 실패했습니다.");
             }
         })();
     }, []);
@@ -211,7 +226,7 @@ export default function MyPagePreview() {
                                 color: colors.text,
                             }}
                         >
-                            10,000점
+                            {summary?.point_balance?.toLocaleString() || 0}점
                         </Text>
                     </View>
                     <View
@@ -244,7 +259,7 @@ export default function MyPagePreview() {
                                 color: colors.text,
                             }}
                         >
-                            10,000원
+                            {summary?.cash_balance?.toLocaleString() || 0}원
                         </Text>
                     </View>
                 </View>
@@ -295,7 +310,7 @@ export default function MyPagePreview() {
                             color: colors.text,
                         }}
                     >
-                        추천인 코드 : 23542
+                        추천인 코드 : {summary?.referral_code || "없음"}
                     </Text>
                 </View>
                 {/* 내가 추천한 회원 */}
@@ -694,6 +709,99 @@ export default function MyPagePreview() {
                     <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 15, color: colors.text }}>
                             회원 탈퇴
+                        </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                </Pressable>
+            </View>
+
+            {/* 관리자 카드 섹션 */}
+            <View
+                style={{
+                    padding: 16,
+                    borderRadius: 12,
+                    marginTop: 10,
+                    backgroundColor: colors.card,
+                    borderWidth: 1,
+                    borderColor: colors.border,
+                }}
+            >
+                <Text
+                    style={{
+                        fontSize: 18,
+                        fontWeight: "bold",
+                        color: colors.text,
+                        marginBottom: 8,
+                    }}
+                >
+                    관리자 메뉴
+                </Text>
+                <Pressable
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        paddingVertical: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                    }}
+                    onPress={() => router.push("/admin/usersearch")}
+                >
+                    <Ionicons
+                        name="search-outline"
+                        size={20}
+                        color={colors.primary}
+                        style={{ marginRight: 10 }}
+                    />
+                    <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, color: colors.text }}>
+                            회원 검색
+                        </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                </Pressable>
+                <Pressable
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        paddingVertical: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                    }}
+                    onPress={() => router.push("/admin/point")}
+                >
+                    <Ionicons
+                        name="gift-outline"
+                        size={20}
+                        color={colors.primary}
+                        style={{ marginRight: 10 }}
+                    />
+                    <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, color: colors.text }}>
+                            포인트 지급
+                        </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                </Pressable>
+                <Pressable
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        // 문의 카드처럼 "마지막 항목"은 아래쪽이 두꺼워 보이지 않게 top padding만 적용
+                        paddingTop: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                    }}
+                    onPress={() => router.push("/admin/banposts")}
+                >
+                    <Ionicons
+                        name="remove-circle-outline"
+                        size={20}
+                        color={colors.primary}
+                        style={{ marginRight: 10 }}
+                    />
+                    <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, color: colors.text }}>
+                            글 제한 현황
                         </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />

@@ -39,9 +39,9 @@ export default function SignupScreen() {
         const res = await Auth.getUser(originalUsername);
         if (res.status === 0 && res.user) {
           setUserName(res.user.username);
-          setName(res.user.name);
-          setPhoneNumber(res.user.phone_number);
-          setRegion(res.user.region);
+          setName(res.user.name || "");
+          setPhoneNumber(res.user.phone_number || "");
+          setRegion(res.user.region || "");
         } else {
           Alert.alert("오류", "회원 정보를 불러올 수 없습니다.");
         }
@@ -54,6 +54,26 @@ export default function SignupScreen() {
   }, [isEditMode, originalUsername]);
 
   const submit = async () => {
+    // 입력 검증
+    if (!isEditMode) {
+      if (!username.trim()) {
+        Alert.alert("알림", "닉네임을 입력해주세요.");
+        return;
+      }
+      if (username.trim().length < 2) {
+        Alert.alert("알림", "닉네임은 최소 2글자 이상이어야 합니다.");
+        return;
+      }
+      if (!password || password.length < 2) {
+        Alert.alert("알림", "비밀번호는 최소 2글자 이상이어야 합니다.");
+        return;
+      }
+      if (password !== password_confirm) {
+        Alert.alert("알림", "비밀번호가 일치하지 않습니다.");
+        return;
+      }
+    }
+
     if (isEditMode) {
       try {
         const payload: {
@@ -64,13 +84,25 @@ export default function SignupScreen() {
           phone_number?: string;
           region?: string;
         } = {
-          username,
-          name,
-          phone_number: phoneNumber,
-          region,
+          username: username.trim() || undefined,
+          name: name.trim() || undefined,
+          phone_number: phoneNumber.trim() || undefined,
+          region: region.trim() || undefined,
         };
 
         if (password || password_confirm) {
+          if (!password || !password_confirm) {
+            Alert.alert("알림", "비밀번호 변경 시 비밀번호와 확인을 모두 입력해주세요.");
+            return;
+          }
+          if (password.length < 2) {
+            Alert.alert("알림", "비밀번호는 최소 2글자 이상이어야 합니다.");
+            return;
+          }
+          if (password !== password_confirm) {
+            Alert.alert("알림", "비밀번호가 일치하지 않습니다.");
+            return;
+          }
           payload.password = password;
           payload.password_confirm = password_confirm;
         }
@@ -95,18 +127,19 @@ export default function SignupScreen() {
 
         Alert.alert("오류", "알 수 없는 오류가 발생했습니다. 다시 시도해주세요.");
       } catch (e: any) {
-        Alert.alert("수정 실패", e?.response?.data?.detail ?? "잠시 후 다시 시도해주세요.");
+        const errorMessage = e?.response?.data?.detail || e?.message || "잠시 후 다시 시도해주세요.";
+        Alert.alert("수정 실패", errorMessage);
       }
 
     } else {
       try {
         const res = await Auth.signUp(
-          username,
+          username.trim(),
           password,
           password_confirm,
-          name,
-          phoneNumber,
-          region
+          name.trim() || undefined,
+          phoneNumber.trim() || undefined,
+          region.trim() || undefined
         );
         if (res.status === 0) {
           Alert.alert("알림", "회원가입 성공!");
@@ -140,7 +173,30 @@ export default function SignupScreen() {
         }
         Alert.alert("오류", "알 수 없는 오류가 발생했습니다. 다시 시도해주세요.");
       } catch (e: any) {
-        Alert.alert("알림", "닉네임[ID]과 비밀번호는 최소한 두 글자 이상이여야 합니다!");
+        const status = e?.response?.status;
+        const detail = e?.response?.data?.detail || e?.message || "";
+        
+        // referral_code 생성 실패 (HTTP 409)
+        if (status === 409) {
+          if (detail.includes("referral_code")) {
+            Alert.alert(
+              "회원가입 실패",
+              "추천인 코드 생성에 실패했습니다. 관리자에게 문의해주세요."
+            );
+          } else {
+            Alert.alert("회원가입 실패", detail || "코드 생성 중 오류가 발생했습니다.");
+          }
+          return;
+        }
+        
+        // 네트워크 에러나 기타 에러
+        if (status === 400) {
+          Alert.alert("입력 오류", detail || "입력 정보를 확인해주세요.");
+        } else if (status === 500) {
+          Alert.alert("서버 오류", "서버에 문제가 발생했습니다. 잠시 후 다시 시도해주세요.");
+        } else {
+          Alert.alert("회원가입 실패", detail || "알 수 없는 오류가 발생했습니다. 다시 시도해주세요.");
+        }
       }
     }
   };

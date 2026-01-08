@@ -30,8 +30,8 @@ export default function Postlist() {
   const [username, setUsername] = useState<string | undefined>(undefined);
   const [items, setItems] = useState<Post[]>([]);
   const [cursor, setCursor] = useState<string | undefined>();
+  const [pageCursors, setPageCursors] = useState<Map<number, string>>(new Map()); // 페이지별 cursor 저장
   const [refreshing, setRefreshing] = useState(false);
-  const [loadingMore, setLoadingMore] = useState(false);
   const loadingRef = useRef(false);
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
@@ -40,6 +40,7 @@ export default function Postlist() {
   );
   const BOTTOM_BAR_HEIGHT = 61;
   const [currentPage, setCurrentPage] = useState(1);
+  const [loading, setLoading] = useState(false);
   const scrollY = useRef(new Animated.Value(0)).current;
   const listRef = useRef<FlatList>(null);
   const lastBackPressed = useRef<number>(0);
@@ -92,6 +93,8 @@ export default function Postlist() {
   useEffect(() => {
     setCursor(undefined);
     setCurrentPage(1);
+    setPageCursors(new Map());
+    setItems([]);
   }, [selectedProvince, selectedCity]);
 
   // 팝업 표시 여부 확인 (화면 진입 시)
@@ -124,54 +127,122 @@ export default function Postlist() {
   };
 
   const load = useCallback(
-    async (reset = false) => {
+    async (pageNum: number, reset = false) => {
       if (loadingRef.current) return;
       loadingRef.current = true;
+      setLoading(true);
 
-      const { items: fetchedItems = [], next_cursor } = await Posts.list(
-        reset
-          ? { username, status: "published" }
-          : { username, cursor, status: "published" }
-      );
+      try {
+        // 서버 측 지역 필터링 사용
+        const province = selectedProvince === "전체" ? undefined : selectedProvince;
+        const city = selectedCity === "전체" ? undefined : selectedCity;
 
-      const filteredItems = fetchedItems.filter((p) => {
-        if (selectedProvince === "전체") return true;
-        if (p.province !== selectedProvince) return false;
-        if (selectedCity === "전체") return true;
-        return normalizeCity(p.city) === normalizeCity(selectedCity);
-      });
+        // 페이지별 cursor 가져오기
+        let pageCursor: string | undefined = undefined;
+        if (pageNum > 1) {
+          // 이전 페이지들의 cursor를 순차적으로 사용하여 현재 페이지까지 이동
+          // 단순화: 첫 페이지부터 순차적으로 로드
+          const prevCursor = pageCursors.get(pageNum - 1);
+          if (prevCursor) {
+            pageCursor = prevCursor;
+          } else {
+            // 이전 페이지의 데이터가 없으면 첫 페이지부터 로드
+            pageCursor = undefined;
+          }
+        }
 
-      setItems((prev) => (reset ? filteredItems : [...prev, ...filteredItems]));
-      setCursor(next_cursor);
-      loadingRef.current = false;
+        const { items: fetchedItems = [], next_cursor } = await Posts.list({
+          username,
+          cursor: reset ? undefined : pageCursor,
+          status: "published",
+          limit: PAGE_SIZE,
+          province,
+          city
+        });
+
+        if (reset || pageNum === 1) {
+          setItems(fetchedItems);
+          setPageCursors(new Map());
+          if (next_cursor) {
+            setPageCursors(new Map([[1, next_cursor]]));
+          }
+        } else {
+          // 기존 아이템에 추가
+          setItems((prev) => [...prev, ...fetchedItems]);
+          if (next_cursor) {
+            setPageCursors((prev) => new Map(prev).set(pageNum, next_cursor));
+          }
+        }
+        setCursor(next_cursor);
+      } finally {
+        loadingRef.current = false;
+        setLoading(false);
+      }
     },
-    [cursor, selectedProvince, selectedCity, username]
+    [selectedProvince, selectedCity, username, pageCursors]
+  );
+
+  // 페이지 변경 시 해당 페이지 데이터 로드
+  const loadPage = useCallback(
+    async (pageNum: number) => {
+      if (pageNum === currentPage) return; // 이미 해당 페이지
+      
+      // 필요한 페이지까지의 데이터가 있는지 확인
+      const maxLoadedPage = pageCursors.size === 0 ? 0 : Math.max(...Array.from(pageCursors.keys()));
+      
+      if (pageNum <= maxLoadedPage) {
+        // 이미 로드된 페이지면 바로 표시
+        setCurrentPage(pageNum);
+        // 해당 페이지의 데이터만 표시하도록 items에서 추출
+        // 단순화: 모든 로드된 데이터를 유지하고 표시만 변경
+        return;
+      }
+      
+      // 필요한 페이지까지 순차적으로 로드
+      for (let p = Math.max(1, maxLoadedPage + 1); p <= pageNum; p++) {
+        await load(p, p === 1 && maxLoadedPage === 0);
+      }
+      setCurrentPage(pageNum);
+    },
+    [load, pageCursors, currentPage]
   );
 
   useFocusEffect(
     useCallback(() => {
       (async () => {
         setRefreshing(true);
-        await load(true);
+        await load(1, true);
         setRefreshing(false);
       })();
     }, [load])
   );
 
-  const { type1Items, type2Items, type3Items } = useMemo(() => {
+  // card_type별 정렬 (type1, type2, type3 순서)
+  const orderedItems = useMemo(() => {
     if (!items || items.length === 0) {
-      return { type1Items: [] as Post[], type2Items: [] as Post[], type3Items: [] as Post[] };
+      return [];
     }
-    return {
-      type1Items: items.filter((p) => p.card_type === 1),
-      type2Items: items.filter((p) => p.card_type === 2),
-      type3Items: items.filter((p) => p.card_type === 3)
-    };
+    const type1Items = items.filter((p) => p.card_type === 1);
+    const type2Items = items.filter((p) => p.card_type === 2);
+    const type3Items = items.filter((p) => p.card_type === 3);
+    return [...type1Items, ...type2Items, ...type3Items];
   }, [items]);
 
-  const orderedItems = [...type1Items, ...type2Items, ...type3Items];
+  // 현재 페이지의 아이템만 표시
+  // 각 페이지는 PAGE_SIZE(100)개의 아이템을 가져오므로,
+  // 현재 페이지 범위의 데이터만 표시
+  const paginatedItems = useMemo(() => {
+    const startIndex = (currentPage - 1) * PAGE_SIZE;
+    const endIndex = startIndex + PAGE_SIZE;
+    return orderedItems.slice(startIndex, endIndex);
+  }, [orderedItems, currentPage]);
 
-  const totalPages = Math.max(1, Math.ceil(orderedItems.length / PAGE_SIZE));
+  // 다음 페이지가 있는지 확인 (cursor가 있으면 다음 페이지 있음)
+  const hasNextPage = !!cursor;
+  // 실제 로드된 아이템이 100개를 넘으면 페이지 바 표시 (다음 페이지가 있으면 항상 표시)
+  const shouldShowPagination = orderedItems.length > PAGE_SIZE || hasNextPage;
+  // 전체 페이지 수 계산 (다음 페이지가 있으면 현재+1, 없으면 현재 페이지만)
+  const totalPages = hasNextPage ? currentPage + 1 : Math.max(1, Math.ceil(orderedItems.length / PAGE_SIZE));
 
   const regionLabel =
     convertRegionName(selectedProvince) === "전체"
@@ -180,18 +251,16 @@ export default function Postlist() {
         ? selectedProvince
         : `${convertRegionName(selectedProvince)} ${selectedCity}`;
 
-  const paginatedItems = useMemo(() => {
-    const startIndex = (currentPage - 1) * PAGE_SIZE;
-    const endIndex = startIndex + PAGE_SIZE;
-    return orderedItems.slice(startIndex, endIndex);
-  }, [orderedItems, currentPage]);
-
+  // 페이지 번호 계산 (1, 2, 3... 형태로 표시)
   const startPage = Math.floor((currentPage - 1) / 5) * 5 + 1;
   const endPage = Math.min(startPage + 4, totalPages);
-  const pageNumbers = [];
-  for (let p = startPage; p <= endPage; p++) {
-    pageNumbers.push(p);
-  }
+  const pageNumbers = useMemo(() => {
+    const nums: number[] = [];
+    for (let p = startPage; p <= endPage; p++) {
+      nums.push(p);
+    }
+    return nums;
+  }, [startPage, endPage]);
 
   const getMetrics = useCallback(() => ({
     contentHeight,
@@ -240,11 +309,16 @@ export default function Postlist() {
 
       <FlatList
         onContentSizeChange={(_, h) => {
-          setContentHeight(h);
+          // 소수점/반올림 오차로 maxScroll이 1~2px 부족해지는 문제 방지
+          // contentHeight는 올림 처리해서 "바닥"에 정확히 닿도록 보정
+          setContentHeight(Math.ceil(h));
         }}
 
         onLayout={(e) => {
-          setLayoutHeight(e.nativeEvent.layout.height - BOTTOM_BAR_HEIGHT);
+          // layoutHeight는 "실제 FlatList 레이아웃 높이" 그대로 써야
+          // contentHeight - layoutHeight (=실제 스크롤 가능 범위)와 정확히 맞습니다.
+          // 하단 바(BottomBar) 보정은 contentContainerStyle.paddingBottom / ScrollNavigator.bottomOffset로 처리.
+          setLayoutHeight(Math.floor(e.nativeEvent.layout.height));
         }}
         showsVerticalScrollIndicator={false}
         style={{ flex: 1, backgroundColor: "#E5C196", paddingHorizontal: 10, paddingTop: 3 }}
@@ -399,27 +473,22 @@ export default function Postlist() {
             refreshing={refreshing}
             onRefresh={async () => {
               setCursor(undefined);
+              setPageCursors(new Map());
+              setCurrentPage(1);
               setRefreshing(true);
-              await load(true);
+              await load(1, true);
               setRefreshing(false);
-
             }}
           />
         }
-        onEndReachedThreshold={0.3}
-        onEndReached={async () => {
-          if (!cursor || loadingMore) return;
-          setLoadingMore(true);
-          await load(false);
-          setLoadingMore(false);
-        }}
         ListFooterComponent={
-          totalPages > 1 ? (
+          shouldShowPagination && totalPages > 1 ? (
             <View
               style={{
                 paddingVertical: 10,
                 justifyContent: "center",
                 alignItems: "center",
+                backgroundColor: "#E5C196",
               }}
             >
               <View
@@ -427,44 +496,47 @@ export default function Postlist() {
                   flexDirection: "row",
                   alignItems: "center",
                   justifyContent: "center",
+                  gap: 4,
                 }}
               >
                 {startPage > 1 && (
                   <TouchableOpacity
-                    onPress={() => setCurrentPage(startPage - 1)}
+                    onPress={() => loadPage(startPage - 1)}
+                    disabled={loading}
                     style={{
-                      paddingHorizontal: 8,
-                      paddingVertical: 4,
-                      marginHorizontal: 2,
+                      paddingHorizontal: 10,
+                      paddingVertical: 8,
                       borderRadius: 6,
                       borderWidth: 1,
-                      borderColor: "black",
-                      backgroundColor: "white",
+                      borderColor: "#333",
+                      backgroundColor: "#fff",
                     }}
                   >
-                    <Text style={{ fontSize: 16 }}>{"<"}</Text>
+                    <Text style={{ fontSize: 16, fontWeight: "600" }}>{"<"}</Text>
                   </TouchableOpacity>
                 )}
 
                 {pageNumbers.map((p) => (
                   <TouchableOpacity
                     key={p}
-                    onPress={() => setCurrentPage(p)}
+                    onPress={() => !loading && loadPage(p)}
+                    disabled={loading}
                     style={{
-                      paddingHorizontal: 10,
-                      paddingVertical: 6,
-                      marginHorizontal: 2,
+                      paddingHorizontal: 12,
+                      paddingVertical: 8,
                       borderRadius: 6,
                       borderWidth: 1,
-                      borderColor: "black",
-                      backgroundColor:
-                        p === currentPage ? "#4A6CF7" : "white",
+                      borderColor: p === currentPage ? "#4A6CF7" : "#333",
+                      backgroundColor: p === currentPage ? "#4A6CF7" : "#fff",
+                      minWidth: 40,
+                      alignItems: "center",
                     }}
                   >
                     <Text
                       style={{
                         fontSize: 16,
-                        color: p === currentPage ? "white" : "black",
+                        fontWeight: p === currentPage ? "700" : "500",
+                        color: p === currentPage ? "#fff" : "#000",
                       }}
                     >
                       {p}
@@ -474,18 +546,18 @@ export default function Postlist() {
 
                 {endPage < totalPages && (
                   <TouchableOpacity
-                    onPress={() => setCurrentPage(endPage + 1)}
+                    onPress={() => loadPage(endPage + 1)}
+                    disabled={loading}
                     style={{
-                      paddingHorizontal: 8,
-                      paddingVertical: 4,
-                      marginHorizontal: 2,
+                      paddingHorizontal: 10,
+                      paddingVertical: 8,
                       borderRadius: 6,
                       borderWidth: 1,
-                      borderColor: "black",
-                      backgroundColor: "white",
+                      borderColor: "#333",
+                      backgroundColor: "#fff",
                     }}
                   >
-                    <Text style={{ fontSize: 16 }}>{">"}</Text>
+                    <Text style={{ fontSize: 16, fontWeight: "600" }}>{">"}</Text>
                   </TouchableOpacity>
                 )}
               </View>
@@ -505,14 +577,12 @@ export default function Postlist() {
         }
         onBottom={() =>
           listRef.current?.scrollToOffset({
-            offset: Math.max(
-              contentHeight - layoutHeight,
-              0
-            ),
+            // FlatList의 실제 최대 오프셋 = contentHeight - layoutHeight
+            offset: Math.max(Math.ceil(contentHeight - layoutHeight), 0),
             animated: true,
           })
         }
-        bottomOffset={BOTTOM_BAR_HEIGHT+0}
+        bottomOffset={BOTTOM_BAR_HEIGHT + 2}
         topOffset={0}
         trackOpacity={0.6}
         thumbOpacity={1.0}

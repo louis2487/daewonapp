@@ -42,6 +42,37 @@ api.interceptors.response.use(
 
 export type AuthResponse = { user_id: number; token: string };
 
+export type User = {
+  username: string;
+  name: string | null;
+  phone_number: string | null;
+  region: string | null;
+  signup_date: string | null;
+  point_balance: number;
+  cash_balance: number;
+  admin_acknowledged: boolean;
+  referral_code: string | null;
+};
+
+export type UserResponse = {
+  status: number;
+  user?: User;
+};
+
+export type MyPageSummaryResponse = {
+  status: number;
+  signup_date: string | null;
+  posts: {
+    type1: number;
+    type3: number;
+    type4: number;
+  };
+  point_balance?: number;
+  cash_balance?: number;
+  admin_acknowledged?: boolean;
+  referral_code?: string | null;
+};
+
 export type Post = {
   id: number;
   author: { id: number; username: string; avatarUrl?: string };
@@ -130,7 +161,7 @@ export const Auth = {
     store.dispatch(clearToken());
   },
 
-  getUser: async (username: string) => {
+  getUser: async (username: string): Promise<UserResponse> => {
     const { data } = await api.get(`/community/user/${encodeURIComponent(username)}`);
     return data;
   },
@@ -155,9 +186,43 @@ export const Auth = {
     return data;
   },
 
-  getMyPageSummary: async (username: string) => {
-    const { data } = await api.get(`/community/mypage/${encodeURIComponent(username)}`);
-    return data;
+  getMyPageSummary: async (username: string): Promise<MyPageSummaryResponse> => {
+    try {
+      const { data } = await api.get(`/community/mypage/${encodeURIComponent(username)}`);
+      // 응답 데이터가 없거나 형식이 맞지 않을 경우 기본값 반환
+      if (!data) {
+        console.warn("getMyPageSummary: empty response");
+        return {
+          status: 1,
+          signup_date: null,
+          posts: { type1: 0, type3: 0, type4: 0 },
+          point_balance: 0,
+          cash_balance: 0,
+          admin_acknowledged: false,
+          referral_code: null,
+        };
+      }
+      // 기본값 보장
+      return {
+        ...data,
+        point_balance: data.point_balance ?? 0,
+        cash_balance: data.cash_balance ?? 0,
+        admin_acknowledged: data.admin_acknowledged ?? false,
+        referral_code: data.referral_code ?? null,
+      };
+    } catch (error: any) {
+      console.error("getMyPageSummary error:", error?.response?.data || error?.message || error);
+      // 에러 발생 시 기본값 반환
+      return {
+        status: 1,
+        signup_date: null,
+        posts: { type1: 0, type3: 0, type4: 0 },
+        point_balance: 0,
+        cash_balance: 0,
+        admin_acknowledged: false,
+        referral_code: null,
+      };
+    }
   },
 };
 
@@ -170,14 +235,18 @@ export const Posts = {
       username?: string;
       cursor?: string;
       status?: "published" | "closed";
-      limit?: number
+      limit?: number;
+      province?: string;
+      city?: string;
     }
   ): Promise<{ items: Post[]; next_cursor?: string }> => {
     const params: Record<string, any> = {};
     if (opts?.username) params.username = opts.username;
     if (opts?.cursor) params.cursor = opts.cursor;
     if (opts?.status) params.status = opts.status;
-    if (opts?.limit) params.limit = opts.limit;
+    params.limit = opts?.limit ?? 100; // 기본값 100
+    if (opts?.province) params.province = opts.province;
+    if (opts?.city) params.city = opts.city;
     try {
       const { data } = await api.get("/community/posts", { params });
       return data ?? { items: [], next_cursor: undefined };
@@ -193,6 +262,8 @@ export const Posts = {
       cursor?: string;
       status?: "published" | "closed";
       limit?: number;
+      province?: string;
+      city?: string;
     }
   ): Promise<{ items: Post[]; next_cursor?: string }> => {
     const params: Record<string, any> = {};
@@ -200,7 +271,9 @@ export const Posts = {
     if (opts?.username) params.username = opts.username;
     if (opts?.cursor) params.cursor = opts.cursor;
     if (opts?.status) params.status = opts.status;
-    if (opts?.limit) params.limit = opts.limit;
+    params.limit = opts?.limit ?? 100; // 기본값 100
+    if (opts?.province) params.province = opts.province;
+    if (opts?.city) params.city = opts.city;
 
     try {
       const { data } = await api.get(`/community/posts/type/${postType}`, { params });
