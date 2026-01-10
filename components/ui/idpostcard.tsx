@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import {
   Dimensions,
   Image,
+  Linking,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -21,6 +22,7 @@ const screenWidth = Dimensions.get("window").width;
 export default function Postcard_detail({ post }: { post: Post }) {
   const [showWorkModal, setShowWorkModal] = useState(false);
   const [showBizModal, setShowBizModal] = useState(false);
+  const BOTTOM_ACTION_BAR_HEIGHT = 66;
 
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
@@ -107,9 +109,42 @@ export default function Postcard_detail({ post }: { post: Post }) {
       value: post.item4_sup+"원" || "지원",
     });
   }
+
+  const contactDigits = (post.agency_call ?? "").replace(/[^0-9]/g, "");
+  const openPhone = async () => {
+    if (!contactDigits) {
+      alert("연락처가 없습니다.");
+      return;
+    }
+    const url = `tel:${contactDigits}`;
+    const canOpen = await Linking.canOpenURL(url);
+    if (!canOpen) {
+      alert("전화 앱을 열 수 없습니다.");
+      return;
+    }
+    await Linking.openURL(url);
+  };
+
+  const openSms = async () => {
+    if (!contactDigits) {
+      alert("연락처가 없습니다.");
+      return;
+    }
+    const url = `sms:${contactDigits}`;
+    const canOpen = await Linking.canOpenURL(url);
+    if (!canOpen) {
+      alert("문자 앱을 열 수 없습니다.");
+      return;
+    }
+    await Linking.openURL(url);
+  };
+
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView style={{ backgroundColor: colors.background, paddingHorizontal: 10 }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: colors.background, position: "relative" }}>
+      <ScrollView
+        style={{ backgroundColor: colors.background, paddingHorizontal: 10 }}
+        contentContainerStyle={{ paddingBottom: BOTTOM_ACTION_BAR_HEIGHT + 16 }}
+      >
         <Link href={{ pathname: "/[id]", params: { id: post.id } }} asChild>
           <Pressable
             style={{
@@ -386,6 +421,58 @@ export default function Postcard_detail({ post }: { post: Post }) {
           </Pressable>
         </Link>
       </ScrollView>
+
+      {/* 스크롤해도 사라지지 않는 하단 전화/문자 버튼 */}
+      <View
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          height: BOTTOM_ACTION_BAR_HEIGHT,
+          backgroundColor: colors.card,
+          borderTopWidth: 1,
+          borderTopColor: colors.border,
+          paddingHorizontal: 12,
+          paddingVertical: 10,
+          justifyContent: "center",
+        }}
+      >
+        <View style={{ flexDirection: "row" }}>
+          <Pressable
+            onPress={openPhone}
+            disabled={!contactDigits}
+            style={({ pressed }) => ({
+              flex: 1,
+              marginRight: 8,
+              height: 40,
+              borderRadius: 10,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: !contactDigits ? "#999" : "#2E7D32",
+              opacity: pressed ? 0.85 : 1,
+            })}
+          >
+            <Text style={{ color: "white", fontWeight: "700" }}>전화</Text>
+          </Pressable>
+
+          <Pressable
+            onPress={openSms}
+            disabled={!contactDigits}
+            style={({ pressed }) => ({
+              flex: 1,
+              height: 40,
+              borderRadius: 10,
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: !contactDigits ? "#999" : "#1565C0",
+              opacity: pressed ? 0.85 : 1,
+            })}
+          >
+            <Text style={{ color: "white", fontWeight: "700" }}>문자</Text>
+          </Pressable>
+        </View>
+      </View>
     </SafeAreaView>
   );
 

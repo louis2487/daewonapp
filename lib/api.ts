@@ -1,9 +1,9 @@
 import axios, {
-  AxiosError,
-  AxiosHeaders,
-  AxiosInstance,
-  AxiosResponse,
-  InternalAxiosRequestConfig
+    AxiosError,
+    AxiosHeaders,
+    AxiosInstance,
+    AxiosResponse,
+    InternalAxiosRequestConfig
 } from "axios";
 import { store } from "../store";
 import { clearToken } from "../store/authSlice";
@@ -57,6 +57,48 @@ export type User = {
 export type UserResponse = {
   status: number;
   user?: User;
+};
+
+export type ReferralListItem = {
+  id: number;
+  referred_username: string;
+  created_at: string | null;
+};
+
+export type ReferralListResponse = {
+  status: number;
+  items: ReferralListItem[];
+};
+
+export type PointLedgerItem = {
+  id: number;
+  reason: string;
+  amount: number;
+  created_at: string | null;
+};
+
+export type PointLedgerResponse = {
+  status: number;
+  items: PointLedgerItem[];
+};
+
+export type AttendanceStatusResponse = {
+  status: number;
+  claimed: boolean;
+  amount?: number;
+  point_balance?: number;
+};
+
+export type CashLedgerItem = {
+  id: number;
+  reason: string;
+  amount: number;
+  created_at: string | null;
+};
+
+export type CashLedgerResponse = {
+  status: number;
+  items: CashLedgerItem[];
 };
 
 export type MyPageSummaryResponse = {
@@ -151,9 +193,26 @@ export const Auth = {
     return data;
   },
 
-  signUp: async (username: string, password: string, password_confirm: string, name?: string, phone_number?: string, region?: string) => {
+  signUp: async (
+    username: string,
+    password: string,
+    password_confirm: string,
+    name?: string,
+    phone_number?: string,
+    region?: string,
+    referral_code?: string,
+  ) => {
     const signup_date = new Date().toISOString().slice(0, 10);
-    const { data } = await api.post("/community/signup", { username, password, password_confirm, name, phone_number, region, signup_date });
+    const { data } = await api.post("/community/signup", {
+      username,
+      password,
+      password_confirm,
+      name,
+      phone_number,
+      region,
+      signup_date,
+      referral_code: referral_code?.trim() || undefined,
+    });
     return data;
   },
 
@@ -223,6 +282,43 @@ export const Auth = {
         referral_code: null,
       };
     }
+  },
+};
+
+export const Referral = {
+  listByReferrer: async (username: string): Promise<ReferralListResponse> => {
+    const { data } = await api.get(
+      `/community/referrals/by-referrer/${encodeURIComponent(username)}`
+    );
+    return data ?? { status: 1, items: [] };
+  },
+};
+
+export const Points = {
+  list: async (username: string): Promise<PointLedgerResponse> => {
+    const { data } = await api.get(`/community/points/${encodeURIComponent(username)}`);
+    return data ?? { status: 1, items: [] };
+  },
+
+  attendanceStatus: async (username: string): Promise<AttendanceStatusResponse> => {
+    const { data } = await api.get(
+      `/community/points/attendance/status/${encodeURIComponent(username)}`
+    );
+    return data ?? { status: 1, claimed: false };
+  },
+
+  attendanceClaim: async (username: string): Promise<AttendanceStatusResponse> => {
+    const { data } = await api.post(
+      `/community/points/attendance/claim/${encodeURIComponent(username)}`
+    );
+    return data ?? { status: 1, claimed: false };
+  },
+};
+
+export const Cash = {
+  list: async (username: string): Promise<CashLedgerResponse> => {
+    const { data } = await api.get(`/community/cash/${encodeURIComponent(username)}`);
+    return data ?? { status: 1, items: [] };
   },
 };
 

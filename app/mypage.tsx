@@ -2,14 +2,14 @@ import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  FlatList,
-  RefreshControl,
-  Text,
-  TouchableOpacity,
-  View,
-  useColorScheme,
+    ActivityIndicator,
+    Alert,
+    FlatList,
+    RefreshControl,
+    Text,
+    TouchableOpacity,
+    View,
+    useColorScheme,
 } from "react-native";
 import AdminUsers from "../components/AdminUsers";
 import { Post, Posts, StatusType } from "../lib/api";
@@ -142,6 +142,12 @@ const fetchList = useCallback(
     router.push({ pathname: "/write", params: { id: String(post.id) } });
   };
 
+  const statusLabel = (s: string) => {
+    if (s === "published") return "게시내역";
+    if (s === "closed") return "마감내역";
+    return s;
+  };
+
   const renderItem = ({ item }: { item: Post }) => (
     <View
       style={{
@@ -159,7 +165,7 @@ const fetchList = useCallback(
         {item.content}
       </Text>
       <Text style={{ fontSize: 12, color: colors.text }}>
-        상태: {item.status} · 지역: {item.province} {item.city}
+        상태: {statusLabel(item.status)} · 지역: {item.province} {item.city}
       </Text>
 
       <View style={{ flexDirection: "row", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
@@ -180,7 +186,7 @@ const fetchList = useCallback(
           <Tab
             key={s}
             active={tab === s}
-            label={s === "all" ? "전체" : s}
+            label={s === "all" ? "전체" : s === "published" ? "게시내역" : "마감내역"}
             onPress={() => setTab(s)}
             colors={colors}
           />

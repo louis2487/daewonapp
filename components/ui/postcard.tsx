@@ -29,15 +29,29 @@ export default function Postcard({ post }: { post: Post }) {
           )}
           <View style={{ flex: 1 }}>
             <View style={{ paddingTop: isSingleLine ? 5 : 2, minHeight: isSingleLine ? 28 : 55, justifyContent: isSingleLine ? "center" : "flex-start", }}>
-              <Text style={{ fontWeight: "bold", fontSize: 19, color: "black" }} numberOfLines={2} ellipsizeMode="tail"
+              <Text
+                style={{ fontWeight: "bold", fontSize: 19, color: "black" }}
+                numberOfLines={2}
+                ellipsizeMode="tail"
                 onTextLayout={(e) => {
                   const lines = e.nativeEvent.lines.length;
                   setIsSingleLine(lines === 1);
                 }}>
                 {post.title}
-              </Text></View>
+              </Text>
+            </View>
 
-            <Text allowFontScaling={false} style={{ fontSize: 17, color: "#003366", fontWeight: "bold", marginTop: isSingleLine ? 20 : 0 }} numberOfLines={1}>
+            <Text
+              allowFontScaling={false}
+              style={{
+                fontSize: 17,
+                color: "#003366",
+                fontWeight: "bold",
+                // 줄이 2줄일때(=isSingleLine이 false면) 살짝 더 아래로 내려서 모집줄과 좀 더 가까워지도록
+                marginTop: isSingleLine ? 20 : 6,
+              }}
+              numberOfLines={1}
+            >
               {post.job_industry}/{simpleProvince(post.province)}/{post.city}
             </Text>
 
@@ -45,7 +59,8 @@ export default function Postcard({ post }: { post: Post }) {
               style={{
                 flexDirection: "row",
                 alignItems: "center",
-                marginTop: 2,
+                // 모집+수수료 줄을 미세하게 올리기 위해 marginTop을 -1로 조정 (기존 2)
+                marginTop: -1,
               }}
             >
               <Text style={{ fontSize: 17, color: "#8B0000", fontWeight: "bold", marginTop: 0 }} numberOfLines={1}>

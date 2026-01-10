@@ -1,7 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useCallback, useMemo, useState } from "react";
-import { LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, useColorScheme, View } from "react-native";
+import { LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 type Props = {
   onAgree: () => void;
@@ -13,7 +13,6 @@ type Props = {
 export default function ServiceTermsScreen({
   onAgree,
   onCancel,
-  title = "서비스 이용약관 및 개인정보처리방침",
   termsText = DEFAULT_TERMS,
 }: Props) {
   const [hasReachedEnd, setHasReachedEnd] = useState(false);
@@ -23,12 +22,7 @@ export default function ServiceTermsScreen({
   const [marketingAgree, setMarketingAgree] = useState(false);
 
   const canContinue = hasReachedEnd && checked;
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
-
-  const theme = {
-    text: isDark ? "#fff" : "#000",
-  };
+  // 요청: 약관 화면은 항상 "검은색 글씨"로 보이도록 고정
 
   const onContentSizeChange = useCallback((_: number, h: number) => setContentH(h), []);
   const onLayout = useCallback((e: LayoutChangeEvent) => setScrollH(e.nativeEvent.layout.height), []);
@@ -49,16 +43,6 @@ export default function ServiceTermsScreen({
 
   return (
     <View style={styles.container}>
-      {/* 헤더 */}
-      <View style={styles.header}>
-        <Text style={{ fontSize: 18, fontWeight: "700", color: isDark ? "#fff" : "#000" }}>{title}</Text>
-        {onCancel ? (
-          <Pressable onPress={onCancel} hitSlop={10} style={styles.headerAction}>
-            <Ionicons name="close" size={22} />
-          </Pressable>
-        ) : null}
-      </View>
-
       {/* 약관 본문 */}
       <View style={styles.card}>
         <ScrollView
@@ -102,7 +86,7 @@ export default function ServiceTermsScreen({
             {marketingAgree ? <Ionicons name="checkmark" size={16} /> : null}
           </View>
           <Text style={styles.checkLabel}>
-            분양현장 구인광고 문자 수신에 동의합니다(선택)
+            분양 구인광고 문자수신에 동의합니다(선택)
           </Text>
         </Pressable>
 
@@ -187,6 +171,9 @@ const DEFAULT_TERMS = `
 
 제 13 조 (이벤트 포인트 지급)
 1. 이벤트로 진행 과정에서 지급된 포인트는 이벤트 종료 시에도 유효하며 회사 정책 변경 시 추가적인 지급은 되지 않을 수 있습니다.
+
+
+
 
 
 
@@ -300,21 +287,13 @@ const DEFAULT_TERMS = `
 `;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#F4F6F8" },
-  header: {
-    height: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: "#D0D7DE",
-    backgroundColor: "#FFFFFF",
-  },
-  headerAction: { position: "absolute", right: 14, padding: 6 },
+  container: { flex: 1, backgroundColor: "#FFFFFF" },
 
   card: {
     flex: 1,
-    margin: 12,
+    marginHorizontal: 12,
+    marginTop: 6,
+    marginBottom: 12,
     borderRadius: 10,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
@@ -324,9 +303,10 @@ const styles = StyleSheet.create({
   termsText: {
     fontSize: 14,
     lineHeight: 20,
-    color: "#111827",
+    color: "#000000",
     paddingHorizontal: 14,
-    paddingVertical: 16,
+    paddingTop: 10,
+    paddingBottom: 16,
   },
   progressBarWrap: {
     height: 44,
@@ -347,7 +327,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#FFF",
   },
   progressDotOn: { borderColor: "#10B981", backgroundColor: "#D1FAE5" },
-  progressText: { fontSize: 14, color: "#4B5563" },
+  progressText: { fontSize: 14, color: "#000000" },
 
   actionBox: { paddingHorizontal: 12, paddingBottom: 14, gap: 10 },
   checkRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 2 },
@@ -362,7 +342,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   checkboxOn: { borderColor: "#10B981", backgroundColor: "#A7F3D0" },
-  checkLabel: { fontSize: 15, color: "#111827", marginBottom: 5 },
+  checkLabel: { fontSize: 15, color: "#000000", marginBottom: 5 },
 
   primaryBtn: {
     height: 48,

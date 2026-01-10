@@ -15,6 +15,11 @@ type Props = {
   visible: boolean;
   onClose: () => void;
   onSelect: (province: string, city: string) => void;
+
+  // 복수 선택(맞춤현장용)
+  multiple?: boolean;
+  selectedRegions?: Array<{ province: string; city: string }>;
+  onApply?: (regions: Array<{ province: string; city: string }>) => void;
 };
 const PROVINCES = [
   "전체",
@@ -354,15 +359,40 @@ export default function RegionSelectModal({
   visible,
   onClose,
   onSelect,
+  multiple = false,
+  selectedRegions = [],
+  onApply,
 }: Props) {
   const [step, setStep] = useState<Step>("province");
   const [province, setProvince] = useState<string>("전체");
+  const [multiSelected, setMultiSelected] = useState<Array<{ province: string; city: string }>>(
+    [],
+  );
 
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
 
   useEffect(() => {
     if (!visible) return;
+
+    if (multiple) {
+      setStep("province");
+      setProvince("전체");
+      setMultiSelected(
+        Array.from(
+          new Map(
+            (selectedRegions || [])
+              .map((r) => ({
+                province: (r.province || "").trim(),
+                city: ((r.city || "").trim() || "전체"),
+              }))
+              .filter((r) => r.province)
+              .map((r) => [`${r.province}__${r.city}`, r] as const)
+          ).values()
+        )
+      );
+      return;
+    }
 
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       if (step === "city") {
@@ -377,6 +407,46 @@ export default function RegionSelectModal({
   }, [visible, step]);
 
   const styles = makeStyles(isDark);
+
+  const toggleRegion = (prov: string, city: string) => {
+    const p = (prov || "").trim();
+    const c = (city || "").trim() || "전체";
+    if (!p) return;
+
+    // 전체(전국) 선택은 단독
+    if (p === "전체") {
+      const hasAll = multiSelected.some((r) => r.province === "전체");
+      setMultiSelected(hasAll ? [] : [{ province: "전체", city: "전체" }]);
+      return;
+    }
+
+    setMultiSelected((prev) => {
+      const withoutAll = prev.filter((r) => r.province !== "전체");
+      const sameProv = withoutAll.filter((r) => r.province === p);
+      const others = withoutAll.filter((r) => r.province !== p);
+
+      // city 전체는 해당 province를 단독으로 만든다
+      if (c === "전체") {
+        const alreadyProvAll = sameProv.some((r) => r.city === "전체");
+        return alreadyProvAll ? others : [...others, { province: p, city: "전체" }];
+      }
+
+      // 특정 city 토글: province 전체가 있으면 제거 후 추가
+      const filteredSame = sameProv.filter((r) => r.city !== "전체");
+      const exists = filteredSame.some((r) => r.city === c);
+      const nextSame = exists
+        ? filteredSame.filter((r) => r.city !== c)
+        : [...filteredSame, { province: p, city: c }];
+      return [...others, ...nextSame];
+    });
+  };
+
+  const applyMulti = () => {
+    onApply?.(multiSelected);
+    onClose();
+  };
+
+  const resetMulti = () => setMultiSelected([]);
 
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} >
@@ -409,6 +479,16 @@ export default function RegionSelectModal({
                   key={p}
                   onPress={() => {
                     setProvince(p);
+                    if (multiple) {
+                      if (p === "전체") {
+                        toggleRegion("전체", "전체");
+                        return;
+                      }
+                      // 복수선택에서는 province 클릭 시 city 단계로 이동(도시 선택)
+                      setStep("city");
+                      return;
+                    }
+
                     if (p === "전체") {
                       onSelect("전체", "");
                       onClose();
@@ -443,16 +523,70 @@ export default function RegionSelectModal({
                 <Pressable
                   key={c}
                   onPress={() => {
+                    if (multiple) {
+                      toggleRegion(province, c);
+                      return;
+                    }
                     onSelect(province, c);
                     onClose();
                     setStep("province");
                   }}
-                  style={styles.item}
+                  style={[
+                    styles.item,
+                    multiple &&
+                      multiSelected.some((r) => r.province === province && r.city === c) &&
+                      styles.itemActive,
+                  ]}
                 >
-                  <Text style={styles.itemText}>{c}</Text>
+                  <Text
+                    style={[
+                      styles.itemText,
+                      multiple &&
+                        multiSelected.some((r) => r.province === province && r.city === c) &&
+                        styles.itemTextActive,
+                    ]}
+                  >
+                    {c}
+                  </Text>
                 </Pressable>
               ))}
           </View>
+
+          {/* 복수선택: 적용/초기화 */}
+          {multiple && (
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
+              <Pressable
+                onPress={resetMulti}
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 10,
+                  borderWidth: 1,
+                  borderColor: isDark ? "#333" : "#ccc",
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ fontWeight: "800", color: isDark ? "#fff" : "#000" }}>
+                  초기화
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={applyMulti}
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 10,
+                  backgroundColor: "#4A6CF7",
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ fontWeight: "900", color: "#fff" }}>
+                  적용 ({multiSelected.length})
+                </Text>
+              </Pressable>
+            </View>
+          )}
         </Pressable>
       </Pressable>
     </Modal>

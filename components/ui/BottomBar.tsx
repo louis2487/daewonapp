@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from "expo-router";
 
 import React, { useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, Text, useColorScheme, View } from "react-native";
+import { Alert, Pressable, Text, View, useColorScheme } from "react-native";
 import { Appbar } from "react-native-paper";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from "react-redux";
@@ -38,8 +38,6 @@ const convertShortToFullProvince = (short: string): Province => {
 };
 
 
-
-
 export default function BottomBar() {
   const username = useSelector((s: RootState) => (s as RootState).auth.username)
   const dispatch = useDispatch();
@@ -48,6 +46,8 @@ export default function BottomBar() {
   const [open, setOpen] = useState(false);
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
+  const TAB_ICON_SIZE = 24;
+  const TAB_ICON_BOX_HEIGHT = 26;
 
   useEffect(() => {
     const load = async () => {
@@ -123,7 +123,14 @@ export default function BottomBar() {
             marginTop: -16,
           }}
         >
-          <Ionicons name="search" size={24} color="white" />
+          <View style={{ height: TAB_ICON_BOX_HEIGHT, justifyContent: "center" }}>
+            <Ionicons
+              name="search"
+              size={TAB_ICON_SIZE}
+              color="white"
+              style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE }}
+            />
+          </View>
           <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
             제목검색
           </Text>
@@ -147,7 +154,14 @@ export default function BottomBar() {
           }}
         >
           {selectedProvince === "전체" && (
-            <Ionicons name="location" size={24} color="white" />
+            <View style={{ height: TAB_ICON_BOX_HEIGHT, justifyContent: "center" }}>
+              <Ionicons
+                name="location"
+                size={TAB_ICON_SIZE}
+                color="white"
+                style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE }}
+              />
+            </View>
           )}
           <Text style={{ 
             fontSize: 13, 
@@ -180,7 +194,14 @@ export default function BottomBar() {
             marginTop: -16,
           }}
         >
-          <Ionicons name="map" size={24} color="white" />
+          <View style={{ height: TAB_ICON_BOX_HEIGHT, justifyContent: "center" }}>
+            <Ionicons
+              name="map"
+              size={TAB_ICON_SIZE}
+              color="white"
+              style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE }}
+            />
+          </View>
           <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
             지도검색
           </Text>
@@ -196,32 +217,18 @@ export default function BottomBar() {
             marginTop: -16,
           }}
         >
-          <Ionicons name="heart" size={24} color="white" />
+          <View style={{ height: TAB_ICON_BOX_HEIGHT, justifyContent: "center" }}>
+            <Ionicons
+              name="heart"
+              size={TAB_ICON_SIZE}
+              color="white"
+              style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE }}
+            />
+          </View>
           <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
             관심현장
           </Text>
         </Pressable>
-
-        <RegionSelectModal
-          visible={visible}
-          onClose={onClose}
-          onSelect={handleRegionSelect}
-        />
-
-        <MapMaker
-          visible={open}
-          onClose={() => setOpen(false)}
-          clientId={"eifczgze0p"}
-          markers={markers}
-          onSelectMarker={(id) => {
-            posts.find((p) => p.id.toString() === id);
-            router.push({
-              pathname: "/[id]",
-              params: { id: id },
-            });
-            setOpen(false);
-          }}
-        />
 
         <Pressable
           onPress={() => {
@@ -239,12 +246,46 @@ export default function BottomBar() {
             marginTop: -16,
           }}
         >
-          <Ionicons name="star" size={24} color="white" />
+          <View
+            style={{
+              height: TAB_ICON_BOX_HEIGHT,
+              justifyContent: "center",
+            }}
+          >
+            <Ionicons
+              name="star"
+              size={TAB_ICON_SIZE}
+              color="white"
+              style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE,marginTop: 0 }}
+            />
+          </View>
           <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
             맞춤현장
           </Text>
         </Pressable>
       </Appbar.Header>
+
+      {/* 모달류는 Header children에서 분리해서 수평 간격(space-around) 계산을 방해하지 않게 처리 */}
+      <RegionSelectModal
+        visible={visible}
+        onClose={onClose}
+        onSelect={handleRegionSelect}
+      />
+
+      <MapMaker
+        visible={open}
+        onClose={() => setOpen(false)}
+        clientId={"eifczgze0p"}
+        markers={markers}
+        onSelectMarker={(id) => {
+          posts.find((p) => p.id.toString() === id);
+          router.push({
+            pathname: "/[id]",
+            params: { id: id },
+          });
+          setOpen(false);
+        }}
+      />
     </SafeAreaView>
 
 

@@ -19,6 +19,7 @@ export default function SignupScreen() {
   const [name, setName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
   const [region, setRegion] = useState("");
+  const [referralCode, setReferralCode] = useState("");
   const [regionModalOpen, setRegionModalOpen] = useState(false);
   const params = useLocalSearchParams<{ mode?: string; username?: string }>();
   const isEditMode = params.mode === "edit";
@@ -139,7 +140,8 @@ export default function SignupScreen() {
           password_confirm,
           name.trim() || undefined,
           phoneNumber.trim() || undefined,
-          region.trim() || undefined
+          region.trim() || undefined,
+          referralCode.trim() || undefined
         );
         if (res.status === 0) {
           Alert.alert("알림", "회원가입 성공!");
@@ -169,6 +171,21 @@ export default function SignupScreen() {
 
         if (res.status === 5) {
           Alert.alert("알림", "거주지역을 입력해주세요!");
+          return;
+        }
+
+        if (res.status === 6) {
+          Alert.alert("알림", res.detail || "추천인코드가 올바르지 않습니다!");
+          return;
+        }
+
+        if (res.status === 7) {
+          Alert.alert("알림", res.detail || "추천인코드는 1회만 적용할 수 있습니다.");
+          return;
+        }
+
+        if (res.status === 8) {
+          Alert.alert("알림", res.detail || "추천인 처리 중 DB 오류가 발생했습니다.");
           return;
         }
         Alert.alert("오류", "알 수 없는 오류가 발생했습니다. 다시 시도해주세요.");
@@ -295,6 +312,20 @@ export default function SignupScreen() {
             />
           </Pressable>
         </View>
+
+        {!isEditMode && (
+          <View>
+            <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>추천인코드 (선택)</Text>
+            <TextInput
+              placeholder="예) 12340"
+              placeholderTextColor={isDark ? "#888" : "#666"}
+              value={referralCode}
+              onChangeText={setReferralCode}
+              style={inputStyle}
+              autoCapitalize="none"
+            />
+          </View>
+        )}
 
         <RegionSelectModal
           visible={regionModalOpen}

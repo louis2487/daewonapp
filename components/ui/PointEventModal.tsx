@@ -1,7 +1,11 @@
-import { Ionicons } from "@expo/vector-icons";
-import React, { useState } from "react";
-import { Modal, Pressable, ScrollView, Text, useColorScheme, View } from "react-native";
+import type { RootState } from "@/store";
+import { FontAwesome5, Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import React, { useEffect, useMemo, useState } from "react";
+import { Alert, Modal, Pressable, ScrollView, Text, useColorScheme, View } from "react-native";
+import { useSelector } from "react-redux";
 import { useModalBackHandler } from "../../hooks/useModalBackHandler";
+import { Points } from "../../lib/api";
 
 type Props = {
   visible: boolean;
@@ -13,23 +17,155 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
   const [dontShowToday, setDontShowToday] = useState(false);
+  const username = useSelector((s: RootState) => (s as RootState).auth.username);
+
+  const [attendanceLoading, setAttendanceLoading] = useState(false);
+  const [attendanceClaimed, setAttendanceClaimed] = useState(false);
+  const [attendanceSupported, setAttendanceSupported] = useState(true);
 
   useModalBackHandler(visible, onClose);
 
-  const colors = {
-    background: isDark ? "#000" : "#fff",
-    card: isDark ? "#1c1c1e" : "#fff",
-    text: isDark ? "#fff" : "#000",
-    subText: isDark ? "#aaa" : "#666",
-    border: isDark ? "#333" : "#ddd",
-    primary: "#4A6CF7",
-  };
+  const colors = useMemo(
+    () => ({
+      overlay: "rgba(0,0,0,0.55)",
+      cardBg: isDark ? "#1c1c1e" : "#FFF8EF",
+      frameOuter: "#4B5A2A", // 올리브(상단툴바 색)
+      text: isDark ? "#fff" : "#1E1A14",
+      subText: isDark ? "#cfcfcf" : "#6E5A44",
+      primary: "#4B5A2A",
+      action: "#4A6CF7", // 버튼(출석/닫기) 파란색
+      accent: "#B8860B",
+      borderSoft: isDark ? "#333" : "rgba(110,90,68,0.25)",
+      disabled: "#9E9E9E",
+    }),
+    [isDark]
+  );
+
+  const tiers = useMemo(
+    () => [
+      {
+        key: "legend",
+        name: "레전드",
+        nameColor: "#FFD600",
+        icon: { type: "fa5" as const, name: "crown", color: "#FFD600" }, // 더 선명한 노란색 왕관
+        condition: "추천인 가입 100명 이상",
+        rewards: ["달성: 100,000P", "매달 1일: 10,000P"],
+      },
+      {
+        key: "master",
+        name: "마스터",
+        nameColor: "#111",
+        icon: { type: "text" as const, text: "♠", color: "#111" }, // 검은색 스페이드
+        condition: "추천인 가입 60명 이상",
+        rewards: ["달성: 60,000P", "매달 1일: 6,000P"],
+      },
+      {
+        key: "pro",
+        name: "프로",
+        nameColor: "#E53935",
+        icon: { type: "ion" as const, name: "heart", color: "#E53935", size: 50 }, // 하트 아이콘을 더 크게
+        condition: "추천인 가입 30명 이상",
+        rewards: ["달성: 30,000P", "매달 1일: 3,000P"],
+      },
+      {
+        key: "gosu",
+        name: "고수",
+        nameColor: "#50B6FF",
+        icon: {
+          type: "text" as const,
+          text: "🔷", // 파란색 입체 다이아
+          color: "#50B6FF"
+        }, // 다이아 비슷한 입체적 문양(🔷)
+        condition: "추천인 가입 10명 이상",
+        rewards: ["달성: 10,000P", "매달 1일: 1,000P"],
+      },
+      {
+        key: "amateur",
+        name: "아마추어",
+        nameColor: "#00B200", // 클로바 초록색
+        // 클로버(네잎/클로바) 비슷한 유니코드: "\u{1F340}" (🍀, 네잎클로버)
+        icon: { type: "text" as const, text: "🍀", color: "#00B200" }, // 네잎클로버(🍀) 초록색
+        condition: "기본",
+        rewards: ["매달 1일: 100P"],
+      },
+    ],
+    []
+  );
 
   const handleClose = () => {
     if (dontShowToday) {
       onDontShowToday();
     }
     onClose();
+  };
+
+  useEffect(() => {
+    if (!visible) return;
+
+    // 팝업이 열릴 때 출석체크 상태 동기화
+    (async () => {
+      if (!username) {
+        setAttendanceClaimed(false);
+        setAttendanceSupported(true);
+        return;
+      }
+      try {
+        setAttendanceLoading(true);
+        const res = await Points.attendanceStatus(String(username));
+        if (res?.status === 0) {
+          setAttendanceClaimed(Boolean(res.claimed));
+          setAttendanceSupported(true);
+        }
+      } catch (e) {
+        const status = (e as any)?.response?.status;
+        if (status === 404) {
+          // 서버에 출석체크 API가 아직 반영되지 않은 경우
+          setAttendanceSupported(false);
+        }
+        // 네트워크 실패 시 버튼은 기본 활성 상태로 두되, 클릭 시 서버가 막아줌
+        setAttendanceClaimed(false);
+      } finally {
+        setAttendanceLoading(false);
+      }
+    })();
+  }, [visible, username]);
+
+  const onPressAttendance = async () => {
+    if (!username) {
+      Alert.alert("알림", "로그인이 필요합니다.");
+      router.push("/login");
+      return;
+    }
+    try {
+      setAttendanceLoading(true);
+      const res = await Points.attendanceClaim(String(username));
+      if (res?.status === 0) {
+        setAttendanceClaimed(true);
+        Alert.alert("출석체크 완료", "포인트 200점이 지급되었습니다.");
+        return;
+      }
+      if (res?.status === 2) {
+        setAttendanceClaimed(true);
+        Alert.alert("알림", "오늘은 이미 출석체크를 완료했습니다.");
+        return;
+      }
+      Alert.alert("오류", "출석체크 처리에 실패했습니다.");
+    } catch (e) {
+      const status = (e as any)?.response?.status;
+      if (status === 404) {
+        setAttendanceSupported(false);
+        Alert.alert("안내", "출석체크 기능이 서버에 아직 반영되지 않았습니다. (서버 업데이트 필요)");
+        return;
+      }
+      if (status === 401) {
+        Alert.alert("알림", "로그인이 필요합니다.");
+        router.push("/login");
+        return;
+      }
+      Alert.alert("오류", "출석체크 처리에 실패했습니다.");
+    } finally {
+      setAttendanceLoading(false);
+    }
   };
 
   return (
@@ -42,7 +178,7 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
       <Pressable
         style={{
           flex: 1,
-          backgroundColor: "rgba(0,0,0,0.5)",
+          backgroundColor: colors.overlay,
           justifyContent: "center",
           alignItems: "center",
         }}
@@ -53,9 +189,11 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
           style={{
             width: "85%",
             maxWidth: 400,
-            backgroundColor: colors.card,
-            borderRadius: 16,
-            padding: 20,
+            backgroundColor: colors.cardBg,
+            borderRadius: 20,
+            padding: 16,
+            borderWidth: 2,
+            borderColor: colors.frameOuter,
             shadowColor: "#000",
             shadowOffset: { width: 0, height: 4 },
             shadowOpacity: 0.3,
@@ -67,256 +205,142 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
             {/* 제목 */}
             <Text
               style={{
-                fontSize: 20,
-                fontWeight: "bold",
+                fontSize: 18,
+                fontWeight: "900",
                 color: colors.text,
-                marginBottom: 20,
                 textAlign: "center",
+                letterSpacing: 0.2,
               }}
             >
-              추천코드 포인트 지급 이벤트
+              추천인 가입 포인트 이벤트
             </Text>
 
             {/* 구분선 */}
             <View
               style={{
+                marginTop: 12,
+                marginBottom: 12,
                 height: 1,
-                backgroundColor: colors.border,
-                marginBottom: 16,
+                backgroundColor: colors.borderSoft,
               }}
             />
 
-            {/* 등급 정보 */}
-            <View style={{ marginBottom: 12 }}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  marginBottom: 8,
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: 16,
-                    fontWeight: "700",
-                    color: "#FFD700",
-                    marginRight: 8,
-                  }}
-                >
-                  ■ 로얄 ■
-                </Text>
-                <Text style={{ fontSize: 14, color: colors.text }}>
-                  (추천 100명)
-                </Text>
-              </View>
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: colors.text,
-                  marginLeft: 20,
-                  marginBottom: 4,
-                }}
-              >
-                100,000점 + 매달 10,000점
-              </Text>
+            {/* 등급(박스 없이 텍스트만) */}
+            <View style={{ gap: 10 }}>
+              {tiers.map((t) => (
+                <View key={t.key}>
+                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                    {t.icon.type === "ion" ? (
+                      <Ionicons
+                        name={t.icon.name as any}
+                        size={(t as any)?.icon?.size ?? 18}
+                        color={t.icon.color}
+                      />
+                    ) : t.icon.type === "fa5" ? (
+                      <FontAwesome5
+                        name={t.icon.name as any}
+                        size={(t as any)?.icon?.size ?? 16}
+                        color={t.icon.color}
+                      />
+                    ) : (
+                      <Text style={{ fontSize: 18, fontWeight: "900", color: t.icon.color }}>
+                        {t.icon.text}
+                      </Text>
+                    )}
+                    <Text style={{ fontSize: 15, fontWeight: "900", color: (t as any).nameColor }}>
+                      {t.name}
+                    </Text>
+                    <Text style={{ fontSize: 12, color: colors.subText }}>· {t.condition}</Text>
+                  </View>
+                  <Text style={{ marginTop: 4, fontSize: 13, color: colors.text, lineHeight: 18 }}>
+                    {t.rewards.join("  /  ")}
+                  </Text>
+                </View>
+              ))}
             </View>
 
-            <View style={{ marginBottom: 12 }}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  marginBottom: 8,
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: 16,
-                    fontWeight: "700",
-                    color: "#C0C0C0",
-                    marginRight: 8,
-                  }}
-                >
-                  ■ 디럭스 ■
-                </Text>
-                <Text style={{ fontSize: 14, color: colors.text }}>
-                  (추천 60명)
-                </Text>
-              </View>
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: colors.text,
-                  marginLeft: 20,
-                  marginBottom: 4,
-                }}
-              >
-                60,000점 + 매달 6,000점
-              </Text>
-            </View>
-
-            <View style={{ marginBottom: 12 }}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  marginBottom: 8,
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: 16,
-                    fontWeight: "700",
-                    color: "#CD7F32",
-                    marginRight: 8,
-                  }}
-                >
-                  ■ 슈페리어 ■
-                </Text>
-                <Text style={{ fontSize: 14, color: colors.text }}>
-                  (추천 30명)
-                </Text>
-              </View>
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: colors.text,
-                  marginLeft: 20,
-                  marginBottom: 4,
-                }}
-              >
-                30,000점 + 매달 3,000점
-              </Text>
-            </View>
-
-            <View style={{ marginBottom: 12 }}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  marginBottom: 8,
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: 16,
-                    fontWeight: "700",
-                    color: "#C0C0C0",
-                    marginRight: 8,
-                  }}
-                >
-                  ■ 디럭스 ■
-                </Text>
-                <Text style={{ fontSize: 14, color: colors.text }}>
-                  (추천 10명)
-                </Text>
-              </View>
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: colors.text,
-                  marginLeft: 20,
-                  marginBottom: 4,
-                }}
-              >
-                10,000점 + 매달 1,000점
-              </Text>
-            </View>
-
-            <View style={{ marginBottom: 16 }}>
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  marginBottom: 8,
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: 16,
-                    fontWeight: "700",
-                    color: colors.text,
-                    marginRight: 8,
-                  }}
-                >
-                  ■ 스탠다드 ■
-                </Text>
-              </View>
-              <Text
-                style={{
-                  fontSize: 14,
-                  color: colors.text,
-                  marginLeft: 20,
-                  marginBottom: 4,
-                }}
-              >
-                매달 100점
-              </Text>
-            </View>
-
-            {/* 안내 문구 */}
-            <Text
-              style={{
-                fontSize: 12,
-                color: colors.subText,
-                marginTop: 8,
-                marginBottom: 16,
-                textAlign: "center",
-              }}
-            >
-              포인트는 유료전환시 사용됩니다.
-            </Text>
-
-            {/* 체크박스 */}
+            {/* 오늘 다시 보이지 않기 */}
             <Pressable
               onPress={() => setDontShowToday(!dontShowToday)}
               style={{
                 flexDirection: "row",
                 alignItems: "center",
-                marginBottom: 16,
+                marginTop: 12,
+                marginBottom: 0,
               }}
             >
               <View
                 style={{
-                  width: 20,
-                  height: 20,
+                  width: 28,
+                  height: 28,
                   borderWidth: 2,
-                  borderColor: colors.border,
-                  borderRadius: 4,
-                  marginRight: 8,
+                  borderColor: dontShowToday ? colors.action : colors.borderSoft,
+                  borderRadius: 6,
+                  marginRight: 10,
                   justifyContent: "center",
                   alignItems: "center",
-                  backgroundColor: dontShowToday ? colors.primary : "transparent",
+                  backgroundColor: dontShowToday ? "#E8F0FE" : "transparent",
                 }}
               >
                 {dontShowToday && (
-                  <Ionicons name="checkmark" size={14} color="#fff" />
+                  <Ionicons name="checkmark" size={20} color={colors.action} />
                 )}
               </View>
-              <Text style={{ fontSize: 14, color: colors.text }}>
-                오늘 다시 보이지 않기
-              </Text>
+              <Text style={{ fontSize: 14, color: colors.text }}>오늘 다시 보이지 않기</Text>
             </Pressable>
 
-            {/* 닫기 버튼 */}
+            {/* 출석체크(간단) */}
+            <View
+              style={{
+                marginTop: 14,
+                paddingTop: 14,
+                borderTopWidth: 1,
+                borderTopColor: colors.borderSoft,
+              }}
+            >
+              {!attendanceSupported && (
+                <Text style={{ marginBottom: 10, fontSize: 12, color: colors.subText }}>
+                  출석체크 기능이 서버 업데이트 후 사용 가능합니다.
+                </Text>
+              )}
+              <Pressable
+                onPress={onPressAttendance}
+                disabled={!attendanceSupported || !username || attendanceClaimed || attendanceLoading}
+                style={({ pressed }) => ({
+                  height: 42,
+                  borderRadius: 12,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  backgroundColor: !username || attendanceClaimed ? colors.disabled : colors.action,
+                  opacity: pressed ? 0.88 : 1,
+                })}
+              >
+                <Text style={{ color: "white", fontWeight: "900", fontSize: 15 }}>
+                  {!username
+                    ? "로그인 후 출석체크"
+                    : attendanceClaimed
+                      ? "오늘 출석체크 완료(200P)"
+                      : attendanceLoading
+                        ? "처리중..."
+                        : attendanceSupported
+                          ? "출석체크 200P 받기"
+                          : "출석체크 준비중"}
+                </Text>
+              </Pressable>
+            </View>
+
+            {/* 닫기 */}
             <Pressable
               onPress={handleClose}
               style={{
-                backgroundColor: colors.primary,
-                borderRadius: 8,
+                marginTop: 12,
+                backgroundColor: colors.action,
+                borderRadius: 12,
                 paddingVertical: 12,
                 alignItems: "center",
               }}
             >
-              <Text
-                style={{
-                  fontSize: 16,
-                  fontWeight: "bold",
-                  color: "#fff",
-                }}
-              >
-                확인
-              </Text>
+              <Text style={{ fontSize: 16, fontWeight: "900", color: "white" }}>닫기</Text>
             </Pressable>
           </ScrollView>
         </Pressable>

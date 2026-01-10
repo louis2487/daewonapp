@@ -7,6 +7,8 @@ import IdPostCard from "../components/ui/idpostcard";
 import IdPostCard2 from "../components/ui/idpostcard2";
 import IdPostCard3 from "../components/ui/idpostcard3";
 import IdPostCard4 from "../components/ui/idpostcard4";
+import IdPostCard5 from "../components/ui/idpostcard5";
+import IdPostCard6 from "../components/ui/idpostcard6";
 
 import { Posts, type Post } from "../lib/api";
 
@@ -40,6 +42,12 @@ export default function PostDetail() {
         
       case 4:
         return <IdPostCard4 post={post} />;
+
+      case 5:
+        return <IdPostCard5 post={post} />;
+
+      case 6:
+        return <IdPostCard6 post={post} />;
 
       default:
         return <IdPostCard post={post} />;

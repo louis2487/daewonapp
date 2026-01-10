@@ -281,7 +281,7 @@ export default function Postlist() {
             backgroundColor: "#4A6CF7",
           }}
         >
-          <Text style={{ fontSize: 13, color: "#FFFFFF" /* ✅ 흰색 */ }}>
+          <Text style={{ fontSize: 13, color: "#FFFFFF" }}>
             <Text style={{ fontWeight: "800", color: "#FFFFFF" }}>
               '{regionLabel}'
             </Text>
@@ -293,17 +293,57 @@ export default function Postlist() {
               dispatch(setProvince("전체"));
               dispatch(setCity("전체"));
             }}
+            style={{
+              paddingHorizontal: 0,
+              paddingVertical: 0,
+              backgroundColor: "transparent",
+              borderWidth: 0,
+              borderRadius: 0,
+              minHeight: undefined,
+              minWidth: undefined,
+              elevation: 0,
+              alignSelf: "flex-start",
+            }}
           >
+            {/* 강조 효과를 주기 위해 Text 두 번 겹치기 */}
+            <Text
+              style={{
+                position: "absolute",
+                left: 0,
+                right: 0,
+                fontSize: 13,
+                fontWeight: "800",
+                color: "#000",
+                paddingHorizontal: 5,
+                paddingVertical: 1,
+                textShadowColor: "#000",
+                textShadowOffset: { width: 0.5, height: 0.5 },
+                textShadowRadius: 1.5,
+                zIndex: 1,
+                textAlign: "center",
+                opacity: 0.38,
+                includeFontPadding: false,
+              }}
+              pointerEvents="none"
+            >
+              전체지역 보기
+            </Text>
             <Text
               style={{
                 fontSize: 13,
-                color: "#FF7A00", // ✅ 주황
+                color: "#FF7A00", // 주황색
                 fontWeight: "800",
+                paddingHorizontal: 5,
+                paddingVertical: 1,
+                textAlign: "center",
+                zIndex: 2,
+                // 원본 텍스트가 위에 오도록 함
               }}
             >
               전체지역 보기
             </Text>
           </Pressable>
+
         </View>
       )}
 
