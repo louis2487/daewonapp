@@ -538,8 +538,9 @@ export const Posts = {
     return data ?? { items: [], next_cursor: undefined };
   },
 
-  listCustom: async (opts?: { cursor?: string; limit?: number; status?: "published" | "closed" }) => {
+  listCustom: async (opts?: { username?: string; cursor?: string; limit?: number; status?: "published" | "closed" }) => {
     const params: Record<string, any> = {};
+    if (opts?.username) params.username = opts.username;
     if (opts?.cursor) params.cursor = opts.cursor;
     if (opts?.limit) params.limit = opts.limit;
     if (opts?.status) params.status = opts.status;

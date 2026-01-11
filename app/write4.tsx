@@ -19,7 +19,8 @@ import {
 import BusinessPicker from "../components/BusinessMapPicker";
 import NaverMap from "../components/ui/navermap";
 import { Posts } from "../lib/api";
-import { buildNaverMapUrl } from "../utils/map";
+import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
+import { buildKakaoMapUrl } from "../utils/map";
 
 // 전화번호 포맷
 const mobile = (value: string) => {
@@ -168,7 +169,7 @@ export default function AdPostWrite() {
 
     const onPickBiz = ({ address, lat, lng }: LocationSel) => {
         setBusinessAddress(address);
-        setBusinessMapUrl(buildNaverMapUrl(lat, lng));
+        setBusinessMapUrl(buildKakaoMapUrl(lat, lng));
         setBusinessLat(lat);
         setBusinessLng(lng);
     };
@@ -626,7 +627,7 @@ export default function AdPostWrite() {
                         onPickBiz(loc);
                         setShowBizModal(false);
                     }}
-                    clientId="eifczgze0p"
+                    clientId={KAKAO_MAP_JS_KEY}
                     initial={{ address: businessAddress || "" }}
                 />
             </KeyboardAvoidingView>

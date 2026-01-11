@@ -14,6 +14,7 @@ import { Provider } from 'react-redux';
 import TopBar from "../components/ui/Topbar";
 import { Notify } from "../lib/api";
 import { store } from "../store";
+import { clearToken, setToken } from "../store/authSlice";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -27,6 +28,29 @@ Notifications.setNotificationHandler({
 
 export default function RootLayout() {
   useEffect(() => {
+    // 자동로그인(세션 복원): SecureStore -> redux(auth)
+    (async () => {
+      const [isLoginStr, username, token] = await Promise.all([
+        SecureStore.getItemAsync("isLogin"),
+        SecureStore.getItemAsync("username"),
+        SecureStore.getItemAsync("token"),
+      ]);
+
+      const isLogin = isLoginStr === "true";
+      if (isLogin && username && token) {
+        store.dispatch(setToken({ token, username }));
+      } else {
+        store.dispatch(clearToken());
+        // 저장값이 꼬였으면 자동로그인 상태도 정리
+        if (isLogin) {
+          await Promise.all([
+            SecureStore.deleteItemAsync("isLogin"),
+            SecureStore.deleteItemAsync("username"),
+            SecureStore.deleteItemAsync("token"),
+          ]);
+        }
+      }
+    })();
 
     (async () => {
       const lastResponse =

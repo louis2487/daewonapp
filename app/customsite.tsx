@@ -2,8 +2,8 @@ import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useMemo, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TouchableOpacity, View, useColorScheme } from "react-native";
+import CustomRegionMultiSelectModal from "../components/CustomRegionMultiSelectModal";
 import IndustrySelectModal from "../components/IndustrySelectModal";
-import RegionSelectModal from "../components/RegionSelectModal";
 import { Auth } from "../lib/api";
 
 type RegionObj = { province: string; city: string };
@@ -258,11 +258,9 @@ export default function CustomSiteSettingsScreen() {
         onApply={(vals) => setIndustries(vals)}
       />
 
-      <RegionSelectModal
+      <CustomRegionMultiSelectModal
         visible={regionModalOpen}
         onClose={() => setRegionModalOpen(false)}
-        onSelect={() => {}}
-        multiple
         selectedRegions={regions}
         onApply={(vals) => setRegions(vals)}
       />

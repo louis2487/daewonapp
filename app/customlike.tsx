@@ -29,6 +29,7 @@ export default function CustomLikeScreen() {
     setLoading(true);
     try {
       const { items: fetched = [], next_cursor } = await Posts.listCustom({
+        username: username ?? undefined,
         cursor: next,
         limit: 10,
         status: "published",

@@ -61,22 +61,30 @@ export default function MapMaker({
       document.addEventListener('message', handler);
     }
   </script>
-  <!-- ✅ SDK 파라미터 교정: ncpKeyId → ncpKeyId -->
-  <script src="https://openapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=${clientId}"></script>
+  <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=${clientId}&autoload=false&libraries=services"></script>
   </head><body>
     <div id="map"></div>
     <div id="dbg">markers: 0</div>
     <script>
       (function(){
-        if(!window.naver || !naver.maps){ send({type:'error', message:'SDK load failed'}); return; }
+        function levelFromZoom(z){
+          if(typeof z !== 'number' || !isFinite(z)) return 7;
+          var lvl = Math.round(21 - z);
+          if(lvl < 1) lvl = 1;
+          if(lvl > 14) lvl = 14;
+          return lvl;
+        }
 
-        const map = new naver.maps.Map('map', {
-          center: new naver.maps.LatLng(${initLat}, ${initLng}),
-          zoom: ${initZoom}
-        });
+        if(!window.kakao || !kakao.maps || !kakao.maps.load){ send({type:'error', message:'Kakao SDK load failed'}); return; }
 
-        let markers = [];      // naver.maps.Marker[]
-        let infoWins = [];     // naver.maps.InfoWindow[]
+        kakao.maps.load(function(){
+          const map = new kakao.maps.Map(document.getElementById('map'), {
+            center: new kakao.maps.LatLng(${initLat}, ${initLng}),
+            level: levelFromZoom(${initZoom})
+          });
+
+          let markers = [];      // kakao.maps.Marker[]
+          let infoWins = [];     // kakao.maps.InfoWindow[]
         const dbg = document.getElementById('dbg');
 
         function clearAll(){
@@ -105,17 +113,18 @@ export default function MapMaker({
 
           if(list.length === 0) return;
 
-          const bounds = new naver.maps.LatLngBounds();
+          const bounds = new kakao.maps.LatLngBounds();
           list.forEach(m => {
-            const pos = new naver.maps.LatLng(m.lat, m.lng);
-            const marker = new naver.maps.Marker({ position: pos, map });
-            const info = new naver.maps.InfoWindow({
+            const pos = new kakao.maps.LatLng(m.lat, m.lng);
+            const marker = new kakao.maps.Marker({ position: pos });
+            marker.setMap(map);
+            const info = new kakao.maps.InfoWindow({
               content: '<div class="iw">' +
                         (m.title ? ('<b>'+escapeHtml(m.title)+'</b>') : '') +
                         (m.desc ? ('<div>'+escapeHtml(m.desc)+'</div>') : '') +
                        '</div>'
             });
-            naver.maps.Event.addListener(marker, 'click', () => {
+            kakao.maps.event.addListener(marker, 'click', () => {
               infoWins.forEach(i => i.close());
               info.open(map, marker);
               send({ type:'marker_click', id: m.id });
@@ -125,8 +134,12 @@ export default function MapMaker({
             bounds.extend(pos);
           });
 
-          if(list.length===1){ map.setCenter(bounds.getCenter()); map.setZoom(15); }
-          else{ map.fitBounds(bounds); }
+          if(list.length===1){
+            map.setCenter(new kakao.maps.LatLng(list[0].lat, list[0].lng));
+            map.setLevel(4);
+          } else {
+            map.setBounds(bounds);
+          }
         }
 
         // ✅ RN → WebView 메시지(이중 리스너)
@@ -135,15 +148,16 @@ export default function MapMaker({
             const msg = JSON.parse(e.data);
             if(msg.type === 'set_markers'){ renderMarkers(msg.payload || []); }
             if(msg.type === 'fit_bounds' && Array.isArray(msg.payload)){
-              const b = new naver.maps.LatLngBounds();
-              msg.payload.forEach(([lat,lng]) => b.extend(new naver.maps.LatLng(lat,lng)));
-              map.fitBounds(b);
+              const b = new kakao.maps.LatLngBounds();
+              msg.payload.forEach(([lat,lng]) => b.extend(new kakao.maps.LatLng(lat,lng)));
+              map.setBounds(b);
             }
           } catch(_) {}
         });
 
         // 준비 완료 신호
         send({ type:'ready' });
+        });
       })();
     </script>
   </body></html>`;

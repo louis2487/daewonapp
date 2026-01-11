@@ -16,6 +16,7 @@ import type { Post } from "../../lib/api";
 import BusinessIddPicker from "../BusinessIdPicker";
 import WorkIdPicker from "../workIdPicker";
 import NaverMap from "./navermap";
+import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 
 const screenWidth = Dimensions.get("window").width;
 
@@ -186,7 +187,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
             <WorkIdPicker
               visible={showWorkModal}
               onClose={() => setShowWorkModal(false)}
-              clientId="eifczgze0p"
+              clientId={KAKAO_MAP_JS_KEY}
               initial={{
                 address: post.workplace_address || "",
                 lat: post.workplace_lat,
@@ -197,7 +198,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
             <BusinessIddPicker
               visible={showBizModal}
               onClose={() => setShowBizModal(false)}
-              clientId="eifczgze0p"
+              clientId={KAKAO_MAP_JS_KEY}
               initial={{
                 address: post.business_address || "",
                 lat: post.business_lat,

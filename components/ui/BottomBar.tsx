@@ -11,6 +11,7 @@ import { useDispatch, useSelector } from "react-redux";
 import { Posts, type Post } from "../../lib/api";
 import MapMaker from "../MapMaker";
 import RegionSelectModal from "../RegionSelectModal";
+import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 
 // RegionSelectModal의 축약형을 Redux의 전체명으로 변환
 const convertShortToFullProvince = (short: string): Province => {
@@ -275,7 +276,7 @@ export default function BottomBar() {
       <MapMaker
         visible={open}
         onClose={() => setOpen(false)}
-        clientId={"eifczgze0p"}
+        clientId={KAKAO_MAP_JS_KEY}
         markers={markers}
         onSelectMarker={(id) => {
           posts.find((p) => p.id.toString() === id);

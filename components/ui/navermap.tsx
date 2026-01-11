@@ -1,6 +1,7 @@
 import React from "react";
 import { Pressable, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
 import { WebView } from "react-native-webview";
+import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 
 type Props = {
   title: string;               
@@ -62,18 +63,39 @@ export default function AddressSection({
                 html: `
 <!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"/>
 <style>html,body,#map{margin:0;height:100%}</style>
-<script src="https://oapi.map.naver.com/openapi/v3/maps.js?ncpKeyId=eifczgze0p&submodules=geocoder"></script>
+<script>
+  function send(type,p){try{window.ReactNativeWebView.postMessage(JSON.stringify({type,...(p||{})}))}catch(e){}}
+  window.onerror=function(msg){send('error',{message:String(msg)})}
+</script>
+<script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=${KAKAO_MAP_JS_KEY}&autoload=false"
+  onload="send('sdk',{status:'loaded'})"
+  onerror="send('sdk',{status:'failed'})"></script>
 </head><body><div id="map"></div>
 <script>
   (function(){
-    var center = new naver.maps.LatLng(${lat}, ${lng});
-    var map = new naver.maps.Map('map', { 
-      center:center, 
-      zoom:16,
-      draggable:false, pinchZoom:false, scrollWheel:false,
-      keyboardShortcuts:false, disableKineticPan:true
+    function levelFromZoom(z){
+      if(typeof z !== 'number' || !isFinite(z)) return 3;
+      var lvl = Math.round(21 - z);
+      if(lvl < 1) lvl = 1;
+      if(lvl > 14) lvl = 14;
+      return lvl;
+    }
+
+    if(!window.kakao || !kakao.maps || !kakao.maps.load){ send('error',{message:'Kakao SDK 로드 실패'}); return; }
+    kakao.maps.load(function(){
+      var center = new kakao.maps.LatLng(${lat}, ${lng});
+      var map = new kakao.maps.Map(document.getElementById('map'), {
+        center: center,
+        level: levelFromZoom(16)
+      });
+
+      // 미니맵: 상호작용 최소화
+      map.setDraggable(false);
+      map.setZoomable(false);
+
+      var marker = new kakao.maps.Marker({ position: center });
+      marker.setMap(map);
     });
-    new naver.maps.Marker({ position:center, map:map, clickable:false });
   })();
 </script></body></html>
                 `,

@@ -449,9 +449,12 @@ export default function RegionSelectModal({
   const resetMulti = () => setMultiSelected([]);
 
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} >
-      <Pressable style={styles.overlay} onPress={onClose}>
-        <Pressable style={styles.card} onPress={(e) => e.stopPropagation()}>
+    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
+      <View style={styles.overlay}>
+        {/* backdrop: 카드 바깥 영역만 닫기 */}
+        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+
+        <View style={styles.card}>
           {/* 헤더 */}
           <View style={styles.header}>
             {step === "city" && (
@@ -587,8 +590,8 @@ export default function RegionSelectModal({
               </Pressable>
             </View>
           )}
-        </Pressable>
-      </Pressable>
+        </View>
+      </View>
     </Modal>
   );
 }

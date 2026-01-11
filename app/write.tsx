@@ -12,7 +12,8 @@ import WorkPicker from "../components/WorkMapPicker";
 import { Auth, Posts } from "../lib/api";
 import { RootState } from "../store";
 import { setBusinessLocation, setWorkLocation } from "../store/LocationSlice";
-import { buildNaverMapUrl } from "../utils/map";
+import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
+import { buildKakaoMapUrl } from "../utils/map";
 type LocationSel = {
   lat: number;
   lng: number;
@@ -545,13 +546,13 @@ export default function PostWrite() {
 
   const onPickWork = ({ address, lat, lng }: LocationSel) => {
     setWorkplaceAddress(address);
-    setWorkplaceMapUrl(buildNaverMapUrl(lat, lng));
+    setWorkplaceMapUrl(buildKakaoMapUrl(lat, lng));
     setShowWorkModal(false);
   };
 
   const onPickBiz = ({ address, lat, lng }: LocationSel) => {
     setBusinessAddress(address);
-    setBusinessMapUrl(buildNaverMapUrl(lat, lng));
+    setBusinessMapUrl(buildKakaoMapUrl(lat, lng));
     setShowBizModal(false);
   };
 
@@ -1362,7 +1363,7 @@ export default function PostWrite() {
           visible={showWorkModal}
           onClose={() => setShowWorkModal(false)}
           onPick={onPickWork}
-          clientId="eifczgze0p"
+          clientId={KAKAO_MAP_JS_KEY}
           initial={{
             address: workplaceAddress || "",
             lat: work_lat,
@@ -1375,7 +1376,7 @@ export default function PostWrite() {
           visible={showBizModal}
           onClose={() => setShowBizModal(false)}
           onPick={onPickBiz}
-          clientId="eifczgze0p"
+          clientId={KAKAO_MAP_JS_KEY}
           initial={{ address: businessAddress || "" }}
         />
       </KeyboardAvoidingView>

@@ -13,6 +13,7 @@ import type { Post } from "../../lib/api";
 import BusinessIddPicker from "../BusinessIdPicker";
 
 import NaverMap from "./navermap";
+import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 
 type Props = {
   post: Post;
@@ -321,7 +322,7 @@ export default function IdPostCard4({ post }: Props) {
         <BusinessIddPicker
           visible={showBizModal}
           onClose={() => setShowBizModal(false)}
-          clientId="eifczgze0p"
+          clientId={KAKAO_MAP_JS_KEY}
           initial={{
             address: post.business_address || "",
             lat: post.business_lat,
