@@ -236,7 +236,7 @@ export default function BottomBar() {
               Alert.alert("알림", "로그인이 필요합니다.");
               return;
             }
-            router.push("/list4");
+            router.push("/customlike");
           }}
           style={{
             flex: 1,

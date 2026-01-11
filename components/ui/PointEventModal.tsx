@@ -11,13 +11,15 @@ type Props = {
   visible: boolean;
   onClose: () => void;
   onDontShowToday: () => void;
+  username?: string | null;
 };
 
-export default function PointEventModal({ visible, onClose, onDontShowToday }: Props) {
+export default function PointEventModal({ visible, onClose, onDontShowToday, username }: Props) {
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
   const [dontShowToday, setDontShowToday] = useState(false);
-  const username = useSelector((s: RootState) => (s as RootState).auth.username);
+  const storeUsername = useSelector((s: RootState) => (s as RootState).auth.username);
+  const effectiveUsername = username ?? storeUsername;
 
   const [attendanceLoading, setAttendanceLoading] = useState(false);
   const [attendanceClaimed, setAttendanceClaimed] = useState(false);
@@ -63,7 +65,7 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
         key: "pro",
         name: "프로",
         nameColor: "#E53935",
-        icon: { type: "ion" as const, name: "heart", color: "#E53935", size: 50 }, // 하트 아이콘을 더 크게
+        icon: { type: "ion" as const, name: "heart", color: "#E53935", size: 22}, // 하트 아이콘을 더 크게
         condition: "추천인 가입 30명 이상",
         rewards: ["달성: 30,000P", "매달 1일: 3,000P"],
       },
@@ -104,14 +106,14 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
 
     // 팝업이 열릴 때 출석체크 상태 동기화
     (async () => {
-      if (!username) {
+      if (!effectiveUsername) {
         setAttendanceClaimed(false);
         setAttendanceSupported(true);
         return;
       }
       try {
         setAttendanceLoading(true);
-        const res = await Points.attendanceStatus(String(username));
+        const res = await Points.attendanceStatus(String(effectiveUsername));
         if (res?.status === 0) {
           setAttendanceClaimed(Boolean(res.claimed));
           setAttendanceSupported(true);
@@ -128,17 +130,17 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
         setAttendanceLoading(false);
       }
     })();
-  }, [visible, username]);
+  }, [visible, effectiveUsername]);
 
   const onPressAttendance = async () => {
-    if (!username) {
+    if (!effectiveUsername) {
       Alert.alert("알림", "로그인이 필요합니다.");
       router.push("/login");
       return;
     }
     try {
       setAttendanceLoading(true);
-      const res = await Points.attendanceClaim(String(username));
+      const res = await Points.attendanceClaim(String(effectiveUsername));
       if (res?.status === 0) {
         setAttendanceClaimed(true);
         Alert.alert("출석체크 완료", "포인트 200점이 지급되었습니다.");
@@ -305,18 +307,18 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
               )}
               <Pressable
                 onPress={onPressAttendance}
-                disabled={!attendanceSupported || !username || attendanceClaimed || attendanceLoading}
+                disabled={!attendanceSupported || !effectiveUsername || attendanceClaimed || attendanceLoading}
                 style={({ pressed }) => ({
                   height: 42,
                   borderRadius: 12,
                   alignItems: "center",
                   justifyContent: "center",
-                  backgroundColor: !username || attendanceClaimed ? colors.disabled : colors.action,
+                  backgroundColor: !effectiveUsername || attendanceClaimed ? colors.disabled : colors.action,
                   opacity: pressed ? 0.88 : 1,
                 })}
               >
                 <Text style={{ color: "white", fontWeight: "900", fontSize: 15 }}>
-                  {!username
+                  {!effectiveUsername
                     ? "로그인 후 출석체크"
                     : attendanceClaimed
                       ? "오늘 출석체크 완료(200P)"

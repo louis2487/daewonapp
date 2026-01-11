@@ -92,7 +92,12 @@ export default function ServiceTermsScreen({
 
         <Pressable
           onPress={() => {
-            if (canContinue) router.push("/signup");
+            if (canContinue) {
+              router.push({
+                pathname: "/signup",
+                params: { marketing_consent: marketingAgree ? "1" : "0" },
+              });
+            }
           }}
           disabled={!canContinue}
           style={[styles.primaryBtn, !canContinue && styles.primaryBtnDisabled]}

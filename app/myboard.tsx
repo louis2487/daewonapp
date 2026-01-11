@@ -1,12 +1,10 @@
 import { clearToken } from "@/store/authSlice";
-import { type Province, setCity, setProvince } from "@/store/regionSlice";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useState } from "react";
 import { Alert, Linking, Modal, Platform, Pressable, ScrollView, Share, Text, useColorScheme, View } from "react-native";
 import { useDispatch } from "react-redux";
-import RegionSelectModal from "../components/RegionSelectModal";
 import { Auth, type MyPageSummaryResponse } from "../lib/api";
 export default function MyPagePreview() {
     const scheme = useColorScheme();
@@ -16,7 +14,6 @@ export default function MyPagePreview() {
     const [username, setUsername] = useState<string | null>(null);
 
     const [summary, setSummary] = useState<MyPageSummaryResponse | null>(null);
-    const [regionModalVisible, setRegionModalVisible] = useState(false);
     const [referralModalVisible, setReferralModalVisible] = useState(false);
 
 
@@ -27,31 +24,6 @@ export default function MyPagePreview() {
         subText: isDark ? "#aaa" : "#666",
         border: isDark ? "#333" : "#ddd",
         primary: "#4A6CF7",
-    };
-
-    // RegionSelectModal의 축약형을 Redux의 전체명으로 변환
-    const convertShortToFullProvince = (short: string): Province => {
-        const map: Record<string, Province> = {
-            "전체": "전체",
-            "서울": "서울특별시",
-            "경기": "경기도",
-            "인천": "인천광역시",
-            "강원": "강원특별자치도",
-            "충북": "충청북도",
-            "충남": "충청남도",
-            "대전": "대전광역시",
-            "세종": "세종특별자치시",
-            "경북": "경상북도",
-            "경남": "경상남도",
-            "부산": "부산광역시",
-            "대구": "대구광역시",
-            "전북": "전북특별자치도",
-            "전남": "전라남도",
-            "광주": "광주광역시",
-            "울산": "울산광역시",
-            "제주": "제주특별자치도",
-        };
-        return map[short] || "전체";
     };
 
     const mockCounts = {
@@ -502,7 +474,25 @@ export default function MyPagePreview() {
                         borderTopWidth: 1,
                         borderTopColor: colors.border,
                     }}
-                    onPress={() => { }}
+                    onPress={() => {
+                        if (!username) {
+                            Alert.alert("알림", "로그인이 필요합니다.");
+                            return;
+                        }
+
+                        Alert.alert(
+                            "캐시 충전",
+                            "충전 금액을 선택하세요.",
+                            [
+                                { text: "1만원", onPress: () => router.push({ pathname: "/payment/toss", params: { amount: "10000" } }) },
+                                { text: "3만원", onPress: () => router.push({ pathname: "/payment/toss", params: { amount: "30000" } }) },
+                                { text: "5만원", onPress: () => router.push({ pathname: "/payment/toss", params: { amount: "50000" } }) },
+                                { text: "8만원", onPress: () => router.push({ pathname: "/payment/toss", params: { amount: "80000" } }) },
+                                { text: "10만원", onPress: () => router.push({ pathname: "/payment/toss", params: { amount: "100000" } }) },
+                                { text: "취소", style: "cancel" },
+                            ]
+                        );
+                    }}
                 >
                     <Ionicons
                         name="wallet-outline"
@@ -729,7 +719,10 @@ export default function MyPagePreview() {
                             Alert.alert("알림", "로그인이 필요합니다.");
                             return;
                         }
-                        setRegionModalVisible(true);
+                        router.push({
+                            pathname: "/customsite",
+                            params: { username },
+                        });
                     }}
                 >
                     <Ionicons
@@ -892,16 +885,6 @@ export default function MyPagePreview() {
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />
                 </Pressable>
             </View>
-
-            <RegionSelectModal
-                visible={regionModalVisible}
-                onClose={() => setRegionModalVisible(false)}
-                onSelect={(province, city) => {
-                    const fullProvince = convertShortToFullProvince(province);
-                    dispatch(setProvince(fullProvince));
-                    dispatch(setCity(city || "전체"));
-                }}
-            />
 
             {/* 추천하기 모달 (카톡/문자) */}
             <Modal

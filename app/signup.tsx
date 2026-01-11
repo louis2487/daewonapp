@@ -21,9 +21,10 @@ export default function SignupScreen() {
   const [region, setRegion] = useState("");
   const [referralCode, setReferralCode] = useState("");
   const [regionModalOpen, setRegionModalOpen] = useState(false);
-  const params = useLocalSearchParams<{ mode?: string; username?: string }>();
+  const params = useLocalSearchParams<{ mode?: string; username?: string; marketing_consent?: string }>();
   const isEditMode = params.mode === "edit";
   const originalUsername = params.username as string | undefined;
+  const marketingConsent = params.marketing_consent === "1";
   const [loading, setLoading] = useState(false);
   const today = new Date();
   const signup_date = today.toISOString().slice(0, 10);
@@ -141,7 +142,8 @@ export default function SignupScreen() {
           name.trim() || undefined,
           phoneNumber.trim() || undefined,
           region.trim() || undefined,
-          referralCode.trim() || undefined
+          referralCode.trim() || undefined,
+          marketingConsent,
         );
         if (res.status === 0) {
           Alert.alert("알림", "회원가입 성공!");

@@ -1,15 +1,21 @@
 import axios, {
-    AxiosError,
-    AxiosHeaders,
-    AxiosInstance,
-    AxiosResponse,
-    InternalAxiosRequestConfig
+  AxiosError,
+  AxiosHeaders,
+  AxiosInstance,
+  AxiosResponse,
+  InternalAxiosRequestConfig
 } from "axios";
+import Constants from "expo-constants";
 import { store } from "../store";
 import { clearToken } from "../store/authSlice";
 import type { RootState } from "../store/index";
 
-export const API_URL = "https://api.smartgauge.co.kr";
+const extra: any =
+  (Constants.expoConfig as any)?.extra ??
+  (Constants as any)?.manifest?.extra ??
+  {};
+
+export const API_URL: string = (extra?.apiBaseUrl as string) ?? "https://api.smartgauge.co.kr";
 export type PostInput = Omit<Post, "id" | "author" | "created_at" | "province" | "city" | "liked">;
 export const api: AxiosInstance = axios.create({
   baseURL: API_URL,
@@ -52,6 +58,12 @@ export type User = {
   cash_balance: number;
   admin_acknowledged: boolean;
   referral_code: string | null;
+  // community_users 신규 필드(2026-01)
+  custom_industry_codes: string[];
+  custom_region_codes: string[];
+  popup_last_seen_at: string | null;
+  last_attendance_date: string | null;
+  marketing_consent: boolean;
 };
 
 export type UserResponse = {
@@ -201,8 +213,10 @@ export const Auth = {
     phone_number?: string,
     region?: string,
     referral_code?: string,
+    marketing_consent?: boolean,
+    custom_industry_codes?: string[],
+    custom_region_codes?: string[],
   ) => {
-    const signup_date = new Date().toISOString().slice(0, 10);
     const { data } = await api.post("/community/signup", {
       username,
       password,
@@ -210,8 +224,10 @@ export const Auth = {
       name,
       phone_number,
       region,
-      signup_date,
       referral_code: referral_code?.trim() || undefined,
+      marketing_consent: !!marketing_consent,
+      custom_industry_codes: custom_industry_codes ?? [],
+      custom_region_codes: custom_region_codes ?? [],
     });
     return data;
   },
@@ -234,6 +250,9 @@ export const Auth = {
       name?: string;
       phone_number?: string;
       region?: string;
+      marketing_consent?: boolean;
+      custom_industry_codes?: string[];
+      custom_region_codes?: string[];
     }
   ) => {
     const { data } = await api.put(`/community/user/${encodeURIComponent(username)}`, payload);
@@ -319,6 +338,46 @@ export const Cash = {
   list: async (username: string): Promise<CashLedgerResponse> => {
     const { data } = await api.get(`/community/cash/${encodeURIComponent(username)}`);
     return data ?? { status: 1, items: [] };
+  },
+};
+
+export const Popup = {
+  markSeenToday: async (): Promise<{ status: number; popup_last_seen_at?: string | null }> => {
+    const { data } = await api.post("/community/popup/seen");
+    return data;
+  },
+};
+
+// -------------------- TossPayments (SSOT) --------------------
+export type TossOrderCreateResponse = {
+  status: number;
+  orderId: string;
+  amount: number;
+  orderName: string;
+  customerName: string;
+};
+
+export const Orders = {
+  createTossCashOrder: async (username: string, amount: number): Promise<TossOrderCreateResponse> => {
+    const { data } = await api.post<TossOrderCreateResponse>("/orders/create", { username, amount });
+    return data;
+  },
+};
+
+export type TossConfirmResponse = {
+  status: number;
+  alreadyPaid?: boolean;
+  orderId: string;
+  amount: number;
+  paymentKey?: string;
+  approvedAt?: string | null;
+  toss?: { method?: string; status?: string };
+};
+
+export const Payments = {
+  confirmToss: async (payload: { paymentKey: string; orderId: string; amount: number }): Promise<TossConfirmResponse> => {
+    const { data } = await api.post<TossConfirmResponse>("/payments/toss/confirm", payload);
+    return data;
   },
 };
 
@@ -476,6 +535,15 @@ export const Posts = {
       `/community/posts/liked/${encodeURIComponent(opts.username)}`,
       { params }
     );
+    return data ?? { items: [], next_cursor: undefined };
+  },
+
+  listCustom: async (opts?: { cursor?: string; limit?: number; status?: "published" | "closed" }) => {
+    const params: Record<string, any> = {};
+    if (opts?.cursor) params.cursor = opts.cursor;
+    if (opts?.limit) params.limit = opts.limit;
+    if (opts?.status) params.status = opts.status;
+    const { data } = await api.get(`/community/posts/custom`, { params });
     return data ?? { items: [], next_cursor: undefined };
   },
 };

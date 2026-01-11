@@ -14,12 +14,19 @@ import PointEventModal from "../components/ui/PointEventModal";
 import PostCard from "../components/ui/postcard";
 import PostCard2 from "../components/ui/postcard2";
 import PostCard3 from "../components/ui/postcard3";
-import { Posts, type Post } from "../lib/api";
+import { Auth, Popup, Posts, type Post } from "../lib/api";
 
 const PAGE_SIZE = 100;
 
 const normalizeCity = (v?: string) =>
   v?.replace(/시|군|구/g, "");
+
+const toLocalYmd = (d: Date) => {
+  const yyyy = d.getFullYear();
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${yyyy}-${mm}-${dd}`;
+};
 
 export default function Postlist() {
   const dispatch = useDispatch();
@@ -102,12 +109,25 @@ export default function Postlist() {
     useCallback(() => {
       const checkAndShowPopup = async () => {
         try {
-          const today = new Date().toISOString().split("T")[0]; // YYYY-MM-DD 형식
+          const today = toLocalYmd(new Date()); // 로컬(기기) 기준 YYYY-MM-DD
           const dontShowDate = await SecureStore.getItemAsync("pointEventDontShowDate");
-          
-          if (dontShowDate !== today) {
-            setPointEventModalVisible(true);
+          // 로컬에서 이미 오늘 숨김이면 종료
+          if (dontShowDate === today) return;
+
+          // 로그인 상태면 서버 popup_last_seen_at도 같이 확인
+          const storedUsername = await SecureStore.getItemAsync("username");
+          if (storedUsername) {
+            try {
+              const res = await Auth.getUser(storedUsername);
+              const last = res?.user?.popup_last_seen_at || null;
+              const lastDate = last ? toLocalYmd(new Date(String(last))) : null;
+              if (lastDate === today) return;
+            } catch {
+              // 네트워크 실패 시 로컬 기준으로만 판단
+            }
           }
+
+          setPointEventModalVisible(true);
         } catch (e) {
           console.warn("팝업 표시 확인 오류:", e);
         }
@@ -119,8 +139,12 @@ export default function Postlist() {
 
   const handleDontShowToday = async () => {
     try {
-      const today = new Date().toISOString().split("T")[0];
+      const today = toLocalYmd(new Date());
       await SecureStore.setItemAsync("pointEventDontShowDate", today);
+      // 서버에도 기록(토큰 필요). 실패해도 로컬은 유지.
+      try {
+        await Popup.markSeenToday();
+      } catch {}
     } catch (e) {
       console.warn("팝업 숨김 설정 오류:", e);
     }
@@ -701,6 +725,7 @@ export default function Postlist() {
         visible={pointEventModalVisible}
         onClose={() => setPointEventModalVisible(false)}
         onDontShowToday={handleDontShowToday}
+        username={username ?? null}
       />
 
       <BottomBar />
