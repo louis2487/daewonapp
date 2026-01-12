@@ -221,7 +221,7 @@ export default function SignupScreen() {
   };
 
   const colors = {
-    background: isDark ? "#000" : "#fff",
+    background: "#E5C196",
     card: isDark ? "#1c1c1e" : "#f9f9f9",
     text: isDark ? "#fff" : "#000",
     border: isDark ? "#333" : "#ddd",

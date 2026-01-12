@@ -9,6 +9,7 @@ import { useEffect } from "react";
 import { Platform } from "react-native";
 import { MD3DarkTheme, MD3LightTheme, PaperProvider } from "react-native-paper";
 import 'react-native-reanimated';
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import TopBar from "../components/ui/Topbar";
@@ -123,22 +124,25 @@ export default function RootLayout() {
     <Provider store={store}>
       <PaperProvider theme={paperTheme}>
         <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
-          <SafeAreaView style={{ flex: 1, backgroundColor: colorScheme === "dark" ? "#000" : "#fff", paddingTop: 0 }} edges={['top']}>
-            <TopBar />
-            <Stack screenOptions={{ headerShown: false }}>
-              <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-              <Stack.Screen name="+not-found" />
-              <Stack.Screen name="login" options={{ headerRight: () => null, title: "로그인" }} />
-              <Stack.Screen name="signup" options={{ headerRight: () => null, title: "회원가입" }} />
-              <Stack.Screen name="list" />
-              <Stack.Screen name="[id]" options={{ title: "상세", headerBackButtonDisplayMode: "minimal" }} />
-              <Stack.Screen name="write" options={{ title: "작성", headerBackButtonDisplayMode: "minimal" }} />
-              <Stack.Screen name="mypage" options={{ title: "마이페이지", headerBackButtonDisplayMode: "minimal" }} />
+          <GestureHandlerRootView style={{ flex: 1 }}>
+            <SafeAreaView style={{ flex: 1, backgroundColor: colorScheme === "dark" ? "#000" : "#fff", paddingTop: 0 }} edges={['top']}>
+              <TopBar />
+              <Stack screenOptions={{ headerShown: false }}>
+                <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+                <Stack.Screen name="+not-found" />
+                <Stack.Screen name="login" options={{ headerRight: () => null, title: "로그인" }} />
+                <Stack.Screen name="signup" options={{ headerRight: () => null, title: "회원가입" }} />
+                <Stack.Screen name="list" />
+                <Stack.Screen name="[id]" options={{ title: "상세", headerBackButtonDisplayMode: "minimal" }} />
+                <Stack.Screen name="write" options={{ title: "작성", headerBackButtonDisplayMode: "minimal" }} />
+                <Stack.Screen name="mypage" options={{ title: "마이페이지", headerBackButtonDisplayMode: "minimal" }} />
 
 
-            </Stack>
+              </Stack>
 
-            <StatusBar style="auto" /></SafeAreaView>
+              <StatusBar style="auto" />
+            </SafeAreaView>
+          </GestureHandlerRootView>
         </ThemeProvider></PaperProvider></Provider>
   );
 }

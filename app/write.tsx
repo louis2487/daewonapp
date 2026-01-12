@@ -3,10 +3,11 @@ import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Animated, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import BusinessPicker from "../components/BusinessMapPicker";
+import ScrollNavigator from "../components/ScrollNavigator";
 import NaverMap from "../components/ui/navermap";
 import WorkPicker from "../components/WorkMapPicker";
 import { Auth, Posts } from "../lib/api";
@@ -14,6 +15,7 @@ import { RootState } from "../store";
 import { setBusinessLocation, setWorkLocation } from "../store/LocationSlice";
 import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 import { buildKakaoMapUrl } from "../utils/map";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 type LocationSel = {
   lat: number;
   lng: number;
@@ -35,6 +37,15 @@ export default function PostWrite() {
   const dispatch = useDispatch();
   const { id } = useLocalSearchParams<{ id?: string }>();
   const { work_lat, work_lng, work_address, business_address, business_lat, business_lng } = useSelector((state: RootState) => state.location);
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<any>(null);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [contentHeight, setContentHeight] = useState(1);
+  const [layoutHeight, setLayoutHeight] = useState(1);
+  const getMetrics = useCallback(
+    () => ({ contentHeight, layoutHeight }),
+    [contentHeight, layoutHeight]
+  );
 
   const [content, setContent] = useState("");
   const [imageUri, setImageUri] = useState<string | null>(null);
@@ -149,7 +160,7 @@ export default function PostWrite() {
   const isDark = scheme === "dark";
 
   const colors = {
-    background: isDark ? "#000" : "#fff",
+    background: "#E5C196",
     card: isDark ? "#1c1c1e" : "#fff",
     text: isDark ? "#fff" : "#000",
     subText: isDark ? "#aaa" : "#666",
@@ -605,13 +616,21 @@ export default function PostWrite() {
         behavior={Platform.select({ ios: "padding", android: "height" }) as any}
         keyboardVerticalOffset={100}
       >
-        <ScrollView 
+        <Animated.ScrollView 
+          ref={scrollRef}
           contentContainerStyle={{ 
             padding: 16, 
             paddingBottom: 100,
             gap: 0, 
             backgroundColor: colors.background 
           }}
+          onContentSizeChange={(_, h) => setContentHeight(h)}
+          onLayout={(e) => setLayoutHeight(e.nativeEvent.layout.height)}
+          onScroll={Animated.event(
+            [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+            { useNativeDriver: false }
+          )}
+          scrollEventThrottle={16}
         >
 
           <Text style={{ fontSize: 18, fontWeight: "bold", marginBottom: 10, color: colors.text }}>
@@ -1248,7 +1267,25 @@ export default function PostWrite() {
               {submitting ? (id ? "수정 중..." : "등록 중...") : (id ? "수정" : "게시")}
             </Text>
           </TouchableOpacity>
-        </ScrollView>
+        </Animated.ScrollView>
+
+        <ScrollNavigator
+          scrollY={scrollY}
+          getMetrics={getMetrics}
+          rightOffset={0}
+          onTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+          onBottom={() =>
+            scrollRef.current?.scrollTo({
+              y: Math.max(contentHeight - layoutHeight, 0),
+              animated: true,
+            })
+          }
+          bottomOffset={insets.bottom + 8}
+          topOffset={0}
+          trackOpacity={0.6}
+          thumbOpacity={1.0}
+          barWidth={4}
+        />
 
         <Modal
           transparent

@@ -2,7 +2,7 @@ import type { RootState } from "@/store";
 import { FontAwesome5, Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, Text, useColorScheme, View } from "react-native";
+import { Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useSelector } from "react-redux";
 import { useModalBackHandler } from "../../hooks/useModalBackHandler";
 import { Points } from "../../lib/api";
@@ -15,8 +15,6 @@ type Props = {
 };
 
 export default function PointEventModal({ visible, onClose, onDontShowToday, username }: Props) {
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
   const [dontShowToday, setDontShowToday] = useState(false);
   const storeUsername = useSelector((s: RootState) => (s as RootState).auth.username);
   const effectiveUsername = username ?? storeUsername;
@@ -30,17 +28,18 @@ export default function PointEventModal({ visible, onClose, onDontShowToday, use
   const colors = useMemo(
     () => ({
       overlay: "rgba(0,0,0,0.55)",
-      cardBg: isDark ? "#1c1c1e" : "#FFF8EF",
+      // 다크/라이트 모두 라이트 톤으로 고정
+      cardBg: "#FFF8EF",
       frameOuter: "#4B5A2A", // 올리브(상단툴바 색)
-      text: isDark ? "#fff" : "#1E1A14",
-      subText: isDark ? "#cfcfcf" : "#6E5A44",
+      text: "#1E1A14",
+      subText: "#6E5A44",
       primary: "#4B5A2A",
       action: "#4A6CF7", // 버튼(출석/닫기) 파란색
       accent: "#B8860B",
-      borderSoft: isDark ? "#333" : "rgba(110,90,68,0.25)",
+      borderSoft: "rgba(110,90,68,0.25)",
       disabled: "#9E9E9E",
     }),
-    [isDark]
+    []
   );
 
   const tiers = useMemo(
@@ -71,7 +70,7 @@ export default function PointEventModal({ visible, onClose, onDontShowToday, use
       },
       {
         key: "gosu",
-        name: "고수",
+        name: "세미프로",
         nameColor: "#50B6FF",
         icon: {
           type: "text" as const,

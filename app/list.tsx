@@ -1,12 +1,14 @@
 // app/list.tsx
+import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 import type { RootState } from "@/store";
 import { setCity, setProvince } from "@/store/regionSlice";
 import { useFocusEffect } from "@react-navigation/native";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Animated, BackHandler, FlatList, Modal, Pressable, RefreshControl, Text, ToastAndroid, TouchableOpacity, useColorScheme, View } from "react-native";
+import { Alert, Animated, BackHandler, Easing, FlatList, Modal, Pressable, RefreshControl, Text, ToastAndroid, TouchableOpacity, useColorScheme, View } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
+import MapMaker from "../components/MapMaker";
 import ScrollNavigator from "../components/ScrollNavigator";
 import BottomBar from "../components/ui/BottomBar";
 import NewsPreviewSection from "../components/ui/newspreview";
@@ -46,16 +48,35 @@ export default function Postlist() {
     (s: RootState) => s.region
   );
   const BOTTOM_BAR_HEIGHT = 61;
+  const [mapSearchOpen, setMapSearchOpen] = useState(false);
+  const [mapSelectedPostId, setMapSelectedPostId] = useState<string | null>(null);
+  const [mapMarkerMode, setMapMarkerMode] = useState<"business" | "workplace">("business");
+  const mapViewRef = useRef<{ lat: number; lng: number; level: number } | null>(null);
+  const getRestoreViewState = useCallback(() => mapViewRef.current, []);
+  const onMapStateChange = useCallback((s: { lat: number; lng: number; level: number }) => {
+    mapViewRef.current = s;
+  }, []);
   const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const scrollY = useRef(new Animated.Value(0)).current;
   const listRef = useRef<FlatList>(null);
   const lastBackPressed = useRef<number>(0);
   const [pointEventModalVisible, setPointEventModalVisible] = useState(false);
+  const isNationwide = selectedProvince === "전체";
+  const marqueeX = useRef(new Animated.Value(0)).current;
+  const [marqueeAreaW, setMarqueeAreaW] = useState(0);
+  const [marqueeSeqW, setMarqueeSeqW] = useState(0);
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
         const now = Date.now();
+
+        // 지도검색 오버레이가 열려있으면 먼저 닫기
+        if (mapSearchOpen) {
+          setMapSearchOpen(false);
+          setMapSelectedPostId(null);
+          return true;
+        }
 
         // 2초 안에 두 번이면 종료
         if (now - lastBackPressed.current < 2000) {
@@ -76,7 +97,7 @@ export default function Postlist() {
       });
 
       return () => sub.remove();
-    }, [])
+    }, [mapSearchOpen])
   );
   const colors = {
     background: isDark ? "#000" : "#fff",
@@ -234,11 +255,14 @@ export default function Postlist() {
   useFocusEffect(
     useCallback(() => {
       (async () => {
+        // 지도검색 오버레이가 열린 상태로 상세로 갔다가 돌아오면,
+        // 목록/마커를 다시 로드하지 않아 지도 화면이 "새로고침"처럼 보이지 않게 함
+        if (mapSearchOpen) return;
         setRefreshing(true);
         await load(1, true);
         setRefreshing(false);
       })();
-    }, [load])
+    }, [load, mapSearchOpen])
   );
 
   // card_type별 정렬 (type1, type2, type3 순서)
@@ -251,6 +275,32 @@ export default function Postlist() {
     const type3Items = items.filter((p) => p.card_type === 3);
     return [...type1Items, ...type2Items, ...type3Items];
   }, [items]);
+
+  const mapMarkers = useMemo(() => {
+    const isBiz = mapMarkerMode === "business";
+    return (items || [])
+      .filter((p) =>
+        isBiz ? (p.business_lat && p.business_lng) : (p.workplace_lat && p.workplace_lng)
+      )
+      .map((p) => ({
+        id: String(p.id),
+        lat: (isBiz ? p.business_lat : p.workplace_lat)!,
+        lng: (isBiz ? p.business_lng : p.workplace_lng)!,
+        title: p.title,
+        desc: (isBiz ? p.business_address : p.workplace_address) ?? "",
+      }));
+  }, [items, mapMarkerMode]);
+
+  const mapSelectedPost = useMemo(() => {
+    if (!mapSelectedPostId) return null;
+    return (items || []).find((p) => String(p.id) === mapSelectedPostId) ?? null;
+  }, [items, mapSelectedPostId]);
+
+  const renderListCard = useCallback((post: Post) => {
+    if (post.card_type === 3) return <PostCard3 post={post} />;
+    if (post.card_type === 2) return <PostCard2 post={post} />;
+    return <PostCard post={post} />;
+  }, []);
 
   // 현재 페이지의 아이템만 표시
   // 각 페이지는 PAGE_SIZE(100)개의 아이템을 가져오므로,
@@ -275,6 +325,50 @@ export default function Postlist() {
         ? selectedProvince
         : `${convertRegionName(selectedProvince)} ${selectedCity}`;
 
+  // 전국검색(전체)일 때 상단 띠 위에 흐르는 텍스트(마퀴) 노출
+  useEffect(() => {
+    if (!isNationwide) return;
+    if (marqueeSeqW <= 0) return;
+
+    // 끊김 없는 연속 마퀴:
+    // 같은 텍스트 시퀀스를 2개 붙여놓고, 0 -> -seqW 만큼만 이동 후 0으로 즉시 리셋
+    marqueeX.setValue(0);
+    const distance = marqueeSeqW;
+    const duration = Math.max(5000, Math.floor(distance * 18)); // 대략 55px/s 수준
+
+    const anim = Animated.loop(
+      Animated.sequence([
+        Animated.timing(marqueeX, {
+          toValue: -marqueeSeqW,
+          duration,
+          easing: Easing.linear,
+          useNativeDriver: true,
+        }),
+        Animated.timing(marqueeX, {
+          toValue: 0,
+          duration: 0,
+          easing: Easing.linear,
+          useNativeDriver: true,
+        }),
+      ])
+    );
+
+    anim.start();
+    return () => {
+      anim.stop();
+    };
+  }, [isNationwide, marqueeSeqW, marqueeX]);
+
+  const nationwideMarqueeText = useMemo(() => {
+    // 여러 문구가 이어서 흐르도록 구성 (필요하면 여기 문구만 추가/수정)
+    const messages = [
+      "분양프로 추천인가입 1000점 지급 출석체크 시 매일 200점 지급",
+    ];
+    const sep = "     ·     ";
+    // 시퀀스 자체를 충분히 길게 (측정 폭이 화면보다 작을 때 빈 구간 방지)
+    return `${messages.join(sep)}${sep}${messages.join(sep)}`;
+  }, []);
+
   // 페이지 번호 계산 (1, 2, 3... 형태로 표시)
   const startPage = Math.floor((currentPage - 1) / 5) * 5 + 1;
   const endPage = Math.min(startPage + 4, totalPages);
@@ -294,6 +388,7 @@ export default function Postlist() {
   return (
     <View style={{ flex: 1 }}>
 
+      {/* 지역검색: 기존 파란 띠 유지 */}
       {selectedProvince !== "전체" && (
         <View
           style={{
@@ -307,7 +402,7 @@ export default function Postlist() {
         >
           <Text style={{ fontSize: 13, color: "#FFFFFF" }}>
             <Text style={{ fontWeight: "800", color: "#FFFFFF" }}>
-              '{regionLabel}'
+              {"'" + regionLabel + "'"}
             </Text>
             {" 검색중 입니다."}
           </Text>
@@ -368,6 +463,67 @@ export default function Postlist() {
             </Text>
           </Pressable>
 
+        </View>
+      )}
+
+      {/* 전국검색: "지역 검색중" 띠는 숨기고, 안내 문구 마퀴만 노출 */}
+      {isNationwide && (
+        <View
+          style={{
+            backgroundColor: "#4A6CF7",
+            paddingHorizontal: 16,
+            paddingVertical: 3,
+          }}
+        >
+          {/* 마퀴 영역 */}
+          <View
+            onLayout={(e) => setMarqueeAreaW(Math.floor(e.nativeEvent.layout.width))}
+            style={{
+              height: 18,
+              overflow: "hidden",
+              justifyContent: "center",
+            }}
+          >
+            <Animated.View
+              style={{
+                transform: [{ translateX: marqueeX }],
+              }}
+            >
+              <View style={{ flexDirection: "row", alignItems: "center" }}>
+                <Text
+                  onLayout={(e) => {
+                    const w = Math.ceil(e.nativeEvent.layout.width);
+                    // 0/1px 튐 방지 + 불필요한 setState 방지
+                    if (w > 0 && Math.abs(w - marqueeSeqW) > 1) setMarqueeSeqW(w);
+                  }}
+                  style={{
+                    fontSize: 13,
+                    fontWeight: "900",
+                    color: "#FFFFFF",
+                    includeFontPadding: false,
+                    flexShrink: 0, // 말줄임(...) 대신 자연스럽게 흘러가게
+                  }}
+                  numberOfLines={1}
+                  ellipsizeMode="clip"
+                >
+                  {nationwideMarqueeText}
+                </Text>
+                <Text
+                  style={{
+                    fontSize: 13,
+                    fontWeight: "900",
+                    color: "#FFFFFF",
+                    includeFontPadding: false,
+                    flexShrink: 0,
+                  }}
+                  numberOfLines={1}
+                  ellipsizeMode="clip"
+                >
+                  {nationwideMarqueeText}
+                </Text>
+              </View>
+            </Animated.View>
+          </View>
         </View>
       )}
 
@@ -521,13 +677,7 @@ export default function Postlist() {
                 Alert.alert("알림", "로그인이 필요합니다.");
               }}
             >
-              {item.card_type === 3 ? (
-                <PostCard3 post={item} />
-              ) : item.card_type === 2 ? (
-                <PostCard2 post={item} />
-              ) : (
-                <PostCard post={item} />
-              )}
+              {renderListCard(item)}
             </GuardedTouch>
           </View>
         )}
@@ -728,7 +878,148 @@ export default function Postlist() {
         username={username ?? null}
       />
 
-      <BottomBar />
+      {/* 지도검색 오버레이: 상단 TopBar/하단 BottomBar를 가리지 않도록 list 화면 안에서 inline 렌더 */}
+      {mapSearchOpen ? (
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: BOTTOM_BAR_HEIGHT,
+            zIndex: 50,
+          }}
+        >
+          <View style={{ flex: 1, backgroundColor: colors.background }}>
+            <MapMaker
+              visible={true}
+              onClose={() => {
+                setMapSearchOpen(false);
+                setMapSelectedPostId(null);
+              }}
+              presentation="inline"
+              showHeader={false}
+              clientId={KAKAO_MAP_JS_KEY}
+              markers={mapMarkers}
+              onSelectMarker={(id) => {
+                setMapSelectedPostId(id);
+              }}
+              onMapStateChange={onMapStateChange}
+              getRestoreViewState={getRestoreViewState}
+            />
+
+            {/* 사업지/근무지 토글: 지도 화면 위 오버레이 */}
+            <View
+              style={{
+                position: "absolute",
+                top: 12,
+                left: 12,
+                zIndex: 60,
+                flexDirection: "row",
+                borderRadius: 14,
+                overflow: "hidden",
+                borderWidth: 1,
+                borderColor: "#E5E7EB",
+                backgroundColor: "#FFFFFF",
+                shadowColor: "#000",
+                shadowOpacity: 0.08,
+                shadowRadius: 6,
+                shadowOffset: { width: 0, height: 2 },
+                elevation: 2,
+              }}
+            >
+              <Pressable
+                onPress={() => {
+                  setMapMarkerMode("business");
+                  setMapSelectedPostId(null);
+                }}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 9,
+                  backgroundColor: mapMarkerMode === "business" ? "#2F6BFF" : "#FFFFFF",
+                }}
+              >
+                <Text
+                  style={{
+                    color: mapMarkerMode === "business" ? "#FFFFFF" : "#111827",
+                    fontWeight: "900",
+                    fontSize: 13,
+                  }}
+                >
+                  사업지 기준
+                </Text>
+              </Pressable>
+
+              <View style={{ width: 1, backgroundColor: "#E5E7EB" }} />
+
+              <Pressable
+                onPress={() => {
+                  setMapMarkerMode("workplace");
+                  setMapSelectedPostId(null);
+                }}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 9,
+                  backgroundColor: mapMarkerMode === "workplace" ? "#2F6BFF" : "#FFFFFF",
+                }}
+              >
+                <Text
+                  style={{
+                    color: mapMarkerMode === "workplace" ? "#FFFFFF" : "#111827",
+                    fontWeight: "900",
+                    fontSize: 13,
+                  }}
+                >
+                  근무지 기준
+                </Text>
+              </Pressable>
+            </View>
+
+            {/* 마커 선택 시: 목록 카드 프리뷰 */}
+            {mapSelectedPost ? (
+              <View
+                pointerEvents="box-none"
+                style={{
+                  position: "absolute",
+                  left: 10,
+                  right: 10,
+                  bottom: 0,
+                }}
+              >
+                <View
+                  style={{
+                    backgroundColor: "white",
+                    borderRadius: 12,
+                    overflow: "hidden",
+                    borderWidth: 1,
+                    borderColor: "#e5e5e5",
+                  }}
+                >
+                  {/* 목록과 동일한 카드 렌더(선택하면 상세로 이동) */}
+                  {renderListCard(mapSelectedPost)}
+                </View>
+                <Pressable
+                  onPress={() => setMapSelectedPostId(null)}
+                  style={{ alignSelf: "flex-end", marginTop: 8, padding: 6 }}
+                >
+                  <Text style={{ color: "#007aff", fontWeight: "700" }}>카드 닫기</Text>
+                </Pressable>
+              </View>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+
+      <BottomBar
+        onToggleMapSearch={() => {
+          setMapSearchOpen((prev) => {
+            const next = !prev;
+            if (!next) setMapSelectedPostId(null);
+            return next;
+          });
+        }}
+      />
     </View>
 
 

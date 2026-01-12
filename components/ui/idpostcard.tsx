@@ -1,9 +1,11 @@
+import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 import { Link } from "expo-router";
 import { useEffect, useState } from "react";
 import {
   Dimensions,
   Image,
   Linking,
+  Modal,
   Pressable,
   SafeAreaView,
   ScrollView,
@@ -16,13 +18,14 @@ import type { Post } from "../../lib/api";
 import BusinessIddPicker from "../BusinessIdPicker";
 import WorkIdPicker from "../workIdPicker";
 import NaverMap from "./navermap";
-import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
+import ZoomableImage from "./ZoomableImage";
 
 const screenWidth = Dimensions.get("window").width;
 
 export default function Postcard_detail({ post }: { post: Post }) {
   const [showWorkModal, setShowWorkModal] = useState(false);
   const [showBizModal, setShowBizModal] = useState(false);
+  const [imageZoomVisible, setImageZoomVisible] = useState(false);
   const BOTTOM_ACTION_BAR_HEIGHT = 66;
 
   const scheme = useColorScheme();
@@ -174,7 +177,12 @@ export default function Postcard_detail({ post }: { post: Post }) {
             </View>
 
 
-            {post.image_url && <DynamicImage uri={post.image_url} />}
+            {post.image_url && (
+              <DynamicImage
+                uri={post.image_url}
+                onPress={() => setImageZoomVisible(true)}
+              />
+            )}
 
             <Card mode="elevated" style={sectionCard2}>
               <Card.Content>
@@ -423,6 +431,50 @@ export default function Postcard_detail({ post }: { post: Post }) {
         </Link>
       </ScrollView>
 
+      {/* 이미지 줌(핀치) 모달 */}
+      <Modal
+        visible={imageZoomVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setImageZoomVisible(false)}
+      >
+        <Pressable
+          onPress={() => setImageZoomVisible(false)}
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.92)",
+          }}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={{
+              flex: 1,
+              padding: 12,
+            }}
+          >
+            <View style={{ flex: 1, borderRadius: 14, overflow: "hidden" }}>
+              {post.image_url ? <ZoomableImage uri={post.image_url} /> : null}
+            </View>
+            <Pressable
+              onPress={() => setImageZoomVisible(false)}
+              style={{
+                position: "absolute",
+                top: 18,
+                right: 18,
+                paddingHorizontal: 12,
+                paddingVertical: 8,
+                borderRadius: 999,
+                backgroundColor: "rgba(255,255,255,0.12)",
+                borderWidth: 1,
+                borderColor: "rgba(255,255,255,0.18)",
+              }}
+            >
+              <Text style={{ color: "#fff", fontWeight: "800" }}>닫기</Text>
+            </Pressable>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
       {/* 스크롤해도 사라지지 않는 하단 전화/문자 버튼 */}
       <View
         style={{
@@ -479,7 +531,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
 
 }
 
-function DynamicImage({ uri }: { uri: string }) {
+function DynamicImage({ uri, onPress }: { uri: string; onPress?: () => void }) {
   const [height, setHeight] = useState(200);
   const horizontalPadding = 10; // 
   const cardWidth = screenWidth - horizontalPadding * 2;
@@ -492,17 +544,20 @@ function DynamicImage({ uri }: { uri: string }) {
   }, [uri]);
 
   return (
-    <Image
-      source={{ uri }}
-      style={{
-        width: cardWidth,
-        height,
-        resizeMode: "cover",
-
-        alignSelf: "center",
-
-      }}
-    />
+    <Pressable
+      onPress={onPress}
+      style={{ alignSelf: "center" }}
+    >
+      <Image
+        source={{ uri }}
+        style={{
+          width: cardWidth,
+          height,
+          resizeMode: "cover",
+          alignSelf: "center",
+        }}
+      />
+    </Pressable>
   );
 }
 

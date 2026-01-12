@@ -2,23 +2,35 @@ import { clearToken } from "@/store/authSlice";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import React, { useEffect, useState } from "react";
-import { Alert, Linking, Modal, Platform, Pressable, ScrollView, Share, Text, useColorScheme, View } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Animated, Alert, Linking, Modal, Platform, Pressable, ScrollView, Share, Text, useColorScheme, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch } from "react-redux";
+import ScrollNavigator from "../components/ScrollNavigator";
 import { Auth, type MyPageSummaryResponse } from "../lib/api";
 export default function MyPagePreview() {
     const scheme = useColorScheme();
     const isDark = scheme === "dark";
     const dispatch = useDispatch();
+    const insets = useSafeAreaInsets();
+    const BOTTOM_BAR_HEIGHT = 61;
 
     const [username, setUsername] = useState<string | null>(null);
 
     const [summary, setSummary] = useState<MyPageSummaryResponse | null>(null);
     const [referralModalVisible, setReferralModalVisible] = useState(false);
 
+    const scrollRef = useRef<any>(null);
+    const scrollY = useRef(new Animated.Value(0)).current;
+    const [contentHeight, setContentHeight] = useState(1);
+    const [layoutHeight, setLayoutHeight] = useState(1);
+    const getMetrics = useCallback(
+        () => ({ contentHeight, layoutHeight }),
+        [contentHeight, layoutHeight]
+    );
 
     const colors = {
-        background: isDark ? "#000" : "#f5f5f7",
+        background: "#E5C196",
         card: isDark ? "#1c1c1e" : "#fff",
         text: isDark ? "#fff" : "#111",
         subText: isDark ? "#aaa" : "#666",
@@ -172,10 +184,20 @@ export default function MyPagePreview() {
     };
 
     return (
-        <ScrollView
-            style={{ flex: 1, backgroundColor: colors.background }}
-            contentContainerStyle={{ padding: 16, paddingTop: 10 }}
-        >
+        <View style={{ flex: 1, backgroundColor: colors.background }}>
+            <Animated.ScrollView
+                ref={scrollRef}
+                style={{ flex: 1, backgroundColor: colors.background }}
+                contentContainerStyle={{ padding: 16, paddingTop: 10 }}
+                showsVerticalScrollIndicator={false}
+                onContentSizeChange={(_, h) => setContentHeight(h)}
+                onLayout={(e) => setLayoutHeight(e.nativeEvent.layout.height)}
+                onScroll={Animated.event(
+                    [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+                    { useNativeDriver: false }
+                )}
+                scrollEventThrottle={16}
+            >
 
             {/* 내 정보 카드 */}
             <View
@@ -243,7 +265,7 @@ export default function MyPagePreview() {
                         gap: 12,
                     }}
                 >
-                    <View
+                    <Pressable
                         style={{
                             flex: 1,
                             backgroundColor: isDark ? "#2a2a2e" : "#f8f9fa",
@@ -251,6 +273,13 @@ export default function MyPagePreview() {
                             borderRadius: 10,
                             borderWidth: 1,
                             borderColor: colors.border,
+                        }}
+                        onPress={() => {
+                            if (!username) {
+                                Alert.alert("알림", "로그인이 필요합니다.");
+                                return;
+                            }
+                            router.push({ pathname: "/points", params: { username } });
                         }}
                     >
                         <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
@@ -275,8 +304,8 @@ export default function MyPagePreview() {
                         >
                             {summary?.point_balance?.toLocaleString() || 0}점
                         </Text>
-                    </View>
-                    <View
+                    </Pressable>
+                    <Pressable
                         style={{
                             flex: 1,
                             backgroundColor: isDark ? "#2a2a2e" : "#f8f9fa",
@@ -284,6 +313,13 @@ export default function MyPagePreview() {
                             borderRadius: 10,
                             borderWidth: 1,
                             borderColor: colors.border,
+                        }}
+                        onPress={() => {
+                            if (!username) {
+                                Alert.alert("알림", "로그인이 필요합니다.");
+                                return;
+                            }
+                            router.push({ pathname: "/cash", params: { username } });
                         }}
                     >
                         <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
@@ -308,7 +344,7 @@ export default function MyPagePreview() {
                         >
                             {summary?.cash_balance?.toLocaleString() || 0}원
                         </Text>
-                    </View>
+                    </Pressable>
                 </View>
             </View>
 
@@ -1180,6 +1216,25 @@ export default function MyPagePreview() {
                 </Text>
             </View>
 
-        </ScrollView>
+            </Animated.ScrollView>
+
+            <ScrollNavigator
+                scrollY={scrollY}
+                getMetrics={getMetrics}
+                rightOffset={0}
+                onTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+                onBottom={() =>
+                    scrollRef.current?.scrollTo({
+                        y: Math.max(contentHeight - layoutHeight, 0),
+                        animated: true,
+                    })
+                }
+                bottomOffset={BOTTOM_BAR_HEIGHT + insets.bottom}
+                topOffset={0}
+                trackOpacity={0.6}
+                thumbOpacity={1.0}
+                barWidth={4}
+            />
+        </View>
     );
 }

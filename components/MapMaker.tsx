@@ -4,6 +4,7 @@ import { BackHandler, Modal, Pressable, SafeAreaView, Text, View } from "react-n
 import { WebView } from "react-native-webview";
 
 type Marker = { id: string; lat: number; lng: number; title?: string; desc?: string };
+type MapViewState = { lat: number; lng: number; level: number };
 
 type Props = {
   visible: boolean;
@@ -11,9 +12,21 @@ type Props = {
   clientId: string;
   markers: Marker[];
   onSelectMarker?: (id: string) => void;
+  onMapStateChange?: (state: MapViewState) => void;
+  /** 외부에서 지도 뷰(센터/레벨)를 강제로 설정하고 싶을 때 사용 */
+  externalViewState?: MapViewState | null;
+  /** WebView가 재로드되면 이전 위치로 복원하기 위한 getter */
+  getRestoreViewState?: () => MapViewState | null;
   baseUrl?: string;
   allowedOrigins?: string[];
   initial?: { lat?: number; lng?: number; zoom?: number };
+  /**
+   * modal: 기존처럼 네이티브 Modal로 전체 화면 오버레이
+   * inline: 부모 레이아웃 안에 그대로 렌더(상/하단 툴바 유지용)
+   */
+  presentation?: "modal" | "inline";
+  /** modal 헤더 표시 여부 */
+  showHeader?: boolean;
 };
 
 export default function MapMaker({
@@ -22,19 +35,24 @@ export default function MapMaker({
   clientId,
   markers,
   onSelectMarker,
+  onMapStateChange,
+  externalViewState,
+  getRestoreViewState,
   baseUrl = "https://api.smartgauge.co.kr",
   allowedOrigins = [],
   initial,
+  presentation = "modal",
+  showHeader = true,
 }: Props) {
   const webRef = useRef<WebView>(null);
 
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
-      if (visible) { onClose(); return true; }
+      if (presentation === "modal" && visible) { onClose(); return true; }
       return false;
     });
     return () => sub.remove();
-  }, [visible, onClose]);
+  }, [visible, onClose, presentation]);
 
   const html = useMemo(() => {
     const initLat = initial?.lat ?? 36.5;
@@ -48,7 +66,6 @@ export default function MapMaker({
     #map{height:100%}
     .iw{padding:6px 8px;font-size:13px;line-height:1.4}
     .iw b{display:block;margin-bottom:4px}
-    #dbg{position:absolute;top:8px;left:8px;z-index:9999;background:rgba(0,0,0,.5);color:#fff;padding:4px 6px;border-radius:6px;font-size:12px}
   </style>
   <script>
     const RN = window.ReactNativeWebView;
@@ -64,7 +81,6 @@ export default function MapMaker({
   <script src="https://dapi.kakao.com/v2/maps/sdk.js?appkey=${clientId}&autoload=false&libraries=services"></script>
   </head><body>
     <div id="map"></div>
-    <div id="dbg">markers: 0</div>
     <script>
       (function(){
         function levelFromZoom(z){
@@ -85,7 +101,14 @@ export default function MapMaker({
 
           let markers = [];      // kakao.maps.Marker[]
           let infoWins = [];     // kakao.maps.InfoWindow[]
-        const dbg = document.getElementById('dbg');
+        
+        // ✅ 지도 상태 저장(뒤로가기 복원용)
+        kakao.maps.event.addListener(map, 'idle', function(){
+          try{
+            const c = map.getCenter();
+            send({ type:'state', lat: c.getLat(), lng: c.getLng(), level: map.getLevel() });
+          }catch(e){}
+        });
 
         function clearAll(){
           markers.forEach(m => m.setMap(null));
@@ -108,8 +131,6 @@ export default function MapMaker({
             lat: typeof m.lat === 'string' ? parseFloat(m.lat) : m.lat,
             lng: typeof m.lng === 'string' ? parseFloat(m.lng) : m.lng,
           })).filter(m => Number.isFinite(m.lat) && Number.isFinite(m.lng));
-
-          dbg.textContent = 'markers: ' + list.length;
 
           if(list.length === 0) return;
 
@@ -152,6 +173,17 @@ export default function MapMaker({
               msg.payload.forEach(([lat,lng]) => b.extend(new kakao.maps.LatLng(lat,lng)));
               map.setBounds(b);
             }
+            if(msg.type === 'set_view' && msg.payload){
+              const lat = parseFloat(msg.payload.lat);
+              const lng = parseFloat(msg.payload.lng);
+              const level = parseInt(msg.payload.level, 10);
+              if(isFinite(lat) && isFinite(lng)){
+                map.setCenter(new kakao.maps.LatLng(lat, lng));
+              }
+              if(isFinite(level)){
+                map.setLevel(level);
+              }
+            }
           } catch(_) {}
         });
 
@@ -163,6 +195,8 @@ export default function MapMaker({
   </body></html>`;
   }, [clientId, initial]);
 
+  const source = useMemo(() => ({ html, baseUrl }), [html, baseUrl]);
+
   // WebView → RN 메시지
   const handleMessage = (e: any) => {
     try {
@@ -170,8 +204,19 @@ export default function MapMaker({
       if (data.type === "ready") {
         // ✅ ready 시 마커 재전송
         webRef.current?.postMessage(JSON.stringify({ type: "set_markers", payload: markers }));
+        const restore = getRestoreViewState?.();
+        if (restore) {
+          webRef.current?.postMessage(JSON.stringify({ type: "set_view", payload: restore }));
+        }
       } else if (data.type === "marker_click") {
         onSelectMarker?.(data.id);
+      } else if (data.type === "state") {
+        const lat = Number(data.lat);
+        const lng = Number(data.lng);
+        const level = Number(data.level);
+        if (Number.isFinite(lat) && Number.isFinite(lng) && Number.isFinite(level)) {
+          onMapStateChange?.({ lat, lng, level });
+        }
       }
     } catch {}
   };
@@ -183,33 +228,68 @@ export default function MapMaker({
     }
   }, [visible, markers]);
 
+  // ✅ 외부에서 줌/센터 제어(예: + / - 버튼)
+  useEffect(() => {
+    if (!visible) return;
+    if (!externalViewState) return;
+    webRef.current?.postMessage(JSON.stringify({ type: "set_view", payload: externalViewState }));
+  }, [visible, externalViewState]);
+
   return (
-    <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
-      <SafeAreaView style={{ flex: 1 }}>
-        <View style={{ height: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12 }}>
-          <Text style={{ fontSize: 16, fontWeight: "600" }}>지도검색</Text>
-          <Pressable onPress={onClose}><Text style={{ color: "#007aff" }}>닫기</Text></Pressable>
+    presentation === "inline" ? (
+      visible ? (
+        <View style={{ flex: 1 }}>
+          <WebView
+            ref={webRef}
+            originWhitelist={["*"]}
+            source={source}
+            onMessage={handleMessage}
+            javaScriptEnabled
+            domStorageEnabled
+            onShouldStartLoadWithRequest={(req) => {
+              const url = req.url || "";
+              const allow = (
+                url.startsWith("about:blank") ||
+                url.startsWith("data:text/html") ||
+                (baseUrl && url.startsWith(baseUrl)) ||
+                (allowedOrigins || []).some((o) => url.startsWith(o))
+              );
+              return allow;
+            }}
+            style={{ flex: 1 }}
+          />
         </View>
-        <WebView
-          ref={webRef}
-          originWhitelist={["*"]}
-          source={{ html, baseUrl }}
-          onMessage={handleMessage}
-          javaScriptEnabled
-          domStorageEnabled
-          onShouldStartLoadWithRequest={(req) => {
-            const url = req.url || "";
-            const allow = (
-              url.startsWith("about:blank") ||
-              url.startsWith("data:text/html") ||
-              (baseUrl && url.startsWith(baseUrl)) ||
-              (allowedOrigins || []).some((o) => url.startsWith(o))
-            );
-            return allow;
-          }}
-          style={{ flex: 1 }}
-        />
-      </SafeAreaView>
-    </Modal>
+      ) : null
+    ) : (
+      <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
+        <SafeAreaView style={{ flex: 1 }}>
+          {showHeader ? (
+            <View style={{ height: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12 }}>
+              <Text style={{ fontSize: 16, fontWeight: "600" }}>지도검색</Text>
+              <Pressable onPress={onClose}><Text style={{ color: "#007aff" }}>닫기</Text></Pressable>
+            </View>
+          ) : null}
+          <WebView
+            ref={webRef}
+            originWhitelist={["*"]}
+            source={source}
+            onMessage={handleMessage}
+            javaScriptEnabled
+            domStorageEnabled
+            onShouldStartLoadWithRequest={(req) => {
+              const url = req.url || "";
+              const allow = (
+                url.startsWith("about:blank") ||
+                url.startsWith("data:text/html") ||
+                (baseUrl && url.startsWith(baseUrl)) ||
+                (allowedOrigins || []).some((o) => url.startsWith(o))
+              );
+              return allow;
+            }}
+            style={{ flex: 1 }}
+          />
+        </SafeAreaView>
+      </Modal>
+    )
   );
 }

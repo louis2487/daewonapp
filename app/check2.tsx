@@ -292,7 +292,7 @@ const DEFAULT_TERMS = `
 `;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#FFFFFF" },
+  container: { flex: 1, backgroundColor: "#E5C196" },
 
   card: {
     flex: 1,

@@ -3,15 +3,17 @@ import { Province, setCity, setProvince } from "@/store/regionSlice";
 import { Ionicons } from '@expo/vector-icons';
 import { router } from "expo-router";
 
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Alert, Pressable, Text, View, useColorScheme } from "react-native";
 import { Appbar } from "react-native-paper";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from "react-redux";
-import { Posts, type Post } from "../../lib/api";
-import MapMaker from "../MapMaker";
 import RegionSelectModal from "../RegionSelectModal";
-import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
+
+type Props = {
+  onToggleMapSearch: () => void;
+  mapSearchOpen?: boolean;
+};
 
 // RegionSelectModal의 축약형을 Redux의 전체명으로 변환
 const convertShortToFullProvince = (short: string): Province => {
@@ -39,41 +41,14 @@ const convertShortToFullProvince = (short: string): Province => {
 };
 
 
-export default function BottomBar() {
+export default function BottomBar({ onToggleMapSearch }: Props) {
   const username = useSelector((s: RootState) => (s as RootState).auth.username)
   const dispatch = useDispatch();
-  const [posts, setPosts] = useState<Post[]>([]);
   const [visible, setVisible] = useState(false);
-  const [open, setOpen] = useState(false);
   const scheme = useColorScheme();
   const isDark = scheme === "dark";
   const TAB_ICON_SIZE = 24;
   const TAB_ICON_BOX_HEIGHT = 26;
-
-  useEffect(() => {
-    const load = async () => {
-      const { items } = await Posts.listByType(1, {
-        status: "published",
-        limit: 100,
-      });
-      setPosts(items);
-    };
-    load();
-  }, []);
-
-
-  const markers = useMemo(() => {
-    return posts
-      .filter(p => p.business_lat && p.business_lng)
-      .map(p => ({
-        id: p.id.toString(),
-        lat: p.business_lat!,
-        lng: p.business_lng!,
-        title: p.title,
-        desc: p.business_address ?? "",
-      }));
-  }, [posts]);
-
 
   const colors = {
     background: isDark ? "#000" : "#fff",
@@ -185,7 +160,7 @@ export default function BottomBar() {
               Alert.alert("알림", "로그인이 필요합니다.");
               return;
             }
-            setOpen(true);
+            onToggleMapSearch();
           }}
           style={{
             flex: 1,
@@ -271,21 +246,6 @@ export default function BottomBar() {
         visible={visible}
         onClose={onClose}
         onSelect={handleRegionSelect}
-      />
-
-      <MapMaker
-        visible={open}
-        onClose={() => setOpen(false)}
-        clientId={KAKAO_MAP_JS_KEY}
-        markers={markers}
-        onSelectMarker={(id) => {
-          posts.find((p) => p.id.toString() === id);
-          router.push({
-            pathname: "/[id]",
-            params: { id: id },
-          });
-          setOpen(false);
-        }}
       />
     </SafeAreaView>
 

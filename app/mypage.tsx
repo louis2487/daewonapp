@@ -169,11 +169,19 @@ const fetchList = useCallback(
       </Text>
 
       <View style={{ flexDirection: "row", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
+        <ActionBtn
+          label="게시"
+          onPress={() => onPublish(item)}
+          disabled={item.status === "published"}
+          colors={colors}
+        />
         <ActionBtn label="수정" onPress={() => onEdit(item)} colors={colors} />
-        {item.status !== "closed" && <ActionBtn label="마감" onPress={() => onClose(item)} colors={colors} />}
-        {item.status !== "published" && (
-          <ActionBtn label="게시" onPress={() => onPublish(item)} colors={colors} />
-        )}
+        <ActionBtn
+          label="마감"
+          onPress={() => onClose(item)}
+          disabled={item.status === "closed"}
+          colors={colors}
+        />
         <ActionBtn label="삭제" danger onPress={() => onDelete(item)} colors={colors} />
       </View>
     </View>
@@ -254,11 +262,13 @@ function ActionBtn({
   label,
   onPress,
   danger,
+  disabled,
   colors,
 }: {
   label: string;
   onPress: () => void;
   danger?: boolean;
+  disabled?: boolean;
   colors: any;
 }) {
   const bg = danger ? (/* 위험 동작은 테마 중성 배경 + 보더로 */ colors.card) : colors.card;
@@ -267,7 +277,8 @@ function ActionBtn({
 
   return (
     <TouchableOpacity
-      onPress={onPress}
+      onPress={disabled ? undefined : onPress}
+      activeOpacity={disabled ? 1 : 0.2}
       style={{
         paddingVertical: 8,
         paddingHorizontal: 12,
@@ -275,6 +286,7 @@ function ActionBtn({
         backgroundColor: bg,
         borderWidth: 1,
         borderColor: border,
+        opacity: disabled ? 0.35 : 1,
       }}
     >
       <Text style={{ color: textColor, fontWeight: "600" }}>{label}</Text>
