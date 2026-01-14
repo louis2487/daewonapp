@@ -1,5 +1,4 @@
-import { useColorScheme } from '@/hooks/useColorScheme';
-import { DarkTheme, DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
@@ -7,7 +6,7 @@ import * as SecureStore from "expo-secure-store";
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from "react";
 import { Platform } from "react-native";
-import { MD3DarkTheme, MD3LightTheme, PaperProvider } from "react-native-paper";
+import { MD3LightTheme, PaperProvider } from "react-native-paper";
 import 'react-native-reanimated';
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -110,8 +109,8 @@ export default function RootLayout() {
     };
   }, []);
 
-  const colorScheme = useColorScheme();
-  const paperTheme = colorScheme === "dark" ? MD3DarkTheme : MD3LightTheme;
+  // 다크모드 비활성화: 라이트 테마만 사용
+  const paperTheme = MD3LightTheme;
   const [loaded] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
     PlusFont1: require("../assets/fonts/BMHANNAPro.ttf"),
@@ -123,9 +122,9 @@ export default function RootLayout() {
   return (
     <Provider store={store}>
       <PaperProvider theme={paperTheme}>
-        <ThemeProvider value={colorScheme === 'dark' ? DarkTheme : DefaultTheme}>
+        <ThemeProvider value={DefaultTheme}>
           <GestureHandlerRootView style={{ flex: 1 }}>
-            <SafeAreaView style={{ flex: 1, backgroundColor: colorScheme === "dark" ? "#000" : "#fff", paddingTop: 0 }} edges={['top']}>
+            <SafeAreaView style={{ flex: 1, backgroundColor: "#fff", paddingTop: 0 }} edges={['top']}>
               <TopBar />
               <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
@@ -140,7 +139,7 @@ export default function RootLayout() {
 
               </Stack>
 
-              <StatusBar style="auto" />
+              <StatusBar style="dark" />
             </SafeAreaView>
           </GestureHandlerRootView>
         </ThemeProvider></PaperProvider></Provider>

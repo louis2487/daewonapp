@@ -1,10 +1,12 @@
 import RegionSelectModal from "@/components/RegionSelectModal";
+import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, ScrollView, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
+import { ActivityIndicator, Alert, Animated, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 import BusinessPicker from "../components/BusinessMapPicker";
 import ScrollNavigator from "../components/ScrollNavigator";
@@ -13,9 +15,7 @@ import WorkPicker from "../components/WorkMapPicker";
 import { Auth, Posts } from "../lib/api";
 import { RootState } from "../store";
 import { setBusinessLocation, setWorkLocation } from "../store/LocationSlice";
-import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 import { buildKakaoMapUrl } from "../utils/map";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 type LocationSel = {
   lat: number;
   lng: number;
@@ -51,7 +51,7 @@ export default function PostWrite() {
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [cardTypeSheetVisible, setCardTypeSheetVisible] = useState(false);
-  const [selectedCardType, setSelectedCardType] = useState<1 | 2 | 3>(3);
+  const [selectedCardType, setSelectedCardType] = useState<1 | 2 | 3>(1);
   const [cashBalance, setCashBalance] = useState<number | null>(null);
   const [cashLoading, setCashLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -156,21 +156,18 @@ export default function PostWrite() {
     city: string;
   } | null>(null);
 
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
-
   const colors = {
     background: "#E5C196",
-    card: isDark ? "#1c1c1e" : "#fff",
-    text: isDark ? "#fff" : "#000",
-    subText: isDark ? "#aaa" : "#666",
-    border: isDark ? "#333" : "#ddd",
+    card: "#fff",
+    text: "#000",
+    subText: "#666",
+    border: "#000",
     primary: "#4A6CF7",
-    link: isDark ? "#90caf9" : "blue",
+    link: "blue",
   };
   const inputStyle = {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: "#000",
     borderRadius: 12,
     padding: 12,
     backgroundColor: colors.card,
@@ -182,15 +179,11 @@ export default function PostWrite() {
     "#F97316", "#A855F7", "#71717A", "white",
 
   ];
-  const tokingcolors = baseColors.map((c) => {
-    if (c === "black") return scheme === "dark" ? "white" : "black";
-    if (c === "white") return scheme === "dark" ? "black" : "white";
-    return c;
-  });
+  const tokingcolors = baseColors;
 
   const label = { fontSize: 16, fontWeight: "bold", color: colors.text } as const;
 
-  const placeholder = isDark ? "#8e8e93" : "#666";
+  const placeholder = "#666";
 
   useEffect(() => {
     if (id) {
@@ -526,7 +519,9 @@ export default function PostWrite() {
       void submit(selectedCardType);
       return;
     }
-    setCardTypeSheetVisible(true);
+    // 신규 등록: 사이드(유형 선택) 페이지 없이 바로 1유형으로 진행
+    setSelectedCardType(1);
+    confirmAndSubmit(1);
   };
 
   const confirmAndSubmit = (cardType: 1 | 2 | 3) => {
@@ -722,7 +717,7 @@ export default function PostWrite() {
                     borderRadius: 14,
                     backgroundColor: c,
                     borderWidth: textColor === c ? 2 : 0,
-                    borderColor: scheme === "dark" ? "#fff" : "#000",
+                    borderColor: "#000",
                   }}
                 />
               ))}
@@ -1353,7 +1348,7 @@ export default function PostWrite() {
                         style={{
                           borderWidth: 1,
                           borderColor: active ? colors.primary : colors.border,
-                          backgroundColor: active ? (isDark ? "#24366e" : "#EEF4FF") : colors.card,
+                          backgroundColor: active ? "#EEF4FF" : colors.card,
                           borderRadius: 14,
                           padding: 14,
                           opacity: submitting ? 0.6 : 1,

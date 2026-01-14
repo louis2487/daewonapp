@@ -1,6 +1,6 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useCallback, useMemo, useState } from "react";
+import React, { useCallback, useState } from "react";
 import { LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 
 type Props = {
@@ -17,9 +17,9 @@ export default function ServiceTermsScreen({
 }: Props) {
   const [hasReachedEnd, setHasReachedEnd] = useState(false);
   const [checked, setChecked] = useState(false);
+  const [marketingAgree, setMarketingAgree] = useState(false);
   const [contentH, setContentH] = useState(0);
   const [scrollH, setScrollH] = useState(0);
-  const [marketingAgree, setMarketingAgree] = useState(false);
 
   const canContinue = hasReachedEnd && checked;
   // 요청: 약관 화면은 항상 "검은색 글씨"로 보이도록 고정
@@ -36,11 +36,6 @@ export default function ServiceTermsScreen({
     [contentH, scrollH, hasReachedEnd]
   );
 
-  const progressText = useMemo(
-    () => (hasReachedEnd ? "스크롤 확인 완료" : "내용을 끝까지 스크롤해 주세요"),
-    [hasReachedEnd]
-  );
-
   return (
     <View style={styles.container}>
       {/* 약관 본문 */}
@@ -55,10 +50,12 @@ export default function ServiceTermsScreen({
           <Text style={styles.termsText}>{termsText}</Text>
         </ScrollView>
 
-        {/* 진행 상태 */}
+        {/* 진행 상태 (본문 아래) */}
         <View style={styles.progressBarWrap}>
           <View style={[styles.progressDot, hasReachedEnd && styles.progressDotOn]} />
-          <Text style={styles.progressText}>{progressText}</Text>
+          <Text style={styles.progressText}>
+            {hasReachedEnd ? "스크롤 확인 완료" : "내용을 끝까지 스크롤해 주세요"}
+          </Text>
         </View>
       </View>
 
@@ -66,28 +63,28 @@ export default function ServiceTermsScreen({
       <View style={styles.actionBox}>
         <Pressable
           onPress={() => setChecked((v) => !v)}
+          disabled={!hasReachedEnd}
           style={styles.checkRow}
           accessibilityRole="checkbox"
-          accessibilityState={{ checked }}
+          accessibilityState={{ checked, disabled: !hasReachedEnd }}
         >
-          <View style={[styles.checkbox, checked && styles.checkboxOn]}>
-            {checked ? <Ionicons name="checkmark" size={16} /> : null}
+          <View style={[styles.checkbox, !hasReachedEnd && styles.checkboxDisabled, checked && styles.checkboxOn]}>
+            {checked ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
           </View>
           <Text style={styles.checkLabel}>약관 및 방침을 모두 확인했고 동의합니다(필수)</Text>
         </Pressable>
 
         <Pressable
-          onPress={() => setMarketingAgree(v => !v)}
+          onPress={() => setMarketingAgree((v) => !v)}
+          disabled={!hasReachedEnd}
           style={styles.checkRow}
           accessibilityRole="checkbox"
-          accessibilityState={{ checked: marketingAgree }}
+          accessibilityState={{ checked: marketingAgree, disabled: !hasReachedEnd }}
         >
-          <View style={[styles.checkbox, marketingAgree && styles.checkboxOn]}>
-            {marketingAgree ? <Ionicons name="checkmark" size={16} /> : null}
+          <View style={[styles.checkbox, !hasReachedEnd && styles.checkboxDisabled, marketingAgree && styles.checkboxOn]}>
+            {marketingAgree ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
           </View>
-          <Text style={styles.checkLabel}>
-            분양 구인광고 문자수신에 동의합니다(선택)
-          </Text>
+          <Text style={styles.checkLabel}>분양 구인광고 문자수신에 동의합니다(선택)</Text>
         </Pressable>
 
         <Pressable
@@ -104,8 +101,6 @@ export default function ServiceTermsScreen({
         >
           <Text style={styles.primaryBtnText}>계속</Text>
         </Pressable>
-
-        <Text>• 내용을 끝까지 스크롤한 뒤 동의에 체크해야 계속할 수 있어요.</Text>
       </View>
     </View>
   );
@@ -302,12 +297,12 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     backgroundColor: "#FFFFFF",
     borderWidth: 1,
-    borderColor: "#E5E7EB",
+    borderColor: "#000000",
     overflow: "hidden",
   },
   termsText: {
-    fontSize: 14,
-    lineHeight: 20,
+    fontSize: 15,
+    lineHeight: 22,
     color: "#000000",
     paddingHorizontal: 14,
     paddingTop: 10,
@@ -334,7 +329,7 @@ const styles = StyleSheet.create({
   progressDotOn: { borderColor: "#10B981", backgroundColor: "#D1FAE5" },
   progressText: { fontSize: 14, color: "#000000" },
 
-  actionBox: { paddingHorizontal: 12, paddingBottom: 14, gap: 10 },
+  actionBox: { paddingHorizontal: 12, paddingBottom: 18, gap: 10 },
   checkRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 2 },
   checkbox: {
     width: 20,
@@ -342,16 +337,17 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     backgroundColor: "#FFFFFF",
     borderWidth: 1.4,
-    borderColor: "#9CA3AF",
+    borderColor: "#000000",
     alignItems: "center",
     justifyContent: "center",
   },
-  checkboxOn: { borderColor: "#10B981", backgroundColor: "#A7F3D0" },
+  checkboxDisabled: { backgroundColor: "#F3F4F6" },
+  checkboxOn: { borderColor: "#4A6CF7", backgroundColor: "#4A6CF7" },
   checkLabel: { fontSize: 15, color: "#000000", marginBottom: 5 },
 
   primaryBtn: {
     height: 48,
-    backgroundColor: "#111827",
+    backgroundColor: "#4A6CF7",
     borderRadius: 10,
     alignItems: "center",
     justifyContent: "center",

@@ -4,7 +4,7 @@ import * as Notifications from "expo-notifications";
 import { Link, router } from "expo-router";
 import * as SecureStore from 'expo-secure-store';
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, Platform, Pressable, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
+import { Alert, Platform, Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { useDispatch } from "react-redux";
 
 export default function LoginScreen() {
@@ -12,15 +12,13 @@ export default function LoginScreen() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [pushToken, setPushToken] = useState<string | null>(null);
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
   const colors = {
     background: "#E5C196",
-    card: isDark ? "#1c1c1e" : "#f9f9f9",
-    text: isDark ? "#fff" : "#000",
-    border: isDark ? "#333" : "#ddd",
+    card: "#f9f9f9",
+    text: "#000",
+    border: "#000",
     primary: "#4A6CF7",
-    link: isDark ? "#90caf9" : "blue",
+    link: "blue",
   };
   useEffect(() => {
     async function initPush() {
@@ -54,7 +52,7 @@ export default function LoginScreen() {
         <Text style={{ paddingStart: 6, fontSize: 15, marginBottom: 10, color: colors.text }}>닉네임</Text>
         <TextInput
           placeholder="username"
-          placeholderTextColor={isDark ? "#aaa" : "#888"}
+          placeholderTextColor="#888"
           autoCapitalize="none"
           value={username}
           onChangeText={setUsername}
@@ -73,7 +71,7 @@ export default function LoginScreen() {
         <Text style={{ paddingStart: 6, fontSize: 15, marginBottom: 10, color: colors.text }}>비밀번호</Text>
         <TextInput
           placeholder="password"
-          placeholderTextColor={isDark ? "#aaa" : "#888"}
+          placeholderTextColor="#888"
           secureTextEntry
           value={password}
           onChangeText={setPassword}
@@ -101,13 +99,27 @@ export default function LoginScreen() {
         <Text style={{ color: "#fff", fontWeight: "bold", fontSize: 16 }}>로그인</Text>
       </TouchableOpacity>
 
-      <Link href="/signup" asChild>
-        <Pressable>
-          <Text style={{ color: colors.link, textAlign: "center", paddingVertical: 10 }}>
-            아이디가 없다면 등록해주세요
-          </Text>
-        </Pressable>
-      </Link>
+      <View style={{ flexDirection: "row", justifyContent: "center", alignItems: "center", gap: 6 }}>
+        <Link href="/signup" asChild>
+          <Pressable>
+            <Text style={{ color: colors.link, paddingVertical: 6 }}>
+              회원가입
+            </Text>
+          </Pressable>
+        </Link>
+        <Text style={{ color: colors.text, opacity: 0.6 }}>|</Text>
+        <Link href="/findid" asChild>
+          <Pressable>
+            <Text style={{ color: colors.link, paddingVertical: 6 }}>아이디 찾기</Text>
+          </Pressable>
+        </Link>
+        <Text style={{ color: colors.text, opacity: 0.6 }}>|</Text>
+        <Link href="/resetpassword" asChild>
+          <Pressable>
+            <Text style={{ color: colors.link, paddingVertical: 6 }}>비밀번호 찾기</Text>
+          </Pressable>
+        </Link>
+      </View>
     </View>
   );
 }

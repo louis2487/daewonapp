@@ -15,6 +15,7 @@ type Props = {
     trackOpacity?: number;  // 트랙 투명도(더 투명하게: 0.15~0.25)
     thumbOpacity?: number;  // thumb 투명도
     buttonOpacity?: number; // 버튼 투명도(더 투명하게: 0.25~0.4)
+    showButtons?: boolean;  // 맨 위/아래 버튼 표시 여부
 };
 
 const clamp = (v: number, min: number, max: number) =>
@@ -34,6 +35,7 @@ export default function ScrollNavigator({
     trackOpacity = 0.22,
     thumbOpacity = 0.65,
     buttonOpacity = 1,
+    showButtons = true,
 }: Props) {
     // ✅ state로 높이 관리
     const [contentHeight, setContentHeight] = useState(0);
@@ -130,25 +132,27 @@ export default function ScrollNavigator({
             </View>
 
             {/* ✅ 버튼: 우측하단에 모아서 배치 + 더 투명 */}
-            <View style={styles.buttons} pointerEvents="box-none">
-                <Pressable
-                    onPress={onTop}
-                    style={[styles.fab, { opacity: buttonOpacity }]}
-                    hitSlop={10}
-                >
-                    <Ionicons name="chevron-up" size={20} color="#111" />
-                </Pressable>
+            {showButtons && (
+                <View style={styles.buttons} pointerEvents="box-none">
+                    <Pressable
+                        onPress={onTop}
+                        style={[styles.fab, { opacity: buttonOpacity }]}
+                        hitSlop={10}
+                    >
+                        <Ionicons name="chevron-up" size={20} color="#111" />
+                    </Pressable>
 
-                <View style={{ height: 10 }} />
+                    <View style={{ height: 10 }} />
 
-                <Pressable
-                    onPress={onBottom}
-                    style={[styles.fab, { opacity: buttonOpacity }]}
-                    hitSlop={10}
-                >
-                    <Ionicons name="chevron-down" size={20} color="#111" />
-                </Pressable>
-            </View>
+                    <Pressable
+                        onPress={onBottom}
+                        style={[styles.fab, { opacity: buttonOpacity }]}
+                        hitSlop={10}
+                    >
+                        <Ionicons name="chevron-down" size={20} color="#111" />
+                    </Pressable>
+                </View>
+            )}
         </View>
     );
 }
@@ -182,7 +186,7 @@ const styles = StyleSheet.create({
 
     },
     thumb: {
-        backgroundColor: "red", // thumb는 조금 더 진하게
+        backgroundColor: "#FF0000", // 스크롤 표시등(thumb)은 레드
         borderRadius: 999,
     },
     buttons: {

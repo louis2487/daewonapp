@@ -1,5 +1,5 @@
 import type { RootState } from "@/store";
-import { FontAwesome5, Ionicons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
@@ -25,6 +25,20 @@ export default function PointEventModal({ visible, onClose, onDontShowToday, use
 
   useModalBackHandler(visible, onClose);
 
+  const iconBadgeStyle = useMemo(
+    () => ({
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      borderWidth: 2,
+      borderColor: "#111",
+      backgroundColor: "#D9D9D9", // 실버 톤
+      justifyContent: "center" as const,
+      alignItems: "center" as const,
+    }),
+    []
+  );
+
   const colors = useMemo(
     () => ({
       overlay: "rgba(0,0,0,0.55)",
@@ -48,9 +62,9 @@ export default function PointEventModal({ visible, onClose, onDontShowToday, use
         key: "legend",
         name: "레전드",
         nameColor: "#FFD600",
-        icon: { type: "fa5" as const, name: "crown", color: "#FFD600" }, // 더 선명한 노란색 왕관
+        icon: { type: "ion" as const, name: "trophy", color: "#FFD600", size: 20 }, // 왕관 대신 트로피(확실히 표시)
         condition: "추천인 가입 100명 이상",
-        rewards: ["달성: 100,000P", "매달 1일: 10,000P"],
+        rewards: ["달성 시 100,000P", "매달 1일 10,000P"],
       },
       {
         key: "master",
@@ -58,7 +72,7 @@ export default function PointEventModal({ visible, onClose, onDontShowToday, use
         nameColor: "#111",
         icon: { type: "text" as const, text: "♠", color: "#111" }, // 검은색 스페이드
         condition: "추천인 가입 60명 이상",
-        rewards: ["달성: 60,000P", "매달 1일: 6,000P"],
+        rewards: ["달성 시 60,000P", "매달 1일 6,000P"],
       },
       {
         key: "pro",
@@ -66,28 +80,24 @@ export default function PointEventModal({ visible, onClose, onDontShowToday, use
         nameColor: "#E53935",
         icon: { type: "ion" as const, name: "heart", color: "#E53935", size: 22}, // 하트 아이콘을 더 크게
         condition: "추천인 가입 30명 이상",
-        rewards: ["달성: 30,000P", "매달 1일: 3,000P"],
+        rewards: ["달성 30,000P", "매달 1일 3,000P"],
       },
       {
         key: "gosu",
         name: "세미프로",
         nameColor: "#50B6FF",
-        icon: {
-          type: "text" as const,
-          text: "🔷", // 파란색 입체 다이아
-          color: "#50B6FF"
-        }, // 다이아 비슷한 입체적 문양(🔷)
+        icon: { type: "ion" as const, name: "diamond", color: "#50B6FF", size: 20 },
         condition: "추천인 가입 10명 이상",
-        rewards: ["달성: 10,000P", "매달 1일: 1,000P"],
+        rewards: ["달성 시 10,000P", "매달 1일 1,000P"],
       },
       {
         key: "amateur",
         name: "아마추어",
         nameColor: "#00B200", // 클로바 초록색
-        // 클로버(네잎/클로바) 비슷한 유니코드: "\u{1F340}" (🍀, 네잎클로버)
-        icon: { type: "text" as const, text: "🍀", color: "#00B200" }, // 네잎클로버(🍀) 초록색
+        // 클로버 느낌 대체: leaf(잎사귀)
+        icon: { type: "ion" as const, name: "leaf", color: "#00B200", size: 20, noOutline: true },
         condition: "기본",
-        rewards: ["매달 1일: 100P"],
+        rewards: ["매달 1일 100P"],
       },
     ],
     []
@@ -204,17 +214,29 @@ export default function PointEventModal({ visible, onClose, onDontShowToday, use
         >
           <ScrollView showsVerticalScrollIndicator={false}>
             {/* 제목 */}
-            <Text
+            <View
               style={{
-                fontSize: 18,
-                fontWeight: "900",
-                color: colors.text,
-                textAlign: "center",
-                letterSpacing: 0.2,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 6,
               }}
             >
-              추천인 가입 포인트 이벤트
-            </Text>
+              <Text style={{ fontSize: 18, fontWeight: "900" }}>🎉</Text>
+              <Text
+                style={{
+                  fontSize: 18,
+                  fontWeight: "900",
+                  color: colors.text,
+                  textAlign: "center",
+                  letterSpacing: 0.2,
+                }}
+              >
+                추천인 가입 포인트 지급{" "}
+                <Text style={{ color: "#E53935" }}>이벤트</Text>
+              </Text>
+              <Text style={{ fontSize: 18, fontWeight: "900" }}>🎉</Text>
+            </View>
 
             {/* 구분선 */}
             <View
@@ -231,23 +253,54 @@ export default function PointEventModal({ visible, onClose, onDontShowToday, use
               {tiers.map((t) => (
                 <View key={t.key}>
                   <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    {t.icon.type === "ion" ? (
-                      <Ionicons
-                        name={t.icon.name as any}
-                        size={(t as any)?.icon?.size ?? 18}
-                        color={t.icon.color}
-                      />
-                    ) : t.icon.type === "fa5" ? (
-                      <FontAwesome5
-                        name={t.icon.name as any}
-                        size={(t as any)?.icon?.size ?? 16}
-                        color={t.icon.color}
-                      />
-                    ) : (
-                      <Text style={{ fontSize: 18, fontWeight: "900", color: t.icon.color }}>
-                        {t.icon.text}
-                      </Text>
-                    )}
+                    <View style={iconBadgeStyle}>
+                      {t.icon.type === "ion" ? (
+                        <View
+                          style={{
+                            width: "100%",
+                            height: "100%",
+                            justifyContent: "center",
+                            alignItems: "center",
+                          }}
+                        >
+                          {!((t as any)?.icon?.noOutline ?? false) && (
+                            <Ionicons
+                              name={t.icon.name as any}
+                              size={((t as any)?.icon?.size ?? 18) + 2}
+                              color={"#111"}
+                              style={{ position: "absolute" }}
+                            />
+                          )}
+                          <Ionicons
+                            name={t.icon.name as any}
+                            size={(t as any)?.icon?.size ?? 18}
+                            color={t.icon.color}
+                          />
+                        </View>
+                      ) : (
+                        <Text
+                          style={{
+                            fontSize: (t as any)?.icon?.fontSize ?? 18,
+                            lineHeight: (t as any)?.icon?.fontSize ?? 18,
+                            fontWeight: "900",
+                            color: t.icon.color,
+                            textAlign: "center",
+                            textAlignVertical: "center",
+                            includeFontPadding: false,
+                            ...( (t as any)?.icon?.noOutline
+                              ? null
+                              : {
+                                  textShadowColor: "#111",
+                                  textShadowOffset: { width: 0, height: 0 },
+                                  textShadowRadius: 1,
+                                }),
+                            transform: [{ translateY: (t as any)?.icon?.offsetY ?? 0 }],
+                          }}
+                        >
+                          {t.icon.text}
+                        </Text>
+                      )}
+                    </View>
                     <Text style={{ fontSize: 15, fontWeight: "900", color: (t as any).nameColor }}>
                       {t.name}
                     </Text>

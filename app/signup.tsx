@@ -1,8 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { useEffect, useState } from "react";
-import { Alert, KeyboardAvoidingView, Platform, Pressable, ScrollView, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
+import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Alert, Animated, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
 import RegionSelectModal from "../components/RegionSelectModal";
+import ScrollNavigator from "../components/ScrollNavigator";
 import { Auth } from "../lib/api";
 // 전화번호 포맷
 const mobile = (value: string) => {
@@ -18,6 +19,12 @@ export default function SignupScreen() {
   const [username, setUserName] = useState("");
   const [name, setName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
+  const [phoneVerificationId, setPhoneVerificationId] = useState<string | null>(null);
+  const [phoneCode, setPhoneCode] = useState("");
+  const [phoneSent, setPhoneSent] = useState(false);
+  const [phoneVerified, setPhoneVerified] = useState(false);
+  const [sendingSms, setSendingSms] = useState(false);
+  const [verifyingCode, setVerifyingCode] = useState(false);
   const [region, setRegion] = useState("");
   const [referralCode, setReferralCode] = useState("");
   const [regionModalOpen, setRegionModalOpen] = useState(false);
@@ -29,8 +36,18 @@ export default function SignupScreen() {
   const today = new Date();
   const signup_date = today.toISOString().slice(0, 10);
 
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const scrollRef = useRef<any>(null);
+  const [contentHeight, setContentHeight] = useState(1);
+  const [layoutHeight, setLayoutHeight] = useState(1);
+
+  const getMetrics = useCallback(
+    () => ({
+      contentHeight,
+      layoutHeight,
+    }),
+    [contentHeight, layoutHeight]
+  );
 
   useEffect(() => {
     if (!isEditMode || !originalUsername) return;
@@ -43,6 +60,11 @@ export default function SignupScreen() {
           setUserName(res.user.username);
           setName(res.user.name || "");
           setPhoneNumber(res.user.phone_number || "");
+          // 수정모드에서는 기존 번호를 "검증 완료"로 취급하지 않음(회원가입만 인증 강제)
+          setPhoneVerificationId(null);
+          setPhoneCode("");
+          setPhoneSent(false);
+          setPhoneVerified(false);
           setRegion(res.user.region || "");
         } else {
           Alert.alert("오류", "회원 정보를 불러올 수 없습니다.");
@@ -54,6 +76,71 @@ export default function SignupScreen() {
       }
     })();
   }, [isEditMode, originalUsername]);
+
+  const sendPhoneCode = async () => {
+    if (isEditMode) return;
+    if (!phoneNumber.trim()) {
+      Alert.alert("알림", "전화번호를 입력해주세요.");
+      return;
+    }
+    try {
+      setSendingSms(true);
+      const res = await Auth.sendPhoneVerification(phoneNumber.trim());
+      if (res.status === 0 && res.verification_id) {
+        setPhoneVerificationId(res.verification_id);
+        setPhoneSent(true);
+        setPhoneVerified(false);
+        setPhoneCode("");
+        Alert.alert("알림", "인증번호를 발송했습니다.");
+        return;
+      }
+      Alert.alert("오류", "인증번호 발송에 실패했습니다.");
+    } catch (e: any) {
+      const detail = e?.response?.data?.detail || e?.message || "잠시 후 다시 시도해주세요.";
+      Alert.alert("발송 실패", detail);
+    } finally {
+      setSendingSms(false);
+    }
+  };
+
+  const verifyPhoneCode = async () => {
+    if (isEditMode) return;
+    if (!phoneVerificationId) {
+      Alert.alert("알림", "먼저 인증번호를 발송해주세요.");
+      return;
+    }
+    if (!phoneCode.trim()) {
+      Alert.alert("알림", "인증번호를 입력해주세요.");
+      return;
+    }
+    try {
+      setVerifyingCode(true);
+      const res = await Auth.verifyPhoneCode(phoneVerificationId, phoneCode.trim());
+      if (res.status === 0 && res.verified) {
+        setPhoneVerified(true);
+        Alert.alert("알림", "휴대폰 인증이 완료되었습니다.");
+        return;
+      }
+      if (res.status === 2) {
+        Alert.alert("알림", "인증번호가 만료되었습니다. 다시 발송해주세요.");
+        return;
+      }
+      if (res.status === 3) {
+        Alert.alert("알림", "인증 시도 횟수를 초과했습니다. 다시 발송해주세요.");
+        return;
+      }
+      if (res.status === 4) {
+        Alert.alert("알림", "인증번호가 올바르지 않습니다.");
+        return;
+      }
+      Alert.alert("오류", "인증에 실패했습니다. 다시 시도해주세요.");
+    } catch (e: any) {
+      const detail = e?.response?.data?.detail || e?.message || "잠시 후 다시 시도해주세요.";
+      Alert.alert("인증 실패", detail);
+    } finally {
+      setVerifyingCode(false);
+    }
+  };
 
   const submit = async () => {
     // 입력 검증
@@ -72,6 +159,10 @@ export default function SignupScreen() {
       }
       if (password !== password_confirm) {
         Alert.alert("알림", "비밀번호가 일치하지 않습니다.");
+        return;
+      }
+      if (!phoneVerified) {
+        Alert.alert("알림", "휴대폰 인증을 완료해주세요.");
         return;
       }
     }
@@ -141,6 +232,7 @@ export default function SignupScreen() {
           password_confirm,
           name.trim() || undefined,
           phoneNumber.trim() || undefined,
+          phoneVerificationId ?? undefined,
           region.trim() || undefined,
           referralCode.trim() || undefined,
           marketingConsent,
@@ -190,6 +282,11 @@ export default function SignupScreen() {
           Alert.alert("알림", res.detail || "추천인 처리 중 DB 오류가 발생했습니다.");
           return;
         }
+
+        if (res.status === 9) {
+          Alert.alert("알림", res.detail || "휴대폰 인증이 필요합니다.");
+          return;
+        }
         Alert.alert("오류", "알 수 없는 오류가 발생했습니다. 다시 시도해주세요.");
       } catch (e: any) {
         const status = e?.response?.status;
@@ -222,11 +319,11 @@ export default function SignupScreen() {
 
   const colors = {
     background: "#E5C196",
-    card: isDark ? "#1c1c1e" : "#f9f9f9",
-    text: isDark ? "#fff" : "#000",
-    border: isDark ? "#333" : "#ddd",
+    card: "#f9f9f9",
+    text: "#000",
+    border: "#000",
     primary: "#4A6CF7",
-    link: isDark ? "#90caf9" : "blue",
+    link: "blue",
   };
 
   const inputStyle = {
@@ -238,19 +335,36 @@ export default function SignupScreen() {
     color: colors.text,
   } as const;
 
+  const inputRowStyle = {
+    borderWidth: 1,
+    borderColor: colors.border,
+    borderRadius: 12,
+    backgroundColor: colors.card,
+    flexDirection: "row",
+    alignItems: "center",
+  } as const;
+
   return (
     <KeyboardAvoidingView
       style={{ flex: 1, backgroundColor: colors.background }}
       behavior={Platform.select({ ios: "padding", android: "height" }) as any}
       keyboardVerticalOffset={100}
     >
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 12, backgroundColor: colors.background }}>
+      <Animated.ScrollView
+        ref={scrollRef}
+        contentContainerStyle={{ padding: 16, gap: 12, backgroundColor: colors.background, paddingBottom: 40 }}
+        onContentSizeChange={(_, h) => setContentHeight(h)}
+        onLayout={(e) => setLayoutHeight(e.nativeEvent.layout.height)}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false })}
+        scrollEventThrottle={16}
+        showsVerticalScrollIndicator={false}
+      >
 
         <View>
           <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>닉네임 (한글가능)</Text>
           <TextInput
             placeholder="username"
-            placeholderTextColor={isDark ? "#888" : "#666"}
+            placeholderTextColor="#666"
             value={username}
             onChangeText={setUserName}
             style={inputStyle}
@@ -261,7 +375,7 @@ export default function SignupScreen() {
           <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>비밀번호</Text>
           <TextInput
             placeholder="password"
-            placeholderTextColor={isDark ? "#888" : "#666"}
+            placeholderTextColor="#666"
             value={password}
             onChangeText={setPassword}
             style={inputStyle}
@@ -272,7 +386,7 @@ export default function SignupScreen() {
           <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>비밀번호 확인</Text>
           <TextInput
             placeholder="password confirm"
-            placeholderTextColor={isDark ? "#888" : "#666"}
+            placeholderTextColor="#666"
             value={password_confirm}
             onChangeText={setPassword_confirm}
             style={inputStyle}
@@ -283,7 +397,7 @@ export default function SignupScreen() {
           <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>성함</Text>
           <TextInput
             placeholder="김대원"
-            placeholderTextColor={isDark ? "#888" : "#666"}
+            placeholderTextColor="#666"
             value={name}
             onChangeText={setName}
             style={inputStyle}
@@ -292,15 +406,71 @@ export default function SignupScreen() {
 
         <View>
           <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>핸드폰</Text>
-          <TextInput
-            placeholder="010-1234-5678"
-            placeholderTextColor={isDark ? "#888" : "#666"}
-            value={phoneNumber}
-            onChangeText={v => setPhoneNumber(mobile(v))}
-            style={inputStyle}
-            keyboardType="phone-pad"
-          />
+          <View style={inputRowStyle}>
+            <TextInput
+              placeholder="010-1234-5678"
+              placeholderTextColor="#666"
+              value={phoneNumber}
+              onChangeText={(v) => {
+                setPhoneNumber(mobile(v));
+                // 번호 변경 시 인증 상태 초기화
+                setPhoneVerificationId(null);
+                setPhoneCode("");
+                setPhoneSent(false);
+                setPhoneVerified(false);
+              }}
+              style={{ flex: 1, padding: 12, color: colors.text }}
+              keyboardType="phone-pad"
+            />
+            {!isEditMode && (
+              <TouchableOpacity
+                onPress={sendPhoneCode}
+                disabled={sendingSms || !phoneNumber.trim()}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 10,
+                  borderLeftWidth: 1,
+                  borderLeftColor: colors.border,
+                  opacity: sendingSms ? 0.6 : 1,
+                }}
+              >
+                <Text style={{ color: phoneVerified ? "#2e7d32" : colors.primary, fontWeight: "bold" }}>
+                  {phoneVerified ? "완료" : phoneSent ? "재전송" : "인증"}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </View>
         </View>
+
+        {!isEditMode && phoneSent && !phoneVerified && (
+          <View>
+            <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>인증번호</Text>
+            <View style={inputRowStyle}>
+              <TextInput
+                placeholder="인증번호 6자리"
+                placeholderTextColor="#666"
+                value={phoneCode}
+                onChangeText={(v) => setPhoneCode(v.replace(/[^0-9]/g, "").slice(0, 6))}
+                style={{ flex: 1, padding: 12, color: colors.text }}
+                keyboardType="number-pad"
+                maxLength={6}
+              />
+              <TouchableOpacity
+                onPress={verifyPhoneCode}
+                disabled={verifyingCode || !phoneCode.trim()}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 10,
+                  borderLeftWidth: 1,
+                  borderLeftColor: colors.border,
+                  opacity: verifyingCode ? 0.6 : 1,
+                }}
+              >
+                <Text style={{ color: colors.primary, fontWeight: "bold" }}>확인</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        )}
 
         <View>
           <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>지역</Text>
@@ -308,6 +478,7 @@ export default function SignupScreen() {
             <TextInput
               value={region}
               placeholder="지역 선택"
+              placeholderTextColor="#666"
               editable={false}
               style={inputStyle}
               pointerEvents="none"
@@ -320,7 +491,7 @@ export default function SignupScreen() {
             <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>추천인코드 (선택)</Text>
             <TextInput
               placeholder="예) 12340"
-              placeholderTextColor={isDark ? "#888" : "#666"}
+              placeholderTextColor="#666"
               value={referralCode}
               onChangeText={setReferralCode}
               style={inputStyle}
@@ -345,7 +516,7 @@ export default function SignupScreen() {
             borderRadius: 16,
             paddingVertical: 12,
             alignItems: "center",
-            marginTop: 16,
+            marginTop: 22,
             opacity: loading ? 0.6 : 1,
           }}
         >
@@ -353,7 +524,21 @@ export default function SignupScreen() {
             {isEditMode ? "수정하기" : "등록"}
           </Text>
         </TouchableOpacity>
-      </ScrollView>
+      </Animated.ScrollView>
+
+      <ScrollNavigator
+        scrollY={scrollY}
+        getMetrics={getMetrics}
+        onTop={() => scrollRef.current?.scrollTo?.({ y: 0, animated: true })}
+        onBottom={() => scrollRef.current?.scrollToEnd?.({ animated: true })}
+        rightOffset={0}
+        topOffset={0}
+        bottomOffset={0}
+        trackOpacity={0.45}
+        thumbOpacity={1}
+        barWidth={4}
+        showButtons={false}
+      />
     </KeyboardAvoidingView>
   );
 }

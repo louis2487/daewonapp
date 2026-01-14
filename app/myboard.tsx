@@ -1,17 +1,44 @@
 import { clearToken } from "@/store/authSlice";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
+import * as FileSystem from "expo-file-system";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
+import * as Sharing from "expo-sharing";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Animated, Alert, Linking, Modal, Platform, Pressable, ScrollView, Share, Text, useColorScheme, View } from "react-native";
+import { Alert, Animated, Linking, Modal, Platform, Pressable, Share, Text, useColorScheme, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useDispatch } from "react-redux";
+import { useDispatch, useSelector } from "react-redux";
 import ScrollNavigator from "../components/ScrollNavigator";
-import { Auth, type MyPageSummaryResponse } from "../lib/api";
+import UserGradeBadge from "../components/ui/UserGradeBadge";
+import { API_URL, Auth, type MyPageSummaryResponse } from "../lib/api";
+import { RootState } from "../store";
+import { getUserGradeLabel } from "../utils/userGrade";
+
+async function saveToAndroidDownloads(localUri: string, filename: string) {
+    const perm = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
+    if (!perm.granted) throw new Error("폴더 접근 권한이 필요합니다.");
+
+    const base64 = await FileSystem.readAsStringAsync(localUri, {
+        encoding: FileSystem.EncodingType.Base64,
+    });
+
+    const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    const newUri = await FileSystem.StorageAccessFramework.createFileAsync(
+        perm.directoryUri,
+        filename,
+        mime
+    );
+    await FileSystem.writeAsStringAsync(newUri, base64, {
+        encoding: FileSystem.EncodingType.Base64,
+    });
+
+    return newUri;
+}
 export default function MyPagePreview() {
     const scheme = useColorScheme();
     const isDark = scheme === "dark";
     const dispatch = useDispatch();
+    const token = useSelector((s: RootState) => s.auth.token);
     const insets = useSafeAreaInsets();
     const BOTTOM_BAR_HEIGHT = 61;
 
@@ -44,6 +71,10 @@ export default function MyPagePreview() {
         ads: summary?.posts.type4 ?? 0,
     };
 
+    const canSeeAdminMenu = !!summary && (summary.admin_acknowledged ?? false);
+    const canSeeOwnerMenu =
+        !!summary && ((summary.is_owner ?? false) || (summary.user_grade ?? 0) >= 3);
+
     useEffect(() => {
         (async () => {
             try {
@@ -62,6 +93,8 @@ export default function MyPagePreview() {
                     setSummary({
                         status: res.status,
                         signup_date: res.signup_date,
+                        user_grade: (res as any).user_grade ?? 0,
+                        is_owner: (res as any).is_owner ?? false,
                         posts: res.posts,
                         point_balance: res.point_balance ?? 0,
                         cash_balance: res.cash_balance ?? 0,
@@ -105,7 +138,7 @@ export default function MyPagePreview() {
         }
 
         Alert.alert(
-            "회원 탈퇴",
+            "회원탈퇴",
             "정말로 회원을 탈퇴하시겠습니까?\n삭제 후에는 복구할 수 없습니다.",
             [
                 { text: "취소", style: "cancel" },
@@ -183,6 +216,75 @@ export default function MyPagePreview() {
         }
     };
 
+    const handleExportUsersExcel = async () => {
+        try {
+            const url = `${API_URL}/community/users/export`;
+            const filename = `users_${Date.now()}.xlsx`;
+            const localUri = FileSystem.documentDirectory + filename;
+            const authToken = token ?? (await SecureStore.getItemAsync("token"));
+
+            const downloadRes = await FileSystem.downloadAsync(url, localUri, {
+                headers: {
+                    ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+                    Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                },
+            });
+
+            const { uri } = downloadRes;
+            const status = (downloadRes as any)?.status as number | undefined;
+            const headers = ((downloadRes as any)?.headers ?? {}) as Record<string, string>;
+            const contentType =
+                headers["content-type"] ??
+                headers["Content-Type"] ??
+                headers["CONTENT-TYPE"] ??
+                "";
+
+            // 서버 에러(JSON/HTML)를 .xlsx로 저장해버리면 "손상된 파일"로 보입니다.
+            if (status && status >= 400) {
+                let detail = "";
+                try {
+                    detail = await FileSystem.readAsStringAsync(uri);
+                } catch {
+                    detail = "";
+                }
+                await FileSystem.deleteAsync(uri, { idempotent: true });
+                throw new Error(`엑셀 다운로드 실패 (HTTP ${status})${detail ? `\n${detail}` : ""}`);
+            }
+
+            // 200이라도 content-type이 엑셀이 아니면(프록시/에러페이지) 저장하지 않음
+            if (
+                contentType &&
+                !contentType.includes(
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+                ) &&
+                !contentType.includes("application/octet-stream")
+            ) {
+                let detail = "";
+                try {
+                    detail = await FileSystem.readAsStringAsync(uri);
+                } catch {
+                    detail = "";
+                }
+                await FileSystem.deleteAsync(uri, { idempotent: true });
+                throw new Error(
+                    `엑셀 다운로드 실패 (Content-Type: ${contentType})${detail ? `\n${detail}` : ""}`
+                );
+            }
+
+            if (Platform.OS === "android") {
+                await saveToAndroidDownloads(uri, filename);
+                Alert.alert("저장 완료", "선택한 폴더에 엑셀 파일이 저장되었습니다.");
+            } else {
+                await Sharing.shareAsync(uri, {
+                    mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                    dialogTitle: "엑셀 파일 열기/공유",
+                });
+            }
+        } catch (e: any) {
+            Alert.alert("실패", e?.message ?? "파일 저장에 실패했습니다.");
+        }
+    };
+
     return (
         <View style={{ flex: 1, backgroundColor: colors.background }}>
             <Animated.ScrollView
@@ -206,7 +308,7 @@ export default function MyPagePreview() {
                     borderRadius: 16,
                     backgroundColor: colors.card,
                     borderWidth: 1,
-                    borderColor: colors.border,
+                    borderColor: "#000",
                     shadowColor: isDark ? "#000" : "#000",
                     shadowOffset: { width: 0, height: 2 },
                     shadowOpacity: isDark ? 0.3 : 0.1,
@@ -216,31 +318,35 @@ export default function MyPagePreview() {
             >
                 {/* 프로필 헤더 */}
                 <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 16 }}>
-                    <View
-                        style={{
-                            width: 56,
-                            height: 56,
-                            borderRadius: 28,
-                            backgroundColor: colors.primary,
-                            justifyContent: "center",
-                            alignItems: "center",
-                            marginRight: 12,
-                        }}
-                    >
-                        <Ionicons name="person" size={28} color="#fff" />
+                    {/* 사람 아이콘 대신 회원등급 아이콘 */}
+                    <View style={{ marginRight: 12 }}>
+                        <UserGradeBadge grade={summary?.user_grade ?? 0} size={56} />
                     </View>
                     <View style={{ flex: 1 }}>
-                        <Text
-                            style={{
-                                fontSize: 20,
-                                fontWeight: "700",
-                                color: colors.text,
-                                marginBottom: 4,
-                            }}
-                        >
-                            {username}
-                        </Text>
-                        <View style={{ flexDirection: "row", alignItems: "center" }}>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 }}>
+                            <Text
+                                style={{
+                                    fontSize: 20,
+                                    fontWeight: "700",
+                                    color: colors.text,
+                                }}
+                            >
+                                {username}
+                            </Text>
+                        </View>
+                        <View style={{ flexDirection: "row", alignItems: "center", marginTop: 2 }}>
+                            <Ionicons name="ribbon-outline" size={12} color={colors.subText} />
+                            <Text
+                                style={{
+                                    fontSize: 12,
+                                    color: colors.subText,
+                                    marginLeft: 4,
+                                }}
+                            >
+                                회원등급: {getUserGradeLabel(summary?.user_grade ?? 0)}
+                            </Text>
+                        </View>
+                        <View style={{ flexDirection: "row", alignItems: "center", marginTop: 2 }}>
                             <Ionicons name="calendar-outline" size={12} color={colors.subText} />
                             <Text
                                 style={{
@@ -358,7 +464,7 @@ export default function MyPagePreview() {
                     borderRadius: 12,
                     backgroundColor: colors.card,
                     borderWidth: 1,
-                    borderColor: colors.border,
+                    borderColor: "#000",
                 }}
             >
                 <Text
@@ -487,7 +593,7 @@ export default function MyPagePreview() {
                     borderRadius: 12,
                     backgroundColor: colors.card,
                     borderWidth: 1,
-                    borderColor: colors.border,
+                    borderColor: "#000",
                 }}
 
             >
@@ -584,7 +690,7 @@ export default function MyPagePreview() {
                     borderRadius: 12,
                     backgroundColor: colors.card,
                     borderWidth: 1,
-                    borderColor: colors.border,
+                    borderColor: "#000",
                 }}
             >
                 <View
@@ -690,7 +796,7 @@ export default function MyPagePreview() {
                     borderRadius: 12,
                     backgroundColor: colors.card,
                     borderWidth: 1,
-                    borderColor: colors.border,
+                    borderColor: "#000",
                 }}
             >
                 <Text
@@ -809,7 +915,7 @@ export default function MyPagePreview() {
                     marginTop: 10,
                     backgroundColor: colors.card,
                     borderWidth: 1,
-                    borderColor: colors.border,
+                    borderColor: "#000",
                 }}
 
             >
@@ -947,7 +1053,7 @@ export default function MyPagePreview() {
                             borderRadius: 14,
                             backgroundColor: colors.card,
                             borderWidth: 1,
-                            borderColor: colors.border,
+                            borderColor: "#000",
                             padding: 16,
                         }}
                     >
@@ -1022,121 +1128,175 @@ export default function MyPagePreview() {
             </Modal>
 
             {/* 관리자 카드 섹션 */}
-            <View
-                style={{
-                    padding: 16,
-                    borderRadius: 12,
-                    marginTop: 10,
-                    backgroundColor: colors.card,
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                }}
-            >
-                <Text
+            {canSeeAdminMenu && (
+                <View
                     style={{
-                        fontSize: 18,
-                        fontWeight: "bold",
-                        color: colors.text,
-                        marginBottom: 8,
+                        padding: 16,
+                        borderRadius: 12,
+                        marginTop: 10,
+                        backgroundColor: colors.card,
+                        borderWidth: 1,
+                        borderColor: "#000",
                     }}
                 >
-                    관리자 메뉴
-                </Text>
-                <Pressable
-                    style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        paddingVertical: 10,
-                        borderTopWidth: 1,
-                        borderTopColor: colors.border,
-                    }}
-                    onPress={() => router.push("/list6")}
-                >
-                    <Ionicons
-                        name="chatbubble-ellipses-outline"
-                        size={20}
-                        color={colors.primary}
-                        style={{ marginRight: 10 }}
-                    />
-                    <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 15, color: colors.text }}>
-                            문의 확인
-                        </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
-                </Pressable>
-                <Pressable
-                    style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        paddingVertical: 10,
-                        borderTopWidth: 1,
-                        borderTopColor: colors.border,
-                    }}
-                    onPress={() => router.push("/admin/usersearch")}
-                >
-                    <Ionicons
-                        name="search-outline"
-                        size={20}
-                        color={colors.primary}
-                        style={{ marginRight: 10 }}
-                    />
-                    <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 15, color: colors.text }}>
-                            회원 검색
-                        </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
-                </Pressable>
-                <Pressable
-                    style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        paddingVertical: 10,
-                        borderTopWidth: 1,
-                        borderTopColor: colors.border,
-                    }}
-                    onPress={() => router.push("/admin/point")}
-                >
-                    <Ionicons
-                        name="gift-outline"
-                        size={20}
-                        color={colors.primary}
-                        style={{ marginRight: 10 }}
-                    />
-                    <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 15, color: colors.text }}>
-                            포인트 지급
-                        </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
-                </Pressable>
+                    <Text
+                        style={{
+                            fontSize: 18,
+                            fontWeight: "bold",
+                            color: colors.text,
+                            marginBottom: 8,
+                        }}
+                    >
+                        관리자 메뉴
+                    </Text>
+                    <Pressable
+                        style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            paddingVertical: 10,
+                            borderTopWidth: 1,
+                            borderTopColor: colors.border,
+                        }}
+                        onPress={() => router.push("/list6")}
+                    >
+                        <Ionicons
+                            name="chatbubble-ellipses-outline"
+                            size={20}
+                            color={colors.primary}
+                            style={{ marginRight: 10 }}
+                        />
+                        <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
+                                문의 확인
+                            </Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                    </Pressable>
 
-                <Pressable
+                    <Pressable
+                        style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            // 문의 카드처럼 "마지막 항목"은 아래쪽이 두꺼워 보이지 않게 top padding만 적용
+                            paddingTop: 10,
+                            borderTopWidth: 1,
+                            borderTopColor: colors.border,
+                        }}
+                        onPress={() => router.push("/admin/banposts")}
+                    >
+                        <Ionicons
+                            name="remove-circle-outline"
+                            size={20}
+                            color={colors.primary}
+                            style={{ marginRight: 10 }}
+                        />
+                        <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
+                                회원 이용 관리
+                            </Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                    </Pressable>
+                </View>
+            )}
+
+            {/* 오너 메뉴 카드 섹션 */}
+            {canSeeOwnerMenu && (
+                <View
                     style={{
-                        flexDirection: "row",
-                        alignItems: "center",
-                        // 문의 카드처럼 "마지막 항목"은 아래쪽이 두꺼워 보이지 않게 top padding만 적용
-                        paddingTop: 10,
-                        borderTopWidth: 1,
-                        borderTopColor: colors.border,
+                        padding: 16,
+                        borderRadius: 12,
+                        marginTop: 10,
+                        backgroundColor: colors.card,
+                        borderWidth: 1,
+                        borderColor: "#000",
                     }}
-                    onPress={() => router.push("/admin/banposts")}
                 >
-                    <Ionicons
-                        name="remove-circle-outline"
-                        size={20}
-                        color={colors.primary}
-                        style={{ marginRight: 10 }}
-                    />
-                    <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 15, color: colors.text }}>
-                            글 제한 현황
-                        </Text>
-                    </View>
-                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
-                </Pressable>
-            </View>
+                    <Text
+                        style={{
+                            fontSize: 18,
+                            fontWeight: "bold",
+                            color: colors.text,
+                            marginBottom: 8,
+                        }}
+                    >
+                        오너 메뉴
+                    </Text>
+
+                    <Pressable
+                        style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            paddingVertical: 10,
+                            borderTopWidth: 1,
+                            borderTopColor: colors.border,
+                        }}
+                        onPress={() => router.push("/admin/usersearch")}
+                    >
+                        <Ionicons
+                            name="search-outline"
+                            size={20}
+                            color={colors.primary}
+                            style={{ marginRight: 10 }}
+                        />
+                        <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
+                                회원 정보 검색
+                            </Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                    </Pressable>
+
+                    <Pressable
+                        style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            paddingVertical: 10,
+                            borderTopWidth: 1,
+                            borderTopColor: colors.border,
+                        }}
+                        onPress={() => router.push("/admin/point")}
+                    >
+                        <Ionicons
+                            name="gift-outline"
+                            size={20}
+                            color={colors.primary}
+                            style={{ marginRight: 10 }}
+                        />
+                        <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
+                                포인트 지급
+                            </Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                    </Pressable>
+
+                    <Pressable
+                        style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            // 마지막 항목: 아래쪽이 두꺼워 보이지 않게 top padding만 적용
+                            paddingTop: 10,
+                            borderTopWidth: 1,
+                            borderTopColor: colors.border,
+                        }}
+                        onPress={handleExportUsersExcel}
+                    >
+                        <Ionicons
+                            name="download-outline"
+                            size={20}
+                            color={colors.primary}
+                            style={{ marginRight: 10 }}
+                        />
+                        <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
+                                엑셀 다운로드
+                            </Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                    </Pressable>
+                </View>
+            )}
 
             {/* 회사 정보 섹션 */}
             <View
@@ -1191,7 +1351,7 @@ export default function MyPagePreview() {
                         textAlign: "center",
                     }}
                 >
-                    통신판매업신고번호 제2026-분양프로-0001호
+                    통신판매업신고번호 제 2026-경기송탄-0005호
                 </Text>
                 <Text
                     style={{

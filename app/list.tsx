@@ -19,6 +19,9 @@ import PostCard3 from "../components/ui/postcard3";
 import { Auth, Popup, Posts, type Post } from "../lib/api";
 
 const PAGE_SIZE = 100;
+// 이벤트 팝업(PointEventModal) 자동 노출 여부
+// 나중에 다시 사용하려면 true로 변경하세요.
+const ENABLE_POINT_EVENT_POPUP = false;
 
 const normalizeCity = (v?: string) =>
   v?.replace(/시|군|구/g, "");
@@ -128,6 +131,9 @@ export default function Postlist() {
   // 팝업 표시 여부 확인 (화면 진입 시)
   useFocusEffect(
     useCallback(() => {
+      // 첫 화면에서 팝업 자동 노출 비활성화(필요 시 ENABLE_POINT_EVENT_POPUP을 true로)
+      if (!ENABLE_POINT_EVENT_POPUP) return;
+
       const checkAndShowPopup = async () => {
         try {
           const today = toLocalYmd(new Date()); // 로컬(기기) 기준 YYYY-MM-DD

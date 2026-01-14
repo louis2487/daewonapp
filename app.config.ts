@@ -18,7 +18,8 @@ const config: ExpoConfig = {
   // TossPayments WebView 결제 성공/실패 딥링크 수신용
   // 기존 스킴도 유지(기존 링크 호환)
   scheme: ["bunyangpro", "smartgauge"],
-  userInterfaceStyle: "automatic",
+  // 다크모드 비활성화: 항상 라이트 고정
+  userInterfaceStyle: "light",
   newArchEnabled: false,
   ios: {
     supportsTablet: true,

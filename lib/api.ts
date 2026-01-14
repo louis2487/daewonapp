@@ -47,6 +47,12 @@ api.interceptors.response.use(
 );
 
 export type AuthResponse = { user_id: number; token: string };
+export type PhoneSendResponse = { status: number; verification_id?: string; expires_in_sec?: number };
+export type PhoneVerifyResponse = { status: number; verified: boolean };
+export type FindUsernameResponse = { status: number; items: string[] };
+export type ResetPasswordResponse = { status: number; detail?: string | null };
+
+const normalizePhoneDigits = (value: string) => (value || "").replace(/[^0-9]/g, "");
 
 export type User = {
   username: string;
@@ -116,6 +122,8 @@ export type CashLedgerResponse = {
 export type MyPageSummaryResponse = {
   status: number;
   signup_date: string | null;
+  user_grade?: number; // 0-아마추어 / 1-세미프로 / 2-프로 / 3-마스터 / 4-레전드
+  is_owner?: boolean;
   posts: {
     type1: number;
     type3: number;
@@ -205,12 +213,48 @@ export const Auth = {
     return data;
   },
 
+  sendPhoneVerification: async (phone_number: string): Promise<PhoneSendResponse> => {
+    const { data } = await api.post<PhoneSendResponse>("/community/phone/send", { phone_number: normalizePhoneDigits(phone_number) });
+    return data;
+  },
+
+  verifyPhoneCode: async (verification_id: string, code: string): Promise<PhoneVerifyResponse> => {
+    const { data } = await api.post<PhoneVerifyResponse>("/community/phone/verify", { verification_id, code });
+    return data;
+  },
+
+  findUsernameByPhone: async (phone_number: string, phone_verification_id: string): Promise<FindUsernameResponse> => {
+    const { data } = await api.post<FindUsernameResponse>("/community/account/find-username", {
+      phone_number: normalizePhoneDigits(phone_number),
+      phone_verification_id,
+    });
+    return data;
+  },
+
+  resetPasswordByPhone: async (
+    username: string,
+    phone_number: string,
+    phone_verification_id: string,
+    new_password: string,
+    new_password_confirm: string,
+  ): Promise<ResetPasswordResponse> => {
+    const { data } = await api.post<ResetPasswordResponse>("/community/account/reset-password", {
+      username,
+      phone_number: normalizePhoneDigits(phone_number),
+      phone_verification_id,
+      new_password,
+      new_password_confirm,
+    });
+    return data;
+  },
+
   signUp: async (
     username: string,
     password: string,
     password_confirm: string,
     name?: string,
     phone_number?: string,
+    phone_verification_id?: string,
     region?: string,
     referral_code?: string,
     marketing_consent?: boolean,
@@ -222,7 +266,8 @@ export const Auth = {
       password,
       password_confirm,
       name,
-      phone_number,
+      phone_number: phone_number ? normalizePhoneDigits(phone_number) : undefined,
+      phone_verification_id,
       region,
       referral_code: referral_code?.trim() || undefined,
       marketing_consent: !!marketing_consent,
@@ -273,6 +318,8 @@ export const Auth = {
         return {
           status: 1,
           signup_date: null,
+          user_grade: 0,
+          is_owner: false,
           posts: { type1: 0, type3: 0, type4: 0 },
           point_balance: 0,
           cash_balance: 0,
@@ -283,6 +330,8 @@ export const Auth = {
       // 기본값 보장
       return {
         ...data,
+        user_grade: data.user_grade ?? 0,
+        is_owner: data.is_owner ?? false,
         point_balance: data.point_balance ?? 0,
         cash_balance: data.cash_balance ?? 0,
         admin_acknowledged: data.admin_acknowledged ?? false,
@@ -294,6 +343,8 @@ export const Auth = {
       return {
         status: 1,
         signup_date: null,
+        user_grade: 0,
+        is_owner: false,
         posts: { type1: 0, type3: 0, type4: 0 },
         point_balance: 0,
         cash_balance: 0,
