@@ -1,12 +1,12 @@
 // app/list.tsx
 import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 import type { RootState } from "@/store";
-import { setCity, setProvince } from "@/store/regionSlice";
+import { setRegions } from "@/store/regionSlice";
 import { useFocusEffect } from "@react-navigation/native";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Animated, BackHandler, Easing, FlatList, Modal, Pressable, RefreshControl, Text, ToastAndroid, TouchableOpacity, useColorScheme, View } from "react-native";
+import { ActivityIndicator, Alert, Animated, BackHandler, Easing, FlatList, Linking, Modal, Platform, Pressable, RefreshControl, Share, Text, ToastAndroid, TouchableOpacity, View, type TextStyle, type ViewStyle } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import MapMaker from "../components/MapMaker";
 import ScrollNavigator from "../components/ScrollNavigator";
@@ -16,15 +16,25 @@ import PointEventModal from "../components/ui/PointEventModal";
 import PostCard from "../components/ui/postcard";
 import PostCard2 from "../components/ui/postcard2";
 import PostCard3 from "../components/ui/postcard3";
-import { Auth, Popup, Posts, type Post } from "../lib/api";
+import { Auth, Points, Popup, Posts, type Post } from "../lib/api";
+import { setToken } from "../store/authSlice";
 
 const PAGE_SIZE = 100;
+const MAP_PAGE_SIZE = 500;
+const MAP_CHUNK_SIZE = 100;
 // 이벤트 팝업(PointEventModal) 자동 노출 여부
 // 나중에 다시 사용하려면 true로 변경하세요.
 const ENABLE_POINT_EVENT_POPUP = false;
 
 const normalizeCity = (v?: string) =>
   v?.replace(/시|군|구/g, "");
+
+const regionToCode = (r: { province: string; city: string }) => {
+  const p = (r?.province || "").trim();
+  const c = (r?.city || "").trim() || "전체";
+  if (!p || p === "전체") return "전체";
+  return c === "전체" ? p : `${p} ${c}`;
+};
 
 const toLocalYmd = (d: Date) => {
   const yyyy = d.getFullYear();
@@ -33,23 +43,86 @@ const toLocalYmd = (d: Date) => {
   return `${yyyy}-${mm}-${dd}`;
 };
 
+const DEFAULT_SYMBOL_FONT_FAMILY = Platform.select({
+  ios: "System",
+  android: "sans-serif",
+  default: undefined,
+});
+
+function OutlinedText({
+  text,
+  containerStyle,
+  textStyle,
+  outlineColor = "#000",
+  outlineWidth = 1,
+}: {
+  text: string;
+  containerStyle?: ViewStyle;
+  textStyle: TextStyle;
+  outlineColor?: string;
+  outlineWidth?: number;
+}) {
+  const outlineStyle: TextStyle = {
+    ...(textStyle as TextStyle),
+    position: "absolute",
+    left: 0,
+    top: 0,
+    color: outlineColor,
+  };
+
+  const dx = outlineWidth;
+  const dy = outlineWidth;
+
+  return (
+    <View style={[{ position: "relative" }, containerStyle]}>
+      <Text style={[outlineStyle, { transform: [{ translateX: -dx }, { translateY: 0 }] }]}>
+        {text}
+      </Text>
+      <Text style={[outlineStyle, { transform: [{ translateX: dx }, { translateY: 0 }] }]}>
+        {text}
+      </Text>
+      <Text style={[outlineStyle, { transform: [{ translateX: 0 }, { translateY: -dy }] }]}>
+        {text}
+      </Text>
+      <Text style={[outlineStyle, { transform: [{ translateX: 0 }, { translateY: dy }] }]}>
+        {text}
+      </Text>
+      <Text style={textStyle}>{text}</Text>
+    </View>
+  );
+}
+
 export default function Postlist() {
   const dispatch = useDispatch();
+  const { openMap, openRegion } = useLocalSearchParams<{ openMap?: string; openRegion?: string }>();
+  const didInitMapFromParamRef = useRef(false);
   const [exitConfirmVisible, setExitConfirmVisible] = useState(false);
   const [contentHeight, setContentHeight] = useState(1);
   const [layoutHeight, setLayoutHeight] = useState(1);
-  const [storedIsLogin, setStoredIsLogin] = useState<boolean>(false);
-  const [username, setUsername] = useState<string | undefined>(undefined);
+  const authUsername = useSelector((s: RootState) => (s as RootState).auth.username);
+  const authToken = useSelector((s: RootState) => (s as RootState).auth.token);
+  const storedIsLogin = Boolean(authToken && authUsername);
+  const username = authUsername ?? undefined;
   const [items, setItems] = useState<Post[]>([]);
+  // 지도검색(오버레이)은 지역검색 필터와 무관하게 항상 "전국" 데이터로 렌더링
+  const [mapItems, setMapItems] = useState<Post[]>([]);
+  const mapLoadingRef = useRef(false);
+  const [mapLoading, setMapLoading] = useState(false);
   const [cursor, setCursor] = useState<string | undefined>();
   const [pageCursors, setPageCursors] = useState<Map<number, string>>(new Map()); // 페이지별 cursor 저장
   const [refreshing, setRefreshing] = useState(false);
   const loadingRef = useRef(false);
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
-  const { selectedProvince, selectedCity } = useSelector(
+  const { selectedProvince, selectedCity, selectedRegions } = useSelector(
     (s: RootState) => s.region
   );
+  const isNationwide = useMemo(
+    () => (selectedRegions || []).some((r) => r.province === "전체"),
+    [selectedRegions]
+  );
+  const selectedRegionsKey = useMemo(() => {
+    const list = selectedRegions || [];
+    return list.map((r) => `${r.province}__${r.city}`).join("|");
+  }, [selectedRegions]);
   const BOTTOM_BAR_HEIGHT = 61;
   const [mapSearchOpen, setMapSearchOpen] = useState(false);
   const [mapSelectedPostId, setMapSelectedPostId] = useState<string | null>(null);
@@ -65,10 +138,85 @@ export default function Postlist() {
   const listRef = useRef<FlatList>(null);
   const lastBackPressed = useRef<number>(0);
   const [pointEventModalVisible, setPointEventModalVisible] = useState(false);
-  const isNationwide = selectedProvince === "전체";
-  const marqueeX = useRef(new Animated.Value(0)).current;
-  const [marqueeAreaW, setMarqueeAreaW] = useState(0);
-  const [marqueeSeqW, setMarqueeSeqW] = useState(0);
+  const [referralModalVisible, setReferralModalVisible] = useState(false);
+  const [referralCode, setReferralCode] = useState<string | null>(null);
+  const [referralLoading, setReferralLoading] = useState(false);
+  const [attendanceCtaVisible, setAttendanceCtaVisible] = useState(false);
+  const [attendanceLoading, setAttendanceLoading] = useState(false);
+  const [attendanceSupported, setAttendanceSupported] = useState(true);
+  const [attendanceAmount, setAttendanceAmount] = useState(200);
+  const [attendanceEffectVisible, setAttendanceEffectVisible] = useState(false);
+  const [attendancePopTextVisible, setAttendancePopTextVisible] = useState(false);
+  const attendanceBtnScale = useRef(new Animated.Value(1)).current;
+  const attendanceRingScale = useRef(new Animated.Value(0.2)).current;
+  const attendanceRingOpacity = useRef(new Animated.Value(0)).current;
+  const attendancePopY = useRef(new Animated.Value(0)).current;
+  const attendancePopOpacity = useRef(new Animated.Value(0)).current;
+  // 세로 티커: 한 줄을 "정중앙"에 안정적으로 배치하려면
+  // Text에 lineHeight/height를 직접 강제하기보다, 고정 높이 래퍼(View) + justifyContent:center가 안정적입니다.
+  // 상단에서 위로 올라가는 텍스트(세로 티커) 글씨 크기 조절은 여기만 변경하면 됩니다.
+  const TICKER_FONT_SIZE = 14;
+  const TICKER_HEIGHT = Math.ceil(TICKER_FONT_SIZE * 1.5);
+  // 첫 화면 파란 띠(세로 티커) 속도 조절
+  // - transition(이동 시간): 텍스트가 위로 올라가는 속도
+  // - dwell(머무는 시간): 한 줄이 화면에 "서있는" 시간
+  // JS 타이머(setInterval/setTimeout)는 간헐적으로 타이밍이 어긋나
+  // 빈 프레임처럼 보일 수 있어, 네이티브 드라이버 루프(Animated.loop)로 운용합니다.
+  const TICKER_TRANSITION_MS = 3500;
+  const TICKER_DWELL_MS = 4500;
+  const tickerY = useRef(new Animated.Value(0)).current;
+  const tickerLoopRef = useRef<Animated.CompositeAnimation | null>(null);
+  const tickerLines = useMemo(
+    () => [
+      "추천인가입 이벤트 포인트 1000점 지급.",
+      "출석체크 포인트 매일 200점 지급.",
+    ],
+    []
+  );
+  // 티커는 "두 문장만" 교대로 노출(빈 줄 방지)
+  const tickerA = tickerLines[0] ?? "";
+  const tickerB = tickerLines[1] ?? tickerLines[0] ?? "";
+
+  const buildTickerLoop = useCallback(() => {
+    // 두 문장 교대:
+    // - 0(A) -> -H(B) -> -2H(A복제) 로 "계속 위로" 올린 뒤
+    // - 화면에 보이는 문장이 A일 때(복제 A), 0으로 순간 리셋하면 시각적으로 튀지 않습니다.
+    if (tickerLines.length <= 1) return null;
+
+    const steps: Animated.CompositeAnimation[] = [
+      // 시작 상태 보정
+      Animated.timing(tickerY, {
+        toValue: 0,
+        duration: 0,
+        useNativeDriver: true,
+      }),
+      // A 머무른 뒤 B로 올라감
+      Animated.timing(tickerY, {
+        toValue: -TICKER_HEIGHT,
+        duration: TICKER_TRANSITION_MS,
+        delay: TICKER_DWELL_MS,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      // B 머무른 뒤 A(복제)로 한 번 더 위로 올라감
+      Animated.timing(tickerY, {
+        toValue: -TICKER_HEIGHT * 2,
+        duration: TICKER_TRANSITION_MS,
+        delay: TICKER_DWELL_MS,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      // A(복제)가 보이는 상태에서 0으로 순간 리셋(내용 동일이라 튀지 않음)
+      Animated.timing(tickerY, {
+        toValue: 0,
+        duration: 0,
+        delay: TICKER_DWELL_MS,
+        useNativeDriver: true,
+      }),
+    ];
+
+    return Animated.loop(Animated.sequence(steps));
+  }, [tickerLines.length, tickerY, TICKER_HEIGHT, TICKER_TRANSITION_MS, TICKER_DWELL_MS]);
   useFocusEffect(
     useCallback(() => {
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
@@ -103,30 +251,240 @@ export default function Postlist() {
     }, [mapSearchOpen])
   );
   const colors = {
-    background: isDark ? "#000" : "#fff",
-    card: isDark ? "#1c1c1e" : "#f9f9f9",
-    text: isDark ? "#fff" : "#000",
-    border: isDark ? "#333" : "#ddd",
+    background: "#fff",
+    card: "#f9f9f9",
+    text: "#000",
+    border: "#ddd",
     primary: "#4A6CF7",
-    link: isDark ? "#90caf9" : "blue",
+    link: "blue",
   };
-  const islogin = useCallback(async () => {
-    const [isLoginStr, storedUsername] = await Promise.all([
-      SecureStore.getItemAsync("isLogin"),
-      SecureStore.getItemAsync("username"),
-    ]);
-    setStoredIsLogin(isLoginStr === "true");
-    setUsername(storedUsername ?? undefined);
-  }, []);
+  // 첫 화면 진입 시: SecureStore -> redux(auth) 세션 복원(전역 자동로그인)
+  // (RootLayout에서도 복원하지만, 첫화면 단독 진입/리로드에도 안전하게 한 번 더 보정)
+  useEffect(() => {
+    if (authToken && authUsername) return;
+    (async () => {
+      try {
+        const [isLoginStr, storedUsername, token] = await Promise.all([
+          SecureStore.getItemAsync("isLogin"),
+          SecureStore.getItemAsync("username"),
+          SecureStore.getItemAsync("token"),
+        ]);
+        const isLogin = isLoginStr === "true";
+        if (isLogin && storedUsername && token) {
+          dispatch(setToken({ token, username: storedUsername }));
+        }
+      } catch {
+        // ignore
+      }
+    })();
+  }, [authToken, authUsername, dispatch]);
 
-  useEffect(() => { islogin(); }, [islogin]);
+  // 외부 화면(맞춤현장/관심현장 등)에서 "지도검색" 버튼으로 진입 시
+  // /list?openMap=1 형태로 들어오면 지도검색 오버레이를 자동으로 엽니다.
+  useEffect(() => {
+    if (didInitMapFromParamRef.current) return;
+    const shouldOpen =
+      openMap === "1" || openMap === "true" || openMap === "yes";
+    if (!shouldOpen) return;
+    didInitMapFromParamRef.current = true;
+    setMapSearchOpen(true);
+  }, [openMap]);
+
+  const shouldAutoOpenRegion = useMemo(() => {
+    return (
+      openRegion === "1" || openRegion === "true" || openRegion === "yes"
+    );
+  }, [openRegion]);
+
+  const loadNationwideForMap = useCallback(async () => {
+    if (mapLoadingRef.current) return;
+    mapLoadingRef.current = true;
+    setMapLoading(true);
+    try {
+      // 500개를 한 번에 가져오면 응답이 커져 타임아웃/실패 가능성이 있어
+      // 100개씩 커서 페이징으로 누적 로드합니다.
+      setMapItems([]);
+      let nextCursor: string | undefined = undefined;
+      let loaded = 0;
+      while (loaded < MAP_PAGE_SIZE) {
+        const { items: chunk = [], next_cursor } = await Posts.list({
+          username,
+          cursor: nextCursor,
+          status: "published",
+          limit: Math.min(MAP_CHUNK_SIZE, MAP_PAGE_SIZE - loaded),
+          // 지역 파라미터(province/city/regions)를 주지 않으면 서버에서 전국으로 조회됩니다.
+        });
+
+        if (!chunk || chunk.length === 0) break;
+        loaded += chunk.length;
+        nextCursor = next_cursor;
+
+        // id 기준 중복 제거하며 누적
+        setMapItems((prev) => {
+          const byId = new Map<number, Post>();
+          [...prev, ...chunk].forEach((p) => byId.set(p.id, p));
+          return Array.from(byId.values());
+        });
+
+        if (!nextCursor) break;
+      }
+    } catch (e) {
+      console.warn("지도검색(전국) 로드 실패:", e);
+      setMapItems([]);
+    } finally {
+      mapLoadingRef.current = false;
+      setMapLoading(false);
+    }
+  }, [username]);
+
+  // 지도검색이 열릴 때마다 "전국" 데이터를 로드(지역검색 선택과 무관)
+  useEffect(() => {
+    if (!mapSearchOpen) return;
+    if (mapItems.length > 0) return;
+    loadNationwideForMap();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mapSearchOpen, loadNationwideForMap]);
+
+  // 지도검색에서 마커가 0개면 모드 자동 전환(사업지/근무지 좌표 중 있는 쪽)
+  const markerCounts = useMemo(() => {
+    const business = (mapItems || []).filter((p) => p.business_lat && p.business_lng).length;
+    const workplace = (mapItems || []).filter((p) => p.workplace_lat && p.workplace_lng).length;
+    return { business, workplace };
+  }, [mapItems]);
+
+  useEffect(() => {
+    if (!mapSearchOpen) return;
+    if (mapMarkerMode === "business" && markerCounts.business === 0 && markerCounts.workplace > 0) {
+      setMapMarkerMode("workplace");
+      return;
+    }
+    if (mapMarkerMode === "workplace" && markerCounts.workplace === 0 && markerCounts.business > 0) {
+      setMapMarkerMode("business");
+    }
+  }, [mapSearchOpen, mapMarkerMode, markerCounts.business, markerCounts.workplace]);
+
+  const installLink = "https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro";
+
+  const buildReferralMessage = useCallback(
+    (code: string | null) => {
+      const codeText = code ? code : "없음";
+      return `분양프로 설치 링크\n${installLink}\n\n내 추천인코드: ${codeText}`;
+    },
+    [installLink]
+  );
+
+  const handleRecommendKakao = useCallback(async () => {
+    if (!referralCode) {
+      Alert.alert("알림", "추천인코드가 없습니다.");
+      return;
+    }
+    try {
+      await Share.share({ message: buildReferralMessage(referralCode) });
+    } catch (e) {
+      Alert.alert("오류", "공유를 실행할 수 없습니다.");
+    } finally {
+      setReferralModalVisible(false);
+    }
+  }, [Alert, Share, buildReferralMessage, referralCode]);
+
+  const handleRecommendSms = useCallback(async () => {
+    if (!referralCode) {
+      Alert.alert("알림", "추천인코드가 없습니다.");
+      return;
+    }
+    try {
+      const body = encodeURIComponent(buildReferralMessage(referralCode));
+      const url = Platform.OS === "ios" ? `sms:&body=${body}` : `sms:?body=${body}`;
+      await Linking.openURL(url);
+    } catch (e) {
+      Alert.alert("오류", "문자 앱을 열 수 없습니다.");
+    } finally {
+      setReferralModalVisible(false);
+    }
+  }, [Alert, Linking, Platform, buildReferralMessage, referralCode]);
+
+  const openReferralModalFromBanner = useCallback(async () => {
+    if (!storedIsLogin || !username) {
+      Alert.alert("알림", "로그인이 필요합니다.");
+      router.push("/login");
+      return;
+    }
+    if (referralLoading) return;
+
+    // 이미 조회된 코드가 있으면 바로 모달
+    if (referralCode) {
+      setReferralModalVisible(true);
+      return;
+    }
+
+    try {
+      setReferralLoading(true);
+      const res = await Auth.getMyPageSummary(String(username));
+      const code = (res as any)?.referral_code ?? null;
+      setReferralCode(code);
+      if (!code) {
+        Alert.alert("알림", "추천인코드가 없습니다.");
+        return;
+      }
+      setReferralModalVisible(true);
+    } catch (e) {
+      Alert.alert("오류", "추천인코드를 불러올 수 없습니다.");
+    } finally {
+      setReferralLoading(false);
+    }
+  }, [storedIsLogin, username, referralLoading, referralCode]);
+
+  const syncAttendanceCta = useCallback(async () => {
+    // 로그인 상태가 아니면 버튼을 숨김 (오늘 미출석 여부를 안정적으로 판별 불가)
+    if (!storedIsLogin || !username) {
+      setAttendanceCtaVisible(false);
+      return;
+    }
+
+    try {
+      setAttendanceLoading(true);
+      const res = await Points.attendanceStatus(String(username));
+
+      if (res?.status === 0) {
+        const claimed = Boolean(res.claimed);
+        setAttendanceAmount(res.amount ?? 200);
+        setAttendanceSupported(true);
+        setAttendanceCtaVisible(!claimed);
+        return;
+      }
+
+      // 상태 코드가 애매하면 우선 버튼은 노출(서버가 최종 방어)
+      setAttendanceSupported(true);
+      setAttendanceCtaVisible(true);
+    } catch (e) {
+      const status = (e as any)?.response?.status;
+      if (status === 404) {
+        setAttendanceSupported(false);
+        setAttendanceCtaVisible(false);
+        return;
+      }
+      // 네트워크 실패 시에는 버튼을 보여주되, 누르면 서버가 막아줌
+      setAttendanceSupported(true);
+      setAttendanceCtaVisible(true);
+    } finally {
+      setAttendanceLoading(false);
+    }
+  }, [storedIsLogin, username]);
+
+  // 홈 화면 포커스/로그인 정보 변경 시 출석 버튼 노출 여부 동기화
+  useFocusEffect(
+    useCallback(() => {
+      syncAttendanceCta();
+      return undefined;
+    }, [syncAttendanceCta])
+  );
 
   useEffect(() => {
     setCursor(undefined);
     setCurrentPage(1);
     setPageCursors(new Map());
     setItems([]);
-  }, [selectedProvince, selectedCity]);
+  }, [selectedRegionsKey]);
 
   // 팝업 표시 여부 확인 (화면 진입 시)
   useFocusEffect(
@@ -177,6 +535,144 @@ export default function Postlist() {
     }
   };
 
+  const playAttendancePressEffect = useCallback(() => {
+    setAttendancePopTextVisible(false);
+    setAttendanceEffectVisible(true);
+
+    attendanceRingScale.setValue(0.25);
+    attendanceRingOpacity.setValue(0.85);
+    attendancePopOpacity.setValue(0);
+
+    Animated.parallel([
+      Animated.timing(attendanceRingScale, {
+        toValue: 1.35,
+        duration: 420,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(attendanceRingOpacity, {
+        toValue: 0,
+        duration: 420,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      // 성공 이펙트(팝 텍스트)가 이어서 실행되면 여기서 끄지 않음
+      setAttendanceEffectVisible(false);
+    });
+  }, [attendanceRingOpacity, attendanceRingScale, attendancePopOpacity]);
+
+  const playAttendanceEffect = useCallback((amount: number) => {
+    setAttendanceAmount(amount);
+    setAttendancePopTextVisible(true);
+    setAttendanceEffectVisible(true);
+
+    attendanceRingScale.setValue(0.2);
+    attendanceRingOpacity.setValue(0.9);
+    attendancePopY.setValue(0);
+    attendancePopOpacity.setValue(1);
+
+    Animated.parallel([
+      Animated.timing(attendanceRingScale, {
+        toValue: 1.6,
+        duration: 650,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(attendanceRingOpacity, {
+        toValue: 0,
+        duration: 650,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(attendancePopY, {
+        toValue: -26,
+        duration: 900,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.timing(attendancePopOpacity, {
+        toValue: 0,
+        duration: 900,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+    ]).start(() => {
+      setAttendanceEffectVisible(false);
+      setAttendancePopTextVisible(false);
+    });
+  }, [attendancePopOpacity, attendancePopY, attendanceRingOpacity, attendanceRingScale]);
+
+  const onPressAttendanceCta = useCallback(async () => {
+    if (!attendanceSupported) return;
+    if (!storedIsLogin || !username) {
+      Alert.alert("알림", "로그인이 필요합니다.");
+      router.push("/login");
+      return;
+    }
+    if (attendanceLoading) return;
+
+    // 누르는 순간 바로 이펙트(링) 표시
+    playAttendancePressEffect();
+
+    Animated.sequence([
+      Animated.timing(attendanceBtnScale, {
+        toValue: 0.94,
+        duration: 80,
+        easing: Easing.out(Easing.quad),
+        useNativeDriver: true,
+      }),
+      Animated.spring(attendanceBtnScale, {
+        toValue: 1,
+        friction: 4,
+        tension: 120,
+        useNativeDriver: true,
+      }),
+    ]).start();
+
+    try {
+      setAttendanceLoading(true);
+      const res = await Points.attendanceClaim(String(username));
+      if (res?.status === 0) {
+        const amount = res.amount ?? 200;
+        setAttendanceCtaVisible(false);
+        playAttendanceEffect(amount);
+        Alert.alert("출석체크 완료", `포인트 ${amount}점이 지급되었습니다.`);
+        return;
+      }
+      if (res?.status === 2) {
+        setAttendanceCtaVisible(false);
+        Alert.alert("알림", "오늘은 이미 출석체크를 완료했습니다.");
+        return;
+      }
+      Alert.alert("오류", "출석체크 처리에 실패했습니다.");
+    } catch (e) {
+      const status = (e as any)?.response?.status;
+      if (status === 404) {
+        setAttendanceSupported(false);
+        setAttendanceCtaVisible(false);
+        Alert.alert("안내", "출석체크 기능이 서버에 아직 반영되지 않았습니다. (서버 업데이트 필요)");
+        return;
+      }
+      if (status === 401) {
+        Alert.alert("알림", "로그인이 필요합니다.");
+        router.push("/login");
+        return;
+      }
+      Alert.alert("오류", "출석체크 처리에 실패했습니다.");
+    } finally {
+      setAttendanceLoading(false);
+    }
+  }, [
+    attendanceBtnScale,
+    attendanceLoading,
+    attendanceSupported,
+    playAttendancePressEffect,
+    playAttendanceEffect,
+    storedIsLogin,
+    username,
+  ]);
+
   const load = useCallback(
     async (pageNum: number, reset = false) => {
       if (loadingRef.current) return;
@@ -184,9 +680,21 @@ export default function Postlist() {
       setLoading(true);
 
       try {
-        // 서버 측 지역 필터링 사용
-        const province = selectedProvince === "전체" ? undefined : selectedProvince;
-        const city = selectedCity === "전체" ? undefined : selectedCity;
+        // 서버 측 지역 필터링 사용 (단일/복수 지원)
+        let province: string | undefined = undefined;
+        let city: string | undefined = undefined;
+        let regions: string | undefined = undefined;
+
+        const regs = (selectedRegions || []).filter(Boolean);
+        const nationwide = regs.some((r) => r.province === "전체");
+        if (!nationwide && regs.length > 0) {
+          if (regs.length === 1) {
+            province = regs[0].province;
+            city = regs[0].city === "전체" ? undefined : regs[0].city;
+          } else {
+            regions = regs.map(regionToCode).filter(Boolean).join(",");
+          }
+        }
 
         // 페이지별 cursor 가져오기
         let pageCursor: string | undefined = undefined;
@@ -208,29 +716,35 @@ export default function Postlist() {
           status: "published",
           limit: PAGE_SIZE,
           province,
-          city
+          city,
+          regions,
         });
+
+        // 서버가 next_cursor를 "항상" 내려주는 경우가 있어서,
+        // 실제로 다음 페이지가 존재하는지(=limit 만큼 꽉 찼는지)로 보정합니다.
+        const effectiveNextCursor =
+          fetchedItems.length >= PAGE_SIZE ? next_cursor : undefined;
 
         if (reset || pageNum === 1) {
           setItems(fetchedItems);
           setPageCursors(new Map());
-          if (next_cursor) {
-            setPageCursors(new Map([[1, next_cursor]]));
+          if (effectiveNextCursor) {
+            setPageCursors(new Map([[1, effectiveNextCursor]]));
           }
         } else {
           // 기존 아이템에 추가
           setItems((prev) => [...prev, ...fetchedItems]);
-          if (next_cursor) {
-            setPageCursors((prev) => new Map(prev).set(pageNum, next_cursor));
+          if (effectiveNextCursor) {
+            setPageCursors((prev) => new Map(prev).set(pageNum, effectiveNextCursor));
           }
         }
-        setCursor(next_cursor);
+        setCursor(effectiveNextCursor);
       } finally {
         loadingRef.current = false;
         setLoading(false);
       }
     },
-    [selectedProvince, selectedCity, username, pageCursors]
+    [selectedRegionsKey, selectedRegions, username, pageCursors]
   );
 
   // 페이지 변경 시 해당 페이지 데이터 로드
@@ -284,7 +798,7 @@ export default function Postlist() {
 
   const mapMarkers = useMemo(() => {
     const isBiz = mapMarkerMode === "business";
-    return (items || [])
+    return (mapItems || [])
       .filter((p) =>
         isBiz ? (p.business_lat && p.business_lng) : (p.workplace_lat && p.workplace_lng)
       )
@@ -294,18 +808,20 @@ export default function Postlist() {
         lng: (isBiz ? p.business_lng : p.workplace_lng)!,
         title: p.title,
         desc: (isBiz ? p.business_address : p.workplace_address) ?? "",
+        selected: String(p.id) === String(mapSelectedPostId ?? ""),
       }));
-  }, [items, mapMarkerMode]);
+  }, [mapItems, mapMarkerMode, mapSelectedPostId]);
 
   const mapSelectedPost = useMemo(() => {
     if (!mapSelectedPostId) return null;
-    return (items || []).find((p) => String(p.id) === mapSelectedPostId) ?? null;
-  }, [items, mapSelectedPostId]);
+    return (mapItems || []).find((p) => String(p.id) === mapSelectedPostId) ?? null;
+  }, [mapItems, mapSelectedPostId]);
 
   const renderListCard = useCallback((post: Post) => {
     if (post.card_type === 3) return <PostCard3 post={post} />;
-    if (post.card_type === 2) return <PostCard2 post={post} />;
-    return <PostCard post={post} />;
+    // list.tsx에서는 이미지 탭으로 "확대(줌) 모달"로 연결되지 않게 처리
+    if (post.card_type === 2) return <PostCard2 post={post} disableImageZoom />;
+    return <PostCard post={post} disableImageZoom />;
   }, []);
 
   // 현재 페이지의 아이템만 표시
@@ -324,56 +840,35 @@ export default function Postlist() {
   // 전체 페이지 수 계산 (다음 페이지가 있으면 현재+1, 없으면 현재 페이지만)
   const totalPages = hasNextPage ? currentPage + 1 : Math.max(1, Math.ceil(orderedItems.length / PAGE_SIZE));
 
-  const regionLabel =
-    convertRegionName(selectedProvince) === "전체"
-      ? "전국"
-      : selectedCity === "전체"
-        ? selectedProvince
-        : `${convertRegionName(selectedProvince)} ${selectedCity}`;
+  const regionLabel = useMemo(() => {
+    if (isNationwide) return "전국";
+    const regs = (selectedRegions || []).filter((r) => r.province !== "전체");
+    if (regs.length === 0) return "전국";
+    if (regs.length > 1) return `${regs.length}개 지역`;
+    const one = regs[0];
+    return one.city === "전체"
+      ? convertRegionName(one.province)
+      : `${convertRegionName(one.province)} ${one.city}`;
+  }, [isNationwide, selectedRegions]);
 
-  // 전국검색(전체)일 때 상단 띠 위에 흐르는 텍스트(마퀴) 노출
   useEffect(() => {
+    // 전국검색일 때만 노출
     if (!isNationwide) return;
-    if (marqueeSeqW <= 0) return;
 
-    // 끊김 없는 연속 마퀴:
-    // 같은 텍스트 시퀀스를 2개 붙여놓고, 0 -> -seqW 만큼만 이동 후 0으로 즉시 리셋
-    marqueeX.setValue(0);
-    const distance = marqueeSeqW;
-    const duration = Math.max(5000, Math.floor(distance * 18)); // 대략 55px/s 수준
+    // 진입/변경 시 위치 리셋
+    tickerY.setValue(0);
 
-    const anim = Animated.loop(
-      Animated.sequence([
-        Animated.timing(marqueeX, {
-          toValue: -marqueeSeqW,
-          duration,
-          easing: Easing.linear,
-          useNativeDriver: true,
-        }),
-        Animated.timing(marqueeX, {
-          toValue: 0,
-          duration: 0,
-          easing: Easing.linear,
-          useNativeDriver: true,
-        }),
-      ])
-    );
+    if (tickerLines.length <= 1) return;
+    tickerLoopRef.current?.stop();
+    tickerLoopRef.current = buildTickerLoop();
+    tickerLoopRef.current?.start();
 
-    anim.start();
     return () => {
-      anim.stop();
+      tickerLoopRef.current?.stop();
+      tickerLoopRef.current = null;
+      tickerY.stopAnimation();
     };
-  }, [isNationwide, marqueeSeqW, marqueeX]);
-
-  const nationwideMarqueeText = useMemo(() => {
-    // 여러 문구가 이어서 흐르도록 구성 (필요하면 여기 문구만 추가/수정)
-    const messages = [
-      "분양프로 추천인가입 1000점 지급 출석체크 시 매일 200점 지급",
-    ];
-    const sep = "     ·     ";
-    // 시퀀스 자체를 충분히 길게 (측정 폭이 화면보다 작을 때 빈 구간 방지)
-    return `${messages.join(sep)}${sep}${messages.join(sep)}`;
-  }, []);
+  }, [isNationwide, buildTickerLoop, tickerLines.length, tickerY]);
 
   // 페이지 번호 계산 (1, 2, 3... 형태로 표시)
   const startPage = Math.floor((currentPage - 1) / 5) * 5 + 1;
@@ -395,7 +890,7 @@ export default function Postlist() {
     <View style={{ flex: 1 }}>
 
       {/* 지역검색: 기존 파란 띠 유지 */}
-      {selectedProvince !== "전체" && (
+      {!isNationwide && (
         <View
           style={{
             flexDirection: "row",
@@ -415,8 +910,7 @@ export default function Postlist() {
 
           <Pressable
             onPress={() => {
-              dispatch(setProvince("전체"));
-              dispatch(setCity("전체"));
+              dispatch(setRegions([{ province: "전체", city: "전체" }]));
             }}
             style={{
               paddingHorizontal: 0,
@@ -481,52 +975,68 @@ export default function Postlist() {
             paddingVertical: 3,
           }}
         >
-          {/* 마퀴 영역 */}
+          {/* 세로 티커 영역 */}
           <View
-            onLayout={(e) => setMarqueeAreaW(Math.floor(e.nativeEvent.layout.width))}
             style={{
-              height: 18,
+              height: TICKER_HEIGHT,
               overflow: "hidden",
-              justifyContent: "center",
+              // 내부(2줄) 컨텐츠를 중앙정렬하면 두 줄이 한 줄 영역에 "겹쳐" 보일 수 있어
+              // 상단 정렬로 고정합니다.
+              justifyContent: "flex-start",
             }}
           >
             <Animated.View
               style={{
-                transform: [{ translateX: marqueeX }],
+                transform: [{ translateY: tickerY }],
               }}
             >
-              <View style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text
-                  onLayout={(e) => {
-                    const w = Math.ceil(e.nativeEvent.layout.width);
-                    // 0/1px 튐 방지 + 불필요한 setState 방지
-                    if (w > 0 && Math.abs(w - marqueeSeqW) > 1) setMarqueeSeqW(w);
-                  }}
-                  style={{
-                    fontSize: 13,
-                    fontWeight: "900",
-                    color: "#FFFFFF",
-                    includeFontPadding: false,
-                    flexShrink: 0, // 말줄임(...) 대신 자연스럽게 흘러가게
-                  }}
-                  numberOfLines={1}
-                  ellipsizeMode="clip"
-                >
-                  {nationwideMarqueeText}
-                </Text>
-                <Text
-                  style={{
-                    fontSize: 13,
-                    fontWeight: "900",
-                    color: "#FFFFFF",
-                    includeFontPadding: false,
-                    flexShrink: 0,
-                  }}
-                  numberOfLines={1}
-                  ellipsizeMode="clip"
-                >
-                  {nationwideMarqueeText}
-                </Text>
+              <View>
+                <View style={{ height: TICKER_HEIGHT, justifyContent: "center" }}>
+                  <Text
+                    style={{
+                      fontSize: TICKER_FONT_SIZE,
+                      lineHeight: TICKER_HEIGHT,
+                      fontWeight: "600",
+                      color: "#FFFFFF",
+                      includeFontPadding: false,
+                    }}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
+                    ※ {tickerA}
+                  </Text>
+                </View>
+                <View style={{ height: TICKER_HEIGHT, justifyContent: "center" }}>
+                  <Text
+                    style={{
+                      fontSize: TICKER_FONT_SIZE,
+                      lineHeight: TICKER_HEIGHT,
+                      fontWeight: "600",
+                      color: "#FFFFFF",
+                      includeFontPadding: false,
+                    }}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
+                    ※ {tickerB}
+                  </Text>
+                </View>
+                {/* A를 한 번 더 복제해서 (B -> A) 전환도 위로 올라가며 자연스럽게 보이도록 함 */}
+                <View style={{ height: TICKER_HEIGHT, justifyContent: "center" }}>
+                  <Text
+                    style={{
+                      fontSize: TICKER_FONT_SIZE,
+                      lineHeight: TICKER_HEIGHT,
+                      fontWeight: "600",
+                      color: "#FFFFFF",
+                      includeFontPadding: false,
+                    }}
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                  >
+                    ※ {tickerA}
+                  </Text>
+                </View>
               </View>
             </Animated.View>
           </View>
@@ -573,7 +1083,7 @@ export default function Postlist() {
                 left: 0,
                 right: 0,
                 height: 70,
-                backgroundColor: "white",
+                backgroundColor: "#FFF6D2",
                 borderWidth: 1,
                 borderColor: "black",
                 zIndex: 20,
@@ -596,7 +1106,10 @@ export default function Postlist() {
                   lineHeight: 28,
                 }}
               >
-                분양프로 무료 구인등록 <Text style={{ color: "red" }}>이벤트</Text>
+                <Text style={{ fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
+                무료 구인등록{" "}
+                <Text style={{ color: "red" }}>이벤트 </Text>
+                <Text style={{ color: "#000", fontSize: 18 }}>(클릭)</Text>
               </Text>
 
               <Text
@@ -615,13 +1128,14 @@ export default function Postlist() {
             </Pressable>
 
 
-            <View
+            <Pressable
+              onPress={openReferralModalFromBanner}
               style={{
                 top: 0,
                 left: 0,
                 right: 0,
                 height: 70,
-                backgroundColor: "white",
+                backgroundColor: "#FFF6D2",
                 borderWidth: 1,
                 borderColor: "black",
                 zIndex: 20,
@@ -644,7 +1158,10 @@ export default function Postlist() {
                   lineHeight: 28,
                 }}
               >
-                분양프로 공유하기 추천 <Text style={{ color: "red" }}>이벤트</Text>
+                <Text style={{ fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
+                공유하기 추천{" "}
+                <Text style={{ color: "red" }}>이벤트 </Text>
+                <Text style={{ color: "#000", fontSize: 18 }}>(클릭)</Text>
               </Text>
 
               <Text
@@ -659,7 +1176,7 @@ export default function Postlist() {
               >
                 추천한 회원 1000점 / 추천받은 회원 1000점
               </Text>
-            </View>
+            </Pressable>
 
 
             <NewsPreviewSection />
@@ -806,6 +1323,7 @@ export default function Postlist() {
         topOffset={0}
         trackOpacity={0.6}
         thumbOpacity={1.0}
+        thumbColor={"#FF0000"}
         barWidth={4}
       />
 
@@ -884,6 +1402,223 @@ export default function Postlist() {
         username={username ?? null}
       />
 
+      {/* 추천하기 모달 (카톡/문자) - 내 페이지와 동일 동작 */}
+      <Modal
+        visible={referralModalVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setReferralModalVisible(false)}
+      >
+        <Pressable
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.4)",
+            justifyContent: "center",
+            alignItems: "center",
+            padding: 16,
+          }}
+          onPress={() => setReferralModalVisible(false)}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={{
+              width: "100%",
+              maxWidth: 380,
+              borderRadius: 14,
+              backgroundColor: colors.card,
+              borderWidth: 1,
+              borderColor: "#000",
+              padding: 16,
+            }}
+          >
+            <Text
+              style={{
+                fontSize: 16,
+                fontWeight: "700",
+                color: colors.text,
+                marginBottom: 6,
+              }}
+            >
+              추천하기
+            </Text>
+            <Text
+              style={{
+                fontSize: 13,
+                color: "#666",
+                marginBottom: 12,
+                lineHeight: 18,
+              }}
+            >
+              설치 링크와 추천인코드가 함께 전송됩니다.
+            </Text>
+
+            <View style={{ gap: 10 }}>
+              <Pressable
+                onPress={handleRecommendKakao}
+                style={{
+                  backgroundColor: "#FEE500",
+                  borderRadius: 12,
+                  paddingVertical: 12,
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ color: "#111", fontWeight: "700", fontSize: 15 }}>
+                  카톡 추천
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={handleRecommendSms}
+                style={{
+                  backgroundColor: colors.primary,
+                  borderRadius: 12,
+                  paddingVertical: 12,
+                  alignItems: "center",
+                }}
+              >
+                <Text style={{ color: "#fff", fontWeight: "700", fontSize: 15 }}>
+                  문자 추천
+                </Text>
+              </Pressable>
+
+              <Pressable
+                onPress={() => setReferralModalVisible(false)}
+                style={{
+                  borderRadius: 12,
+                  paddingVertical: 12,
+                  alignItems: "center",
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  backgroundColor: "#fff",
+                }}
+              >
+                <Text style={{ color: colors.text, fontWeight: "700", fontSize: 15 }}>
+                  취소
+                </Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* 출석체크(출첵) 플로팅 버튼: 오늘 미출석일 때만 노출 */}
+      {attendanceCtaVisible && !mapSearchOpen ? (
+        <View
+          pointerEvents="box-none"
+          style={{
+            position: "absolute",
+            right: 23,
+            bottom: BOTTOM_BAR_HEIGHT + 14 + 50 + 30,
+            zIndex: 80,
+          }}
+        >
+          {/* 이펙트(링 + +포인트) */}
+          {attendanceEffectVisible ? (
+            <View
+              pointerEvents="none"
+              style={{
+                position: "absolute",
+                left: -8,
+                top: -8,
+                width: 78,
+                height: 78,
+                alignItems: "center",
+                justifyContent: "center",
+              }}
+            >
+              <Animated.View
+                style={{
+                  position: "absolute",
+                  width: 66,
+                  height: 66,
+                  borderRadius: 33,
+                  borderWidth: 3,
+                  borderColor: "#FFD400",
+                  opacity: attendanceRingOpacity,
+                  transform: [{ scale: attendanceRingScale }],
+                }}
+              />
+              <Animated.View
+                style={{
+                  transform: [{ translateY: attendancePopY }],
+                  opacity: attendancePopOpacity,
+                }}
+              >
+                {attendancePopTextVisible ? (
+                  <Text
+                    style={{
+                      fontWeight: "900",
+                      color: "#FFD400",
+                      textShadowColor: "rgba(0,0,0,0.4)",
+                      textShadowOffset: { width: 0, height: 1 },
+                      textShadowRadius: 2,
+                    }}
+                  >
+                    +{attendanceAmount}P
+                  </Text>
+                ) : null}
+              </Animated.View>
+            </View>
+          ) : null}
+
+          <Animated.View style={{ transform: [{ scale: attendanceBtnScale }] }}>
+            <Pressable
+              onPress={onPressAttendanceCta}
+              disabled={!attendanceSupported || attendanceLoading}
+              style={({ pressed }) => ({
+                width: 54,
+                height: 54,
+                borderRadius: 27,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: "#E53935", // 빨간 배경
+                borderWidth: 1,
+                borderColor: "rgba(0,0,0,0.25)",
+                opacity: pressed ? 0.9 : 1,
+                shadowColor: "#000",
+                shadowOpacity: 0.25,
+                shadowRadius: 8,
+                shadowOffset: { width: 0, height: 4 },
+                elevation: 6,
+              })}
+            >
+              <View style={{ alignItems: "center" }}>
+                <OutlinedText
+                  text={"출첵"}
+                  outlineColor={"#000"}
+                  outlineWidth={1}
+                  containerStyle={{ marginLeft: -2 }}
+                  textStyle={{
+                    textAlign: "center",
+                    fontWeight: "900",
+                    fontFamily: "PlusFont1",
+                    color: "#FFD400", // 노란 텍스트
+                    fontSize: 14,
+                    lineHeight: 15,
+                    includeFontPadding: false,
+                  }}
+                />
+                <OutlinedText
+                  text={attendanceLoading ? "..." : `${attendanceAmount}점`}
+                  outlineColor={"#000"}
+                  outlineWidth={1}
+                  containerStyle={{ marginTop: 2 }}
+                  textStyle={{
+                    textAlign: "center",
+                    fontWeight: "900",
+                    fontFamily: "PlusFont1",
+                    color: "#FFD400",
+                    fontSize: 12,
+                    lineHeight: 13,
+                    includeFontPadding: false,
+                  }}
+                />
+              </View>
+            </Pressable>
+          </Animated.View>
+        </View>
+      ) : null}
+
       {/* 지도검색 오버레이: 상단 TopBar/하단 BottomBar를 가리지 않도록 list 화면 안에서 inline 렌더 */}
       {mapSearchOpen ? (
         <View
@@ -906,6 +1641,7 @@ export default function Postlist() {
               }}
               presentation="inline"
               showHeader={false}
+              showMarkerInfoWindow={false}
               clientId={KAKAO_MAP_JS_KEY}
               markers={mapMarkers}
               onSelectMarker={(id) => {
@@ -914,6 +1650,23 @@ export default function Postlist() {
               onMapStateChange={onMapStateChange}
               getRestoreViewState={getRestoreViewState}
             />
+
+            {/* 전국 데이터 로딩 중 표시(지역검색 필터와 무관) */}
+            {mapLoading && mapItems.length === 0 ? (
+              <View
+                pointerEvents="none"
+                style={{
+                  position: "absolute",
+                  top: 18,
+                  right: 0,
+                  left: 0,
+                  alignItems: "center",
+                  zIndex: 65,
+                }}
+              >
+                <ActivityIndicator />
+              </View>
+            ) : null}
 
             {/* 사업지/근무지 토글: 지도 화면 위 오버레이 */}
             <View
@@ -937,30 +1690,6 @@ export default function Postlist() {
             >
               <Pressable
                 onPress={() => {
-                  setMapMarkerMode("business");
-                  setMapSelectedPostId(null);
-                }}
-                style={{
-                  paddingHorizontal: 12,
-                  paddingVertical: 9,
-                  backgroundColor: mapMarkerMode === "business" ? "#2F6BFF" : "#FFFFFF",
-                }}
-              >
-                <Text
-                  style={{
-                    color: mapMarkerMode === "business" ? "#FFFFFF" : "#111827",
-                    fontWeight: "900",
-                    fontSize: 13,
-                  }}
-                >
-                  사업지 기준
-                </Text>
-              </Pressable>
-
-              <View style={{ width: 1, backgroundColor: "#E5E7EB" }} />
-
-              <Pressable
-                onPress={() => {
                   setMapMarkerMode("workplace");
                   setMapSelectedPostId(null);
                 }}
@@ -980,6 +1709,30 @@ export default function Postlist() {
                   근무지 기준
                 </Text>
               </Pressable>
+
+              <View style={{ width: 1, backgroundColor: "#E5E7EB" }} />
+
+              <Pressable
+                onPress={() => {
+                  setMapMarkerMode("business");
+                  setMapSelectedPostId(null);
+                }}
+                style={{
+                  paddingHorizontal: 12,
+                  paddingVertical: 9,
+                  backgroundColor: mapMarkerMode === "business" ? "#2F6BFF" : "#FFFFFF",
+                }}
+              >
+                <Text
+                  style={{
+                    color: mapMarkerMode === "business" ? "#FFFFFF" : "#111827",
+                    fontWeight: "900",
+                    fontSize: 13,
+                  }}
+                >
+                  사업지 기준
+                </Text>
+              </Pressable>
             </View>
 
             {/* 마커 선택 시: 목록 카드 프리뷰 */}
@@ -990,7 +1743,7 @@ export default function Postlist() {
                   position: "absolute",
                   left: 10,
                   right: 10,
-                  bottom: 0,
+                  bottom: 10,
                 }}
               >
                 <View
@@ -999,7 +1752,7 @@ export default function Postlist() {
                     borderRadius: 12,
                     overflow: "hidden",
                     borderWidth: 1,
-                    borderColor: "#e5e5e5",
+                    borderColor: "#000",
                   }}
                 >
                   {/* 목록과 동일한 카드 렌더(선택하면 상세로 이동) */}
@@ -1007,9 +1760,17 @@ export default function Postlist() {
                 </View>
                 <Pressable
                   onPress={() => setMapSelectedPostId(null)}
-                  style={{ alignSelf: "flex-end", marginTop: 8, padding: 6 }}
+                  style={{
+                    alignSelf: "flex-end",
+                    marginTop: 10,
+                    marginRight: 6,
+                    paddingHorizontal: 14,
+                    paddingVertical: 10,
+                    borderRadius: 10,
+                    backgroundColor: "#2F6BFF",
+                  }}
                 >
-                  <Text style={{ color: "#007aff", fontWeight: "700" }}>카드 닫기</Text>
+                  <Text style={{ color: "#fff", fontWeight: "900" }}>카드 닫기</Text>
                 </Pressable>
               </View>
             ) : null}
@@ -1018,6 +1779,15 @@ export default function Postlist() {
       ) : null}
 
       <BottomBar
+        openRegionOnMount={shouldAutoOpenRegion}
+        onPressRegionSearch={
+          mapSearchOpen
+            ? () => {
+                setMapSearchOpen(false);
+                setMapSelectedPostId(null);
+              }
+            : undefined
+        }
         onToggleMapSearch={() => {
           setMapSearchOpen((prev) => {
             const next = !prev;

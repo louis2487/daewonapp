@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Text,
   View,
-  useColorScheme,
 } from "react-native";
 
 export type RegionObj = { province: string; city: string };
@@ -300,9 +299,7 @@ export default function CustomRegionMultiSelectModal({
   selectedRegions = [],
   onApply,
 }: Props) {
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
-  const styles = useMemo(() => makeStyles(isDark), [isDark]);
+  const styles = useMemo(() => makeStyles(), []);
 
   const [activeProvince, setActiveProvince] = useState<string>("전체");
   const [localSelected, setLocalSelected] = useState<RegionObj[]>([]);
@@ -478,7 +475,7 @@ export default function CustomRegionMultiSelectModal({
   );
 }
 
-const makeStyles = (isDark: boolean) =>
+const makeStyles = () =>
   StyleSheet.create({
     overlay: {
       flex: 1,
@@ -490,7 +487,7 @@ const makeStyles = (isDark: boolean) =>
     card: {
       width: "100%",
       maxWidth: 520,
-      backgroundColor: isDark ? "#1c1c1e" : "#fff",
+      backgroundColor: "#fff",
       borderRadius: 16,
       padding: 14,
     },
@@ -502,16 +499,16 @@ const makeStyles = (isDark: boolean) =>
     title: {
       fontSize: 16,
       fontWeight: "900",
-      color: isDark ? "#fff" : "#111",
+      color: "#111",
     },
     close: {
-      color: isDark ? "#aaa" : "#666",
+      color: "#666",
       fontWeight: "800",
     },
     sub: {
       marginTop: 6,
       fontSize: 12,
-      color: isDark ? "#aaa" : "#666",
+      color: "#666",
     },
     chipsRow: {
       marginTop: 10,
@@ -521,7 +518,7 @@ const makeStyles = (isDark: boolean) =>
     },
     emptyChipText: {
       fontSize: 12,
-      color: isDark ? "#888" : "#888",
+      color: "#888",
     },
     chip: {
       flexDirection: "row",
@@ -531,18 +528,18 @@ const makeStyles = (isDark: boolean) =>
       paddingVertical: 8,
       borderRadius: 999,
       borderWidth: 1,
-      borderColor: isDark ? "#333" : "#ddd",
-      backgroundColor: isDark ? "#2a2a2e" : "#fff",
+      borderColor: "#ddd",
+      backgroundColor: "#fff",
     },
     chipText: {
       fontSize: 12,
       fontWeight: "800",
-      color: isDark ? "#fff" : "#111",
+      color: "#111",
     },
     chipX: {
       fontSize: 16,
       fontWeight: "900",
-      color: isDark ? "#aaa" : "#666",
+      color: "#666",
       marginTop: -2,
     },
     body: {
@@ -554,7 +551,7 @@ const makeStyles = (isDark: boolean) =>
     col: {
       flex: 1,
       borderWidth: 1,
-      borderColor: isDark ? "#333" : "#ddd",
+      borderColor: "#ddd",
       borderRadius: 12,
       overflow: "hidden",
     },
@@ -562,31 +559,31 @@ const makeStyles = (isDark: boolean) =>
       paddingHorizontal: 12,
       paddingVertical: 10,
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? "#333" : "#eee",
+      borderBottomColor: "#eee",
       fontSize: 13,
       fontWeight: "900",
-      color: isDark ? "#fff" : "#111",
-      backgroundColor: isDark ? "#232327" : "#fafafa",
+      color: "#111",
+      backgroundColor: "#fafafa",
     },
     row: {
       paddingHorizontal: 12,
       paddingVertical: 12,
       borderBottomWidth: 1,
-      borderBottomColor: isDark ? "#2f2f33" : "#f0f0f0",
+      borderBottomColor: "#f0f0f0",
     },
     rowActive: {
-      backgroundColor: isDark ? "#2b2b30" : "#f5f7ff",
+      backgroundColor: "#f5f7ff",
     },
     rowSelected: {
-      backgroundColor: isDark ? "#20305c" : "#e8efff",
+      backgroundColor: "#e8efff",
     },
     rowText: {
       fontSize: 13,
-      color: isDark ? "#fff" : "#111",
+      color: "#111",
       fontWeight: "700",
     },
     rowTextActive: {
-      color: isDark ? "#fff" : "#1f3cff",
+      color: "#1f3cff",
     },
     footer: {
       marginTop: 12,
@@ -598,12 +595,12 @@ const makeStyles = (isDark: boolean) =>
       paddingVertical: 12,
       borderRadius: 12,
       borderWidth: 1,
-      borderColor: isDark ? "#333" : "#ddd",
+      borderColor: "#ddd",
       alignItems: "center",
     },
     btnGhostText: {
       fontWeight: "900",
-      color: isDark ? "#fff" : "#111",
+      color: "#111",
     },
     btnPrimary: {
       flex: 1,

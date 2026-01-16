@@ -8,22 +8,18 @@ import {
   ScrollView,
   Text,
   View,
-  useColorScheme,
 } from "react-native";
 import type { Post } from "../lib/api";
 import { Posts } from "../lib/api";
 
 export default function NewsList() {
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
-
   const colors = {
-    background: isDark ? "#000" : "#fff",
-    card: isDark ? "#1c1c1e" : "#fff",
-    text: isDark ? "#fff" : "#000",
-    border: isDark ? "#333" : "#ddd",
+    background: "#E5C196",
+    card: "#fff",
+    text: "#000",
+    border: "#ddd",
     primary: "#4A6CF7",
-    subText: isDark ? "#aaa" : "#666",
+    subText: "#666",
   };
 
   const [items, setItems] = useState<Post[]>([]);

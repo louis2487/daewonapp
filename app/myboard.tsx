@@ -5,7 +5,7 @@ import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import * as Sharing from "expo-sharing";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Animated, Linking, Modal, Platform, Pressable, Share, Text, useColorScheme, View } from "react-native";
+import { Alert, Animated, Linking, Modal, Platform, Pressable, Share, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 import ScrollNavigator from "../components/ScrollNavigator";
@@ -35,8 +35,6 @@ async function saveToAndroidDownloads(localUri: string, filename: string) {
     return newUri;
 }
 export default function MyPagePreview() {
-    const scheme = useColorScheme();
-    const isDark = scheme === "dark";
     const dispatch = useDispatch();
     const token = useSelector((s: RootState) => s.auth.token);
     const insets = useSafeAreaInsets();
@@ -58,10 +56,10 @@ export default function MyPagePreview() {
 
     const colors = {
         background: "#E5C196",
-        card: isDark ? "#1c1c1e" : "#fff",
-        text: isDark ? "#fff" : "#111",
-        subText: isDark ? "#aaa" : "#666",
-        border: isDark ? "#333" : "#ddd",
+        card: "#fff",
+        text: "#111",
+        subText: "#666",
+        border: "#ddd",
         primary: "#4A6CF7",
     };
 
@@ -87,6 +85,7 @@ export default function MyPagePreview() {
                 setUsername(stored);
 
                 const res = await Auth.getMyPageSummary(stored);
+
                 console.log("myboard: getMyPageSummary response:", res);
                 
                 if (res.status === 0) {
@@ -309,9 +308,9 @@ export default function MyPagePreview() {
                     backgroundColor: colors.card,
                     borderWidth: 1,
                     borderColor: "#000",
-                    shadowColor: isDark ? "#000" : "#000",
+                    shadowColor: "#000",
                     shadowOffset: { width: 0, height: 2 },
-                    shadowOpacity: isDark ? 0.3 : 0.1,
+                    shadowOpacity: 0.1,
                     shadowRadius: 4,
                     elevation: 3,
                 }}
@@ -374,7 +373,7 @@ export default function MyPagePreview() {
                     <Pressable
                         style={{
                             flex: 1,
-                            backgroundColor: isDark ? "#2a2a2e" : "#f8f9fa",
+                            backgroundColor: "#f8f9fa",
                             padding: 12,
                             borderRadius: 10,
                             borderWidth: 1,
@@ -414,7 +413,7 @@ export default function MyPagePreview() {
                     <Pressable
                         style={{
                             flex: 1,
-                            backgroundColor: isDark ? "#2a2a2e" : "#f8f9fa",
+                            backgroundColor: "#f8f9fa",
                             padding: 12,
                             borderRadius: 10,
                             borderWidth: 1,
@@ -549,6 +548,31 @@ export default function MyPagePreview() {
                         color={colors.subText}
                     />
                 </Pressable>
+
+                {/* 추천인 랭킹 */}
+                <Pressable
+                    style={{
+                        flexDirection: "row",
+                        alignItems: "center",
+                        paddingVertical: 10,
+                        borderTopWidth: 1,
+                        borderTopColor: colors.border,
+                    }}
+                    onPress={() => router.push("/referralranking")}
+                >
+                    <Ionicons
+                        name="trophy-outline"
+                        size={20}
+                        color={colors.primary}
+                        style={{ marginRight: 10 }}
+                    />
+                    <View style={{ flex: 1 }}>
+                        <Text style={{ fontSize: 15, color: colors.text }}>
+                            추천인 랭킹
+                        </Text>
+                    </View>
+                    <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                </Pressable>
                 {/* 내 포인트 적립 내역 */}
                 <Pressable
                     style={{
@@ -623,16 +647,10 @@ export default function MyPagePreview() {
                         }
 
                         Alert.alert(
-                            "캐시 충전",
-                            "충전 금액을 선택하세요.",
-                            [
-                                { text: "1만원", onPress: () => router.push({ pathname: "/payment/toss", params: { amount: "10000" } }) },
-                                { text: "3만원", onPress: () => router.push({ pathname: "/payment/toss", params: { amount: "30000" } }) },
-                                { text: "5만원", onPress: () => router.push({ pathname: "/payment/toss", params: { amount: "50000" } }) },
-                                { text: "8만원", onPress: () => router.push({ pathname: "/payment/toss", params: { amount: "80000" } }) },
-                                { text: "10만원", onPress: () => router.push({ pathname: "/payment/toss", params: { amount: "100000" } }) },
-                                { text: "취소", style: "cancel" },
-                            ]
+                            "알림",
+                            "아직 오픈되지 않은 기능입니다.",
+                            [{ text: "확인" }],
+                            { cancelable: true } // Android: 뒤로가기로 닫힘
                         );
                     }}
                 >
@@ -1021,7 +1039,7 @@ export default function MyPagePreview() {
                     />
                     <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 15, color: colors.text }}>
-                            회원 탈퇴
+                            회원탈퇴
                         </Text>
                     </View>
                     <Ionicons name="chevron-forward" size={18} color={colors.subText} />
@@ -1115,7 +1133,7 @@ export default function MyPagePreview() {
                                     alignItems: "center",
                                     borderWidth: 1,
                                     borderColor: colors.border,
-                                    backgroundColor: isDark ? "#2a2a2e" : "#fff",
+                                    backgroundColor: "#fff",
                                 }}
                             >
                                 <Text style={{ color: colors.text, fontWeight: "700", fontSize: 15 }}>

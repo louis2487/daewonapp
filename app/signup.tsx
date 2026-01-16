@@ -238,8 +238,14 @@ export default function SignupScreen() {
           marketingConsent,
         );
         if (res.status === 0) {
-          Alert.alert("알림", "회원가입 성공!");
-          router.replace("/login");
+          const referralAmount = Number((res as any)?.referral_bonus_referred_amount ?? 0);
+          const msg =
+            referralAmount > 0
+              ? `회원가입 성공!\n추천인 가입 포인트 ${referralAmount}점 지급`
+              : "회원가입 성공!";
+          Alert.alert("알림", msg, [
+            { text: "확인", onPress: () => router.replace("/login") },
+          ]);
           return;
         }
 

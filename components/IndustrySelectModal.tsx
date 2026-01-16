@@ -10,7 +10,6 @@ import {
     TextInput,
     TouchableOpacity,
     View,
-    useColorScheme,
 } from "react-native";
 
 const INDUSTRIES = [
@@ -49,15 +48,12 @@ export default function IndustrySelectModal({
     selectedIndustries = [],
     onApply,
 }: Props) {
-    const scheme = useColorScheme();
-    const isDark = scheme === "dark";
-
     const colors = {
         dim: "rgba(0,0,0,0.45)",
-        card: isDark ? "#1c1c1e" : "#fff",
-        text: isDark ? "#fff" : "#000",
-        border: isDark ? "#333" : "#ddd",
-        subText: isDark ? "#a1a1aa" : "#666",
+        card: "#fff",
+        text: "#000",
+        border: "#ddd",
+        subText: "#666",
         // 지역모달 느낌(올리브)로 가려면 이 색 유지
         active: "#4B5A2A",
     };

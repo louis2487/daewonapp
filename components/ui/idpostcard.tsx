@@ -1,21 +1,22 @@
 import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 import { Link } from "expo-router";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ScrollView as RNScrollView } from "react-native";
 import {
+  Animated,
   Dimensions,
   Image,
   Linking,
   Modal,
   Pressable,
   SafeAreaView,
-  ScrollView,
   Text,
   View,
-  useColorScheme,
 } from "react-native";
 import { Card } from "react-native-paper";
 import type { Post } from "../../lib/api";
 import BusinessIddPicker from "../BusinessIdPicker";
+import ScrollNavigator from "../ScrollNavigator";
 import WorkIdPicker from "../workIdPicker";
 import NaverMap from "./navermap";
 import ZoomableImage from "./ZoomableImage";
@@ -26,19 +27,26 @@ export default function Postcard_detail({ post }: { post: Post }) {
   const [showWorkModal, setShowWorkModal] = useState(false);
   const [showBizModal, setShowBizModal] = useState(false);
   const [imageZoomVisible, setImageZoomVisible] = useState(false);
-  const BOTTOM_ACTION_BAR_HEIGHT = 66;
+  const BOTTOM_ACTION_BAR_HEIGHT = 56;
+  const [showActionBar, setShowActionBar] = useState(false);
+  const lastScrollYRef = useRef(0);
+  const draggingRef = useRef(false);
+  const actionBarTranslateY = useRef(new Animated.Value(BOTTOM_ACTION_BAR_HEIGHT)).current;
+  const hideActionBarTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const scrollRef = useRef<RNScrollView | null>(null);
+  const [contentHeight, setContentHeight] = useState(1);
+  const [layoutHeight, setLayoutHeight] = useState(1);
 
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
   const colors = {
     background: "#E5C196",
-    card: isDark ? "#1c1c1e" : "#f9f9f9",
-    text: isDark ? "#fff" : "#000",
-    border: isDark ? "#333" : "#ddd",
+    card: "#f9f9f9",
+    text: "#000",
+    border: "#000",
     primary: "#4A6CF7",
-    link: isDark ? "#90caf9" : "blue",
+    link: "blue",
   };
-  const valueDark = { color: isDark ? "#fff" : "#000" } as const;
+  const valueDark = { color: "#000" } as const;
 
   const sectionCard = {
     borderRadius: 8,
@@ -46,7 +54,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
     backgroundColor: colors.card,
     marginBottom: 0,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: "#000",
   } as const;
 
 
@@ -58,12 +66,12 @@ export default function Postcard_detail({ post }: { post: Post }) {
     backgroundColor: colors.card,
     marginBottom: 0,
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: "#000",
   } as const;
 
 
   const label = { fontSize: 16, color: colors.text } as const;
-  const sub = { color: isDark ? "#fff" : "#000" } as const;
+  const sub = { color: "#000" } as const;
   const welfareItems: { label: string; value: string }[] = [];
   if (post.pay_use) {
     welfareItems.push({
@@ -143,18 +151,139 @@ export default function Postcard_detail({ post }: { post: Post }) {
     await Linking.openURL(url);
   };
 
+  const animateActionBar = useCallback(
+    (nextVisible: boolean) => {
+      Animated.timing(actionBarTranslateY, {
+        toValue: nextVisible ? 0 : BOTTOM_ACTION_BAR_HEIGHT,
+        duration: 180,
+        useNativeDriver: true,
+      }).start();
+    },
+    [actionBarTranslateY, BOTTOM_ACTION_BAR_HEIGHT]
+  );
+
+  // showActionBar 상태 변경 시 애니메이션 적용
+  useEffect(() => {
+    animateActionBar(showActionBar);
+  }, [animateActionBar, showActionBar]);
+
+  useEffect(() => {
+    return () => {
+      if (hideActionBarTimerRef.current) clearTimeout(hideActionBarTimerRef.current);
+    };
+  }, []);
+
+  const isNearBottom = useCallback((e: any) => {
+    const { contentOffset, layoutMeasurement, contentSize } = e?.nativeEvent ?? {};
+    const y = Number(contentOffset?.y ?? 0);
+    const h = Number(layoutMeasurement?.height ?? 0);
+    const ch = Number(contentSize?.height ?? 0);
+    // 여유값(너무 정확히 바닥에 닿아야만 보이면 불편해서 24px 정도 여유)
+    return y + h >= ch - 24;
+  }, []);
+
+  const onScrollBeginDrag = useCallback(() => {
+    draggingRef.current = true;
+    if (hideActionBarTimerRef.current) {
+      clearTimeout(hideActionBarTimerRef.current);
+      hideActionBarTimerRef.current = null;
+    }
+  }, []);
+
+  const onScrollEndDrag = useCallback(
+    (e: any) => {
+      draggingRef.current = false;
+      // 드래그가 끝났을 때: 바닥이 아니면 잠깐(일시적으로) 보여주고 숨김
+      if (isNearBottom(e)) {
+        setShowActionBar(true);
+        return;
+      }
+      if (hideActionBarTimerRef.current) clearTimeout(hideActionBarTimerRef.current);
+      hideActionBarTimerRef.current = setTimeout(() => {
+        setShowActionBar(false);
+      }, 1200);
+    },
+    [isNearBottom]
+  );
+
+  const onMomentumScrollEnd = useCallback(
+    (e: any) => {
+      // 모멘텀 종료 시에도: 바닥이 아니면 잠깐(일시적으로) 보여주고 숨김
+      if (isNearBottom(e)) {
+        setShowActionBar(true);
+        return;
+      }
+      if (hideActionBarTimerRef.current) clearTimeout(hideActionBarTimerRef.current);
+      hideActionBarTimerRef.current = setTimeout(() => {
+        setShowActionBar(false);
+      }, 1200);
+    },
+    [isNearBottom]
+  );
+
+  const onScroll = useCallback(
+    (e: any) => {
+      const y = Number(e?.nativeEvent?.contentOffset?.y ?? 0);
+      const prev = lastScrollYRef.current;
+      lastScrollYRef.current = y;
+
+      // 맨 아래에 닿으면 항상 노출(고정)
+      if (isNearBottom(e)) {
+        if (!showActionBar) setShowActionBar(true);
+        return;
+      }
+
+      // 손가락 스크롤 동작 중에만 처리
+      if (!draggingRef.current) return;
+
+      const dy = y - prev;
+      // 내려가다가(스크롤 다운) 다시 위로 올릴 때(스크롤 업, dy<0) 하단 탭을 보이게
+      if (dy < -4) {
+        if (!showActionBar) setShowActionBar(true);
+        if (hideActionBarTimerRef.current) {
+          clearTimeout(hideActionBarTimerRef.current);
+          hideActionBarTimerRef.current = null;
+        }
+      }
+      // 스크롤 다운 중에는 방해되지 않게 숨김 (바닥 고정 노출은 위에서 처리)
+      if (dy > 6) {
+        if (showActionBar) setShowActionBar(false);
+      }
+    },
+    [isNearBottom, showActionBar]
+  );
+
+  const getMetrics = useCallback(
+    () => ({
+      contentHeight,
+      layoutHeight,
+    }),
+    [contentHeight, layoutHeight]
+  );
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background, position: "relative" }}>
-      <ScrollView
+      <Animated.ScrollView
+        ref={scrollRef as any}
         style={{ backgroundColor: colors.background, paddingHorizontal: 10 }}
         contentContainerStyle={{ paddingBottom: BOTTOM_ACTION_BAR_HEIGHT + 16 }}
+        showsVerticalScrollIndicator={false}
+        showsHorizontalScrollIndicator={false}
+        onScrollBeginDrag={onScrollBeginDrag}
+        onScrollEndDrag={onScrollEndDrag}
+        onMomentumScrollEnd={onMomentumScrollEnd}
+        onContentSizeChange={(_, h) => setContentHeight(Math.ceil(h))}
+        onLayout={(e) => setLayoutHeight(Math.floor(e.nativeEvent.layout.height))}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+          useNativeDriver: false,
+          listener: onScroll,
+        })}
+        scrollEventThrottle={16}
       >
         <Link href={{ pathname: "/[id]", params: { id: post.id } }} asChild>
           <Pressable
             style={{
               flex: 1,
-              borderBottomWidth: 1,
-              borderColor: colors.border,
               backgroundColor: colors.background,
             }}
           >
@@ -162,7 +291,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
               style={{
                 backgroundColor: colors.card,
                 padding: 12,
-                borderColor: colors.border,
+                borderColor: "#000",
                 borderWidth: 1,
               }}
             >
@@ -368,7 +497,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
                 borderRadius: 8,
                 backgroundColor: colors.card,
                 borderWidth: 1,
-                borderColor: colors.border,
+                borderColor: "#000",
               }}
             >
               <Text
@@ -402,7 +531,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
                 borderRadius: 8,
                 backgroundColor: colors.card,
                 borderWidth: 1,
-                borderColor: colors.border,
+                borderColor: "#000",
               }}
             >
               <Text
@@ -429,7 +558,27 @@ export default function Postcard_detail({ post }: { post: Post }) {
             </View>
           </Pressable>
         </Link>
-      </ScrollView>
+      </Animated.ScrollView>
+
+      <ScrollNavigator
+        scrollY={scrollY}
+        getMetrics={getMetrics}
+        rightOffset={0}
+        onTop={() => scrollRef.current?.scrollTo?.({ y: 0, animated: true })}
+        onBottom={() =>
+          scrollRef.current?.scrollTo?.({
+            y: Math.max(Math.ceil(contentHeight - layoutHeight), 0),
+            animated: true,
+          })
+        }
+        topOffset={0}
+        bottomOffset={BOTTOM_ACTION_BAR_HEIGHT + 8}
+        trackOpacity={0.35}
+        thumbOpacity={1}
+        thumbColor="#FF0000"
+        barWidth={4}
+        showButtons={true}
+      />
 
       {/* 이미지 줌(핀치) 모달 */}
       <Modal
@@ -438,20 +587,15 @@ export default function Postcard_detail({ post }: { post: Post }) {
         animationType="fade"
         onRequestClose={() => setImageZoomVisible(false)}
       >
-        <Pressable
-          onPress={() => setImageZoomVisible(false)}
-          style={{
-            flex: 1,
-            backgroundColor: "rgba(0,0,0,0.92)",
-          }}
-        >
+        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.92)" }}>
+          {/* backdrop: 핀치 줌 멀티터치를 방해하지 않도록 content와 분리 */}
           <Pressable
-            onPress={(e) => e.stopPropagation()}
-            style={{
-              flex: 1,
-              padding: 12,
-            }}
-          >
+            onPress={() => setImageZoomVisible(false)}
+            style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
+          />
+
+          {/* content (gesture-friendly) */}
+          <View style={{ flex: 1, padding: 12 }}>
             <View style={{ flex: 1, borderRadius: 14, overflow: "hidden" }}>
               {post.image_url ? <ZoomableImage uri={post.image_url} /> : null}
             </View>
@@ -471,12 +615,13 @@ export default function Postcard_detail({ post }: { post: Post }) {
             >
               <Text style={{ color: "#fff", fontWeight: "800" }}>닫기</Text>
             </Pressable>
-          </Pressable>
-        </Pressable>
+          </View>
+        </View>
       </Modal>
 
       {/* 스크롤해도 사라지지 않는 하단 전화/문자 버튼 */}
-      <View
+      <Animated.View
+        pointerEvents={showActionBar ? "auto" : "none"}
         style={{
           position: "absolute",
           left: 0,
@@ -485,10 +630,11 @@ export default function Postcard_detail({ post }: { post: Post }) {
           height: BOTTOM_ACTION_BAR_HEIGHT,
           backgroundColor: colors.card,
           borderTopWidth: 1,
-          borderTopColor: colors.border,
+          borderTopColor: "#000",
           paddingHorizontal: 12,
-          paddingVertical: 10,
+          paddingVertical: 3,
           justifyContent: "center",
+          transform: [{ translateY: actionBarTranslateY }],
         }}
       >
         <View style={{ flexDirection: "row" }}>
@@ -500,13 +646,17 @@ export default function Postcard_detail({ post }: { post: Post }) {
               marginRight: 8,
               height: 40,
               borderRadius: 10,
+              borderWidth: 1,
+              borderColor: "#000",
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: !contactDigits ? "#999" : "#2E7D32",
               opacity: pressed ? 0.85 : 1,
             })}
           >
-            <Text style={{ color: "white", fontWeight: "700" }}>전화</Text>
+            <Text style={{ color: "white", fontWeight: "700", letterSpacing: 2, fontSize: 16 }}>
+              전  화
+            </Text>
           </Pressable>
 
           <Pressable
@@ -516,16 +666,20 @@ export default function Postcard_detail({ post }: { post: Post }) {
               flex: 1,
               height: 40,
               borderRadius: 10,
+              borderWidth: 1,
+              borderColor: "#000",
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: !contactDigits ? "#999" : "#1565C0",
               opacity: pressed ? 0.85 : 1,
             })}
           >
-            <Text style={{ color: "white", fontWeight: "700" }}>문자</Text>
+            <Text style={{ color: "white", fontWeight: "700", letterSpacing: 2, fontSize: 16 }}>
+              문  자
+            </Text>
           </Pressable>
         </View>
-      </View>
+      </Animated.View>
     </SafeAreaView>
   );
 

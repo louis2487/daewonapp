@@ -1,7 +1,7 @@
 import { Auth } from "@/lib/api";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
+import { Alert, Text, TextInput, TouchableOpacity, View } from "react-native";
 
 const mobile = (value: string) => {
   const digits = value.replace(/[^0-9]/g, "");
@@ -20,12 +20,10 @@ export default function FindIdScreen() {
   const [verifying, setVerifying] = useState(false);
   const [finding, setFinding] = useState(false);
 
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
   const colors = {
     background: "#E5C196",
-    card: isDark ? "#1c1c1e" : "#f9f9f9",
-    text: isDark ? "#fff" : "#000",
+    card: "#f9f9f9",
+    text: "#000",
     border: "#000",
     primary: "#4A6CF7",
   };
@@ -123,7 +121,7 @@ export default function FindIdScreen() {
         <View style={inputRowStyle}>
           <TextInput
             placeholder="010-1234-5678"
-            placeholderTextColor={isDark ? "#888" : "#666"}
+            placeholderTextColor="#666"
             value={phoneNumber}
             onChangeText={(v) => {
               setPhoneNumber(mobile(v));
@@ -151,7 +149,7 @@ export default function FindIdScreen() {
           <View style={inputRowStyle}>
             <TextInput
               placeholder="인증번호 6자리"
-              placeholderTextColor={isDark ? "#888" : "#666"}
+              placeholderTextColor="#666"
               value={phoneCode}
               onChangeText={(v) => setPhoneCode(v.replace(/[^0-9]/g, "").slice(0, 6))}
               keyboardType="number-pad"

@@ -9,7 +9,6 @@ import {
   Text,
   TouchableOpacity,
   View,
-  useColorScheme,
 } from "react-native";
 import AdminUsers from "../components/AdminUsers";
 import { Post, Posts, StatusType } from "../lib/api";
@@ -17,16 +16,13 @@ import { Post, Posts, StatusType } from "../lib/api";
 const STATUS_TABS: (StatusType | "all")[] = ["all", "published", "closed"];
 
 export default function MyPage4() {
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
-
   const colors = {
-    background: "#E5D7C4",
+    background: "#E5C196",
     card:  "#fff",
     text:  "#000",
     border:  "#000",
     primary: "#4A6CF7",
-    link: isDark ? "#90caf9" : "blue",
+    link: "blue",
   };
 
   const [token, setToken] = useState<string | null>(null);
@@ -213,8 +209,8 @@ const fetchList = useCallback(
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            tintColor={isDark ? "#fff" : undefined}
-            titleColor={isDark ? "#fff" : undefined}
+            tintColor="#000"
+            titleColor="#000"
           />
         }
         ListFooterComponent={loading ? <ActivityIndicator style={{ marginTop: 12 }} /> : null}

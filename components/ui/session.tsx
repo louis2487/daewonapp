@@ -1,25 +1,24 @@
 import { clearToken, setToken } from "@/store/authSlice";
+import type { RootState } from "@/store";
 import { usePathname, useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Pressable, Text, View, useColorScheme } from "react-native";
-import { useDispatch } from "react-redux";
+import { Alert, Pressable, Text, View } from "react-native";
+import { useDispatch, useSelector } from "react-redux";
 export default function SessionPill() {
   const dispatch = useDispatch();
   const router = useRouter();
-  const scheme = useColorScheme();
   const pathname = usePathname();
-  const [storedUsername, setStoredUsername] = useState<string | null>(null);
-  const [storedIsLogin, setStoredIsLogin] = useState<boolean>(false);
-  const isDark = scheme === "dark";
-  const [currentUsername, setCurrentUsername] = useState<string | null>(null);
+  const authUsername = useSelector((s: RootState) => s.auth.username);
+  const authToken = useSelector((s: RootState) => s.auth.token);
+  const isLoggedIn = Boolean(authToken && authUsername);
   const colors = {
     background: "black",
-    card: isDark ? "#1c1c1e" : "#fff",
+    card: "#fff",
     text: "#fff",
-    border: isDark ? "#000" : "#fff",
+    border: "#fff",
     primary: "#4A6CF7",
-    link: isDark ? "#90caf9" : "blue",
+    link: "blue",
   };
 
   const reload = useCallback(async () => {
@@ -29,25 +28,22 @@ export default function SessionPill() {
       SecureStore.getItemAsync("token"),
     ]);
     const isLogin = isLoginStr === "true";
-    setStoredIsLogin(isLogin);
-    setStoredUsername(name ?? null);
+    const canRestore = isLogin && !!name && !!token;
 
-    if (isLogin && name) {
-      dispatch(setToken({ token: token ?? "", username: name }));
-    } else {
-      dispatch(clearToken());
+    // 중요: SecureStore 값이 일시적으로 비어있거나 읽기 실패가 있어도
+    // 여기서 clearToken()을 호출하면 화면 이동 때마다 "로그인 풀림"이 발생할 수 있음.
+    // 복원 성공(setToken)만 수행하고, 실패는 무시(로그아웃은 명시적 액션에서만 처리).
+    if (canRestore) {
+      dispatch(setToken({ token: token!, username: name! }));
     }
   }, [dispatch]);
 
-  useEffect(() => { reload(); }, [pathname, reload]);
   useEffect(() => {
-    (async () => {
-      const stored = await SecureStore.getItemAsync("username");
-      setCurrentUsername(stored);
-    })();
-  }, []);
+    if (isLoggedIn) return;
+    reload();
+  }, [pathname, reload, isLoggedIn]);
   const onPress = () => {
-    if (!storedIsLogin) {
+    if (!isLoggedIn) {
       router.push({ pathname: "/login" });
       return
     }
@@ -65,8 +61,6 @@ export default function SessionPill() {
                 SecureStore.deleteItemAsync("token"),
               ]);
               dispatch(clearToken());
-              setStoredIsLogin(false);
-              setStoredUsername(null);
             })();
           },
         },
@@ -92,11 +86,11 @@ export default function SessionPill() {
             width: 10,
             height: 10,
             borderRadius: 6,
-            backgroundColor: storedIsLogin ? "#10b981" : "#ef4444",
+            backgroundColor: isLoggedIn ? "#10b981" : "#ef4444",
           }}
         />
         <Text style={{ fontSize: 15, fontWeight: "bold", color: colors.text }}>
-          {storedIsLogin ? storedUsername : "로그인"}
+          {isLoggedIn ? authUsername : "로그인"}
         </Text>
       </View>
     </Pressable>

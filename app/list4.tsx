@@ -1,20 +1,23 @@
 // app/list4.tsx
 import type { RootState } from "@/store";
 import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Animated,
   Dimensions,
   FlatList,
   Image,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
+import { PanGestureHandler, State, type PanGestureHandlerStateChangeEvent } from "react-native-gesture-handler";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
+import ScrollNavigator from "../components/ScrollNavigator";
 import { Posts, type Post } from "../lib/api";
 
 const { width } = Dimensions.get("window");
@@ -38,6 +41,15 @@ export default function AdScreen() {
   const [activeCategory, setActiveCategory] = useState<MainCategory>("광고");
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<Animated.ScrollView | null>(null);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [contentHeight, setContentHeight] = useState(1);
+  const [layoutHeight, setLayoutHeight] = useState(1);
+  const getMetrics = useCallback(
+    () => ({ contentHeight, layoutHeight }),
+    [contentHeight, layoutHeight]
+  );
 
   useEffect(() => {
     (async () => {
@@ -73,6 +85,39 @@ export default function AdScreen() {
     }
     setActiveCategory(c as MainCategory);
   };
+
+  const handleSwipeCategory = useCallback(
+    (e: PanGestureHandlerStateChangeEvent) => {
+      if (e.nativeEvent.state !== State.END) return;
+      const { translationX, translationY } = e.nativeEvent;
+
+      // 세로 스크롤 제스처는 무시
+      // - 너무 큰 임계값이면 스와이프가 "안 먹는" 느낌이 나서 감도를 조금 더 민감하게 조정
+      const MIN_SWIPE_X = 38; // px
+      const HORIZONTAL_DOMINANCE_RATIO = 1.05; // x가 y보다 충분히 커야 스와이프로 판정
+      if (Math.abs(translationX) < MIN_SWIPE_X) return;
+      if (Math.abs(translationX) < Math.abs(translationY) * HORIZONTAL_DOMINANCE_RATIO) return;
+
+      const idx = MAIN_CATEGORIES.indexOf(activeCategory);
+      if (idx < 0) return;
+
+      // 왼쪽으로 스와이프: 다음 카테고리
+      if (translationX < 0) {
+        if (idx < MAIN_CATEGORIES.length - 1) {
+          setActiveCategory(MAIN_CATEGORIES[idx + 1]);
+          scrollRef.current?.scrollTo?.({ y: 0, animated: true });
+        }
+        return;
+      }
+
+      // 오른쪽으로 스와이프: 이전 카테고리
+      if (idx > 0) {
+        setActiveCategory(MAIN_CATEGORIES[idx - 1]);
+        scrollRef.current?.scrollTo?.({ y: 0, animated: true });
+      }
+    },
+    [activeCategory]
+  );
   interface CategoryTabsProps {
     active: Category;
     onChange: (c: Category) => void;
@@ -124,30 +169,68 @@ export default function AdScreen() {
 
 
       {/* 스크롤 전체 영역 */}
-      <ScrollView
-        style={styles.scroll}
-        contentContainerStyle={{ paddingBottom: 24 }}
+      <PanGestureHandler
+        onHandlerStateChange={handleSwipeCategory}
+        // 가로 이동은 더 민감하게(작은 슬라이딩에도 반응),
+        // 세로 스크롤은 쉽게 넘겨주기(스크롤과 충돌 최소화)
+        activeOffsetX={[-10, 10]}
+        failOffsetY={[-12, 12]}
       >
+        <Animated.View style={styles.scroll}>
+          <Animated.ScrollView
+            contentContainerStyle={{ paddingBottom: 24 }}
+            showsVerticalScrollIndicator={false}
+            ref={scrollRef}
+            onContentSizeChange={(_, h) => setContentHeight(h)}
+            onLayout={(e) => setLayoutHeight(e.nativeEvent.layout.height)}
+            onScroll={Animated.event(
+              [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+              { useNativeDriver: false }
+            )}
+            scrollEventThrottle={16}
+          >
 
 
-        {/* 광고 카드 리스트 */}
-        {loading && items.length === 0 ? (
-          <ActivityIndicator style={{ marginTop: 20 }} />
-        ) : (
-          <FlatList
-            data={filteredItems}
-            keyExtractor={(item) => String(item.id)}
-            scrollEnabled={false}
-            renderItem={({ item }) =>
-              item.card_type === 3 ? (
-                <AdCardTitleOnly item={item} />
-              ) : (
-                <AdCardSlim item={item} />
-              )
-            }
-          />
-        )}
-      </ScrollView>
+            {/* 광고 카드 리스트 */}
+            {loading && items.length === 0 ? (
+              <ActivityIndicator style={{ marginTop: 20 }} />
+            ) : (
+              <FlatList
+                data={filteredItems}
+                keyExtractor={(item) => String(item.id)}
+                scrollEnabled={false}
+                renderItem={({ item }) =>
+                  item.card_type === 3 ? (
+                    <AdCardTitleOnly item={item} />
+                  ) : (
+                    <AdCardSlim item={item} />
+                  )
+                }
+              />
+            )}
+          </Animated.ScrollView>
+        </Animated.View>
+      </PanGestureHandler>
+
+      {/* 커스텀 스크롤(우측 스크롤바 + 상/하 이동 버튼) */}
+      <ScrollNavigator
+        scrollY={scrollY}
+        getMetrics={getMetrics}
+        rightOffset={0}
+        onTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+        onBottom={() =>
+          scrollRef.current?.scrollTo({
+            y: Math.max(contentHeight - layoutHeight, 0),
+            animated: true,
+          })
+        }
+        bottomOffset={insets.bottom + 8}
+        topOffset={0}
+        trackOpacity={0.22}
+        thumbOpacity={0.9}
+        thumbColor="#FF0000"
+        barWidth={4}
+      />
     </View>
   );
 }
@@ -225,6 +308,8 @@ const styles = StyleSheet.create({
     marginTop: 14,
     marginHorizontal: 10,
     backgroundColor: "white",
+    borderWidth: 1,
+    borderColor: "#000",
     borderRadius: 14,
     overflow: "hidden",
     elevation: 2,
@@ -246,6 +331,8 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     paddingHorizontal: 14,
     backgroundColor: "white",
+    borderWidth: 1,
+    borderColor: "#000",
     borderRadius: 12,
     elevation: 1,
     justifyContent: "center",
@@ -327,6 +414,8 @@ const styles = StyleSheet.create({
     marginTop: 14,
     marginHorizontal: 10,
     backgroundColor: "white",
+    borderWidth: 1,
+    borderColor: "#000",
     borderRadius: 14,
     overflow: "hidden",
     elevation: 2,

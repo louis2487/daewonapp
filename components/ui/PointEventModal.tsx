@@ -1,11 +1,7 @@
-import type { RootState } from "@/store";
 import { Ionicons } from "@expo/vector-icons";
-import { router } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
-import { Alert, Modal, Pressable, ScrollView, Text, View } from "react-native";
-import { useSelector } from "react-redux";
+import React, { useMemo, useState } from "react";
+import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useModalBackHandler } from "../../hooks/useModalBackHandler";
-import { Points } from "../../lib/api";
 
 type Props = {
   visible: boolean;
@@ -14,14 +10,8 @@ type Props = {
   username?: string | null;
 };
 
-export default function PointEventModal({ visible, onClose, onDontShowToday, username }: Props) {
+export default function PointEventModal({ visible, onClose, onDontShowToday }: Props) {
   const [dontShowToday, setDontShowToday] = useState(false);
-  const storeUsername = useSelector((s: RootState) => (s as RootState).auth.username);
-  const effectiveUsername = username ?? storeUsername;
-
-  const [attendanceLoading, setAttendanceLoading] = useState(false);
-  const [attendanceClaimed, setAttendanceClaimed] = useState(false);
-  const [attendanceSupported, setAttendanceSupported] = useState(true);
 
   useModalBackHandler(visible, onClose);
 
@@ -108,75 +98,6 @@ export default function PointEventModal({ visible, onClose, onDontShowToday, use
       onDontShowToday();
     }
     onClose();
-  };
-
-  useEffect(() => {
-    if (!visible) return;
-
-    // 팝업이 열릴 때 출석체크 상태 동기화
-    (async () => {
-      if (!effectiveUsername) {
-        setAttendanceClaimed(false);
-        setAttendanceSupported(true);
-        return;
-      }
-      try {
-        setAttendanceLoading(true);
-        const res = await Points.attendanceStatus(String(effectiveUsername));
-        if (res?.status === 0) {
-          setAttendanceClaimed(Boolean(res.claimed));
-          setAttendanceSupported(true);
-        }
-      } catch (e) {
-        const status = (e as any)?.response?.status;
-        if (status === 404) {
-          // 서버에 출석체크 API가 아직 반영되지 않은 경우
-          setAttendanceSupported(false);
-        }
-        // 네트워크 실패 시 버튼은 기본 활성 상태로 두되, 클릭 시 서버가 막아줌
-        setAttendanceClaimed(false);
-      } finally {
-        setAttendanceLoading(false);
-      }
-    })();
-  }, [visible, effectiveUsername]);
-
-  const onPressAttendance = async () => {
-    if (!effectiveUsername) {
-      Alert.alert("알림", "로그인이 필요합니다.");
-      router.push("/login");
-      return;
-    }
-    try {
-      setAttendanceLoading(true);
-      const res = await Points.attendanceClaim(String(effectiveUsername));
-      if (res?.status === 0) {
-        setAttendanceClaimed(true);
-        Alert.alert("출석체크 완료", "포인트 200점이 지급되었습니다.");
-        return;
-      }
-      if (res?.status === 2) {
-        setAttendanceClaimed(true);
-        Alert.alert("알림", "오늘은 이미 출석체크를 완료했습니다.");
-        return;
-      }
-      Alert.alert("오류", "출석체크 처리에 실패했습니다.");
-    } catch (e) {
-      const status = (e as any)?.response?.status;
-      if (status === 404) {
-        setAttendanceSupported(false);
-        Alert.alert("안내", "출석체크 기능이 서버에 아직 반영되지 않았습니다. (서버 업데이트 필요)");
-        return;
-      }
-      if (status === 401) {
-        Alert.alert("알림", "로그인이 필요합니다.");
-        router.push("/login");
-        return;
-      }
-      Alert.alert("오류", "출석체크 처리에 실패했습니다.");
-    } finally {
-      setAttendanceLoading(false);
-    }
   };
 
   return (
@@ -342,46 +263,6 @@ export default function PointEventModal({ visible, onClose, onDontShowToday, use
               </View>
               <Text style={{ fontSize: 14, color: colors.text }}>오늘 다시 보이지 않기</Text>
             </Pressable>
-
-            {/* 출석체크(간단) */}
-            <View
-              style={{
-                marginTop: 14,
-                paddingTop: 14,
-                borderTopWidth: 1,
-                borderTopColor: colors.borderSoft,
-              }}
-            >
-              {!attendanceSupported && (
-                <Text style={{ marginBottom: 10, fontSize: 12, color: colors.subText }}>
-                  출석체크 기능이 서버 업데이트 후 사용 가능합니다.
-                </Text>
-              )}
-              <Pressable
-                onPress={onPressAttendance}
-                disabled={!attendanceSupported || !effectiveUsername || attendanceClaimed || attendanceLoading}
-                style={({ pressed }) => ({
-                  height: 42,
-                  borderRadius: 12,
-                  alignItems: "center",
-                  justifyContent: "center",
-                  backgroundColor: !effectiveUsername || attendanceClaimed ? colors.disabled : colors.action,
-                  opacity: pressed ? 0.88 : 1,
-                })}
-              >
-                <Text style={{ color: "white", fontWeight: "900", fontSize: 15 }}>
-                  {!effectiveUsername
-                    ? "로그인 후 출석체크"
-                    : attendanceClaimed
-                      ? "오늘 출석체크 완료(200P)"
-                      : attendanceLoading
-                        ? "처리중..."
-                        : attendanceSupported
-                          ? "출석체크 200P 받기"
-                          : "출석체크 준비중"}
-                </Text>
-              </Pressable>
-            </View>
 
             {/* 닫기 */}
             <Pressable

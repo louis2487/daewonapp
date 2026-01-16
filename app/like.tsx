@@ -1,28 +1,35 @@
 import type { RootState } from "@/store";
 import { useFocusEffect } from "@react-navigation/native";
+import { router } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Animated, FlatList, RefreshControl, Text, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSelector } from "react-redux";
 import ScrollNavigator from "../components/ScrollNavigator";
+import BottomBar from "../components/ui/BottomBar";
 import PostCard from "../components/ui/postcard";
 import type { Post } from "../lib/api";
 import { Posts } from "../lib/api";
 
 export default function LikedPostsScreen() {
-  const { username } = useSelector((state: RootState) => state.auth);
-  const isLogin = Boolean(username);
+  const { username, token } = useSelector((state: RootState) => state.auth);
+  const isLogin = Boolean(username && token);
   const [items, setItems] = useState<Post[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
-  const insets = useSafeAreaInsets();
   
   const scrollY = useRef(new Animated.Value(0)).current;
   const [contentHeight, setContentHeight] = useState(1);
   const [layoutHeight, setLayoutHeight] = useState(1);
   const listRef = useRef<FlatList>(null);
   const BOTTOM_BAR_HEIGHT = 61;
+  // list.tsx 파란띠(티커)와 높이 통일: 14px * 1.5(line) + padding(3*2) = 27
+  const HEADER_HEIGHT = 27;
+  const HEADER_COLOR = "#2F6BFF";
+  const spaceChars = useCallback((s: string) => s.split("").join("\u00A0"), []);
+  // list.tsx 파란띠 텍스트 기준
+  const HEADER_FONT_SIZE = 14;
+  const HEADER_FONT_WEIGHT = "600" as const;
 
   const fetchLikedPosts = async (next?: string) => {
     if (!isLogin) return;
@@ -48,7 +55,14 @@ export default function LikedPostsScreen() {
       });
       setCursor(next_cursor ?? null);
     } catch (err: any) {
+      const status = err?.response?.status;
       console.error("관심현장 로드 실패:", err?.response?.data ?? err?.message ?? err);
+      if (status === 401) {
+        Alert.alert("세션 만료", "로그인이 만료되었습니다. 다시 로그인해주세요.", [
+          { text: "확인", onPress: () => router.push("/login") },
+        ]);
+        return;
+      }
       Alert.alert("오류", "관심현장을 불러오는 데 실패했어요.");
     } finally {
       setLoading(false);
@@ -82,68 +96,104 @@ export default function LikedPostsScreen() {
 
   if (!isLogin) {
     return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <Text style={{ fontSize: 18, fontWeight: "bold", color: "gray" }}>
-          로그인 후 관심현장을 확인할 수 있습니다.
-        </Text>
+      <View style={{ flex: 1, backgroundColor: "#E5C196" }}>
+        <View
+          style={{
+            height: HEADER_HEIGHT,
+            backgroundColor: HEADER_COLOR,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Text style={{ color: "#fff", fontWeight: HEADER_FONT_WEIGHT, fontSize: HEADER_FONT_SIZE }}>
+            {spaceChars("관심현장")}
+          </Text>
+        </View>
+        <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
+          <Text style={{ fontSize: 18, fontWeight: "bold", color: "gray" }}>
+            로그인 후 관심현장을 확인할 수 있습니다.
+          </Text>
+        </View>
+        <BottomBar
+          onPressRegionSearch={() => router.push("/list")}
+          onToggleMapSearch={() =>
+            router.push({ pathname: "/list", params: { openMap: "1" } })
+          }
+        />
       </View>
     );
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#E5C196", padding: 8 }}>
-      {loading && items.length === 0 ? (
-        <ActivityIndicator size="large" style={{ marginTop: 40 }} />
-      ) : (
-        <FlatList
-          ref={listRef}
-          data={items}
-          keyExtractor={(item) => String(item.id)}
-          onContentSizeChange={(_, h) => {
-            setContentHeight(h);
-          }}
-          onLayout={(e) => {
-            setLayoutHeight(e.nativeEvent.layout.height);
-          }}
-          onScroll={Animated.event(
-            [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-            { useNativeDriver: false }
-          )}
-          scrollEventThrottle={16}
-          showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: BOTTOM_BAR_HEIGHT + 10 }}
-          renderItem={({ item }) =>
-            <View style={{
-              backgroundColor: "#fff",
-              borderRadius: 15,
-              marginBottom: 4,
-              overflow: 'hidden',
-              padding: 1,
-              borderWidth: 1,
-              borderColor: "black",
-            }}
-            >
-              <PostCard post={item} />
-            </View>
-          }
-          onEndReached={loadMore}
-          onEndReachedThreshold={0.5}
+    <View style={{ flex: 1, backgroundColor: "#E5C196" }}>
+      <View
+        style={{
+          height: HEADER_HEIGHT,
+          backgroundColor: HEADER_COLOR,
+          alignItems: "center",
+          justifyContent: "center",
+        }}
+      >
+        <Text style={{ color: "#fff", fontWeight: HEADER_FONT_WEIGHT, fontSize: HEADER_FONT_SIZE }}>
+          {spaceChars("관심현장")}
+        </Text>
+      </View>
 
-          refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
-          }
-          ListEmptyComponent={
-            !loading ? (
-              <Text style={{ textAlign: "center", marginTop: 60, color: "#777", fontWeight: "bold" }}>
-                관심 등록한 현장이 없습니다.
-              </Text>
-            ) : null
-          }
-          ListFooterComponent={
-            loading && items.length > 0 ? <ActivityIndicator style={{ margin: 20 }} /> : null
-          }
-        />
-      )}
+      <View style={{ flex: 1 }}>
+        {loading && items.length === 0 ? (
+          <ActivityIndicator size="large" style={{ marginTop: 40 }} />
+        ) : (
+          <FlatList
+            ref={listRef}
+            data={items}
+            keyExtractor={(item) => String(item.id)}
+            onContentSizeChange={(_, h) => {
+              setContentHeight(h);
+            }}
+            onLayout={(e) => {
+              setLayoutHeight(e.nativeEvent.layout.height);
+            }}
+            onScroll={Animated.event(
+              [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+              { useNativeDriver: false }
+            )}
+            scrollEventThrottle={16}
+            showsVerticalScrollIndicator={false}
+            style={{ flex: 1, backgroundColor: "#E5C196", paddingHorizontal: 10, paddingTop: 3 }}
+            contentContainerStyle={{ paddingBottom: BOTTOM_BAR_HEIGHT + 2 }}
+            renderItem={({ item }) =>
+              <View style={{
+                backgroundColor: "#fff",
+                borderRadius: 15,
+                marginBottom: 4,
+                overflow: 'hidden',
+                padding: 1,
+                borderWidth: 1,
+                borderColor: "black",
+              }}
+              >
+                <PostCard post={item} />
+              </View>
+            }
+            onEndReached={loadMore}
+            onEndReachedThreshold={0.5}
+
+            refreshControl={
+              <RefreshControl refreshing={refreshing} onRefresh={onRefresh} />
+            }
+            ListEmptyComponent={
+              !loading ? (
+                <Text style={{ textAlign: "center", marginTop: 60, color: "#777", fontWeight: "bold" }}>
+                  관심 등록한 현장이 없습니다.
+                </Text>
+              ) : null
+            }
+            ListFooterComponent={
+              loading && items.length > 0 ? <ActivityIndicator style={{ margin: 20 }} /> : null
+            }
+          />
+        )}
+      </View>
       <ScrollNavigator
         scrollY={scrollY}
         getMetrics={getMetrics}
@@ -156,18 +206,21 @@ export default function LikedPostsScreen() {
         }
         onBottom={() =>
           listRef.current?.scrollToOffset({
-            offset: Math.max(
-              contentHeight - layoutHeight,
-              0
-            ),
+            offset: Math.max(contentHeight - layoutHeight, 0),
             animated: true,
           })
         }
-        bottomOffset={BOTTOM_BAR_HEIGHT + insets.bottom}
+        bottomOffset={BOTTOM_BAR_HEIGHT + 2}
         topOffset={0}
         trackOpacity={0.6}
         thumbOpacity={1.0}
         barWidth={4}
+      />
+      <BottomBar
+        onPressRegionSearch={() => router.push("/list")}
+        onToggleMapSearch={() =>
+          router.push({ pathname: "/list", params: { openMap: "1" } })
+        }
       />
     </View>
   );

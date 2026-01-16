@@ -12,7 +12,6 @@ import {
   ScrollView,
   Text,
   TextInput,
-  useColorScheme,
   View,
 } from "react-native";
 import { Card } from "react-native-paper";
@@ -27,8 +26,6 @@ const screenWidth = Dimensions.get("window").width;
 export default function SimplePostDetail({ post }: Props) {
   const { fromPush } = useLocalSearchParams();
   const isFromPush = fromPush === "1";
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
   const scrollRef = useRef<ScrollView>(null);
   const handleFocus = () => {
     setTimeout(() => {
@@ -37,11 +34,13 @@ export default function SimplePostDetail({ post }: Props) {
   };
 
   const colors = {
-    background: isDark ? "#000" : "#fff",
-    card: isDark ? "#1c1c1e" : "#fff",
-    text: isDark ? "#fff" : "#000",
-    border: isDark ? "#fff" : "#ddd",
-    subText: isDark ? "#aaa" : "#666",
+    // 배경은 베이지
+    background: "#E5C196",
+    card: "#fff",
+    text: "#000",
+    // 카드는 검은 테두리
+    border: "#000",
+    subText: "#666",
     primary: "#4A6CF7",
   };
 
@@ -350,7 +349,8 @@ export default function SimplePostDetail({ post }: Props) {
             padding: 10,
             borderTopWidth: 1,
             borderColor: colors.border,
-            backgroundColor: colors.card,
+            // 나머지 배경은 베이지
+            backgroundColor: colors.background,
           }}
         >
           {/* ✅ 답글 모드일 때만 표시 */}
@@ -404,7 +404,8 @@ export default function SimplePostDetail({ post }: Props) {
                 borderWidth: 1,
                 borderRadius: 8,
                 borderColor: colors.border,
-                backgroundColor: colors.background,
+                // 댓글 인풋박스는 화이트
+                backgroundColor: "#fff",
               }}
             />
 

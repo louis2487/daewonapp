@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TouchableOpacity, View, useColorScheme } from "react-native";
+import { Alert, Pressable, ScrollView, Text, TouchableOpacity, View } from "react-native";
 import CustomRegionMultiSelectModal from "../components/CustomRegionMultiSelectModal";
 import IndustrySelectModal from "../components/IndustrySelectModal";
 import { Auth } from "../lib/api";
@@ -29,8 +29,6 @@ const regionCodeToObj = (code: string): RegionObj | null => {
 };
 
 export default function CustomSiteSettingsScreen() {
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
   const params = useLocalSearchParams<{ username?: string }>();
 
   const [username, setUsername] = useState<string | null>(null);
@@ -44,15 +42,15 @@ export default function CustomSiteSettingsScreen() {
 
   const colors = useMemo(
     () => ({
-      background: isDark ? "#000" : "#fff",
-      card: isDark ? "#1c1c1e" : "#f9f9f9",
-      text: isDark ? "#fff" : "#000",
-      subText: isDark ? "#aaa" : "#666",
-      border: isDark ? "#333" : "#ddd",
+      background: "#E5C196",
+      card: "#f9f9f9",
+      text: "#000",
+      subText: "#666",
+      border: "#000",
       primary: "#4A6CF7",
-      chipBg: isDark ? "#2a2a2e" : "#fff",
+      chipBg: "#fff",
     }),
-    [isDark]
+    []
   );
 
   useEffect(() => {
@@ -236,7 +234,7 @@ export default function CustomSiteSettingsScreen() {
           disabled={loading}
           style={{
             marginTop: 6,
-            backgroundColor: "#111827",
+            backgroundColor: colors.primary,
             borderRadius: 14,
             paddingVertical: 14,
             alignItems: "center",

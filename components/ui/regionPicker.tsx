@@ -6,7 +6,6 @@ import {
   StyleSheet,
   Text,
   View,
-  useColorScheme,
 } from "react-native";
 import { regions } from "../regions";
 
@@ -22,8 +21,6 @@ export default function RegionPickerModal({
   onSelect,
 }: RegionPickerModalProps) {
   const [selectedProvince, setSelectedProvince] = useState<string | null>(null);
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
 
   const handleProvinceSelect = (province: string) => {
     setSelectedProvince(province);
@@ -41,7 +38,7 @@ export default function RegionPickerModal({
     <Modal visible={visible} transparent animationType="slide">
       <View style={styles.overlay}>
         <View style={{
-          backgroundColor: isDark ? "#000" : "#fff",
+          backgroundColor: "#fff",
           borderRadius: 10,
           maxHeight: "70%",
           padding: 10,

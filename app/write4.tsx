@@ -1,25 +1,34 @@
+import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
     Alert,
+    Animated,
     Image,
     KeyboardAvoidingView,
     Platform,
     SafeAreaView,
-    ScrollView,
     Text,
     TextInput,
     TouchableOpacity,
+    useWindowDimensions,
     View,
-    useColorScheme,
 } from "react-native";
+import { Gesture, GestureDetector } from "react-native-gesture-handler";
+import Reanimated, {
+    runOnJS,
+    useAnimatedStyle,
+    useSharedValue,
+    withSpring,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import BusinessPicker from "../components/BusinessMapPicker";
+import ScrollNavigator from "../components/ScrollNavigator";
 import NaverMap from "../components/ui/navermap";
 import { Posts } from "../lib/api";
-import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 import { buildKakaoMapUrl } from "../utils/map";
 
 // 전화번호 포맷
@@ -79,18 +88,32 @@ type LocationSel = {
 };
 
 export default function AdPostWrite() {
-    const scheme = useColorScheme();
-    const isDark = scheme === "dark";
     const { id } = useLocalSearchParams<{ id?: string }>();
     const isEdit = !!id;
+    const insets = useSafeAreaInsets();
+    const { width: screenWidth } = useWindowDimensions();
+    const scrollRef = useRef<any>(null);
+    const scrollY = useRef(new Animated.Value(0)).current;
+    const scrollYNumberRef = useRef(0);
+    const [contentHeight, setContentHeight] = useState(1);
+    const [layoutHeight, setLayoutHeight] = useState(1);
+    const getMetrics = useCallback(
+        () => ({ contentHeight, layoutHeight }),
+        [contentHeight, layoutHeight]
+    );
+
+    const [contentInputHeight, setContentInputHeight] = useState(200);
     const colors = {
-        background: isDark ? "#000" : "#fff",
-        card: isDark ? "#1c1c1e" : "#fff",
-        text: isDark ? "#fff" : "#000",
-        border: isDark ? "#333" : "#ddd",
+        // 광고 탭(list4.tsx)과 배경 톤 통일
+        background: "#E5C196",
+        // 요청: 인풋박스 말고는 다 베이지 톤
+        card: "#E5C196",
+        text: "#000",
+        // 요청: 카드 테두리 제거(비인풋 요소는 테두리 최소화)
+        border: "transparent",
         primary: "#4A6CF7",
-        link: isDark ? "#90caf9" : "blue",
-        subText: isDark ? "#8e8e93" : "#666",
+        link: "blue",
+        subText: "#666",
     };
 
     const label = {
@@ -101,11 +124,21 @@ export default function AdPostWrite() {
 
     const inputStyle = {
         borderWidth: 1,
-        borderColor: colors.border,
+        borderColor: "#000", // 요청: 인풋박스 검은색 테두리
         borderRadius: 12,
         padding: 12,
-        backgroundColor: colors.card,
+        backgroundColor: "#fff", // 인풋만 흰색 유지
         color: colors.text,
+    } as const;
+
+    const cardBox = {
+        // 요청: 카드 테두리 제거 + 배경은 베이지로 자연스럽게
+        backgroundColor: colors.background,
+        borderWidth: 0,
+        borderColor: "transparent",
+        borderRadius: 12,
+        padding: 0,
+        marginBottom: 16,
     } as const;
 
     // 이미지
@@ -124,7 +157,9 @@ export default function AdPostWrite() {
     const [businessLat, setBusinessLat] = useState<number | undefined>(undefined);
     const [businessLng, setBusinessLng] = useState<number | undefined>(undefined);
 
-    const [jobIndustry, setJobIndustry] = useState<string | undefined>(undefined);
+    // 카테고리(업무 분류): 스와이프로 전체 페이지 전환
+    const [categoryIndex, setCategoryIndex] = useState(0);
+    const jobIndustry = JOB_INDUSTRIES[categoryIndex];
     const [showBizModal, setShowBizModal] = useState(false);
     // 업무 1~4 동적폼
     const WORK_ROLES = ["업무1", "업무2", "업무3", "업무4"] as const;
@@ -156,6 +191,145 @@ export default function AdPostWrite() {
         province: string;
         city: string;
     } | null>(null);
+
+    // ---- swipe pager (Reanimated) ----
+    const swipeX = useSharedValue(0);
+    const activeIndexSV = useSharedValue(0);
+    const pageWidthSV = useSharedValue(0);
+    const previewIndexSV = useSharedValue(-1); // -1: none
+    const [previewIndex, setPreviewIndex] = useState<number | null>(null);
+    const [previewScrollY, setPreviewScrollY] = useState(0);
+
+    useEffect(() => {
+        activeIndexSV.value = categoryIndex;
+    }, [categoryIndex, activeIndexSV]);
+
+    useEffect(() => {
+        pageWidthSV.value = screenWidth;
+    }, [screenWidth, pageWidthSV]);
+
+    useEffect(() => {
+        const sub = scrollY.addListener(({ value }) => {
+            scrollYNumberRef.current = value;
+        });
+        return () => {
+            scrollY.removeListener(sub);
+        };
+    }, [scrollY]);
+
+    const animateToIndex = useCallback(
+        (targetIndex: number) => {
+            const len = JOB_INDUSTRIES.length;
+            if (targetIndex < 0 || targetIndex >= len) return;
+            if (targetIndex === categoryIndex) return;
+
+            setPreviewScrollY(scrollYNumberRef.current);
+            setPreviewIndex(targetIndex);
+            previewIndexSV.value = targetIndex;
+
+            // left swipe => negative
+            const dir = targetIndex > categoryIndex ? -1 : 1;
+            swipeX.value = withSpring(
+                dir * screenWidth,
+                { damping: 18, stiffness: 220, mass: 0.9 },
+                (finished) => {
+                    if (!finished) return;
+                    swipeX.value = 0;
+                    runOnJS(setCategoryIndex)(targetIndex);
+                    runOnJS(setPreviewIndex)(null);
+                    previewIndexSV.value = -1;
+                }
+            );
+        },
+        [categoryIndex, previewIndexSV, screenWidth, swipeX]
+    );
+
+    const pan = Gesture.Pan()
+        .activeOffsetX([-18, 18])
+        .failOffsetY([-18, 18])
+        .onBegin(() => {
+            runOnJS(setPreviewScrollY)(scrollYNumberRef.current);
+        })
+        .onUpdate((e) => {
+            "worklet";
+            const len = JOB_INDUSTRIES.length;
+            const idx = activeIndexSV.value;
+            const w = pageWidthSV.value || 1;
+
+            let dx = e.translationX;
+            const atFirst = idx <= 0;
+            const atLast = idx >= len - 1;
+
+            // 끝에서는 약간 저항감
+            if ((atFirst && dx > 0) || (atLast && dx < 0)) {
+                dx *= 0.25;
+            }
+
+            swipeX.value = dx;
+
+            const dir = dx < -6 ? 1 : dx > 6 ? -1 : 0; // 1: next, -1: prev
+            let next = -1;
+            if (dir === 1 && idx < len - 1) next = idx + 1;
+            else if (dir === -1 && idx > 0) next = idx - 1;
+
+            if (previewIndexSV.value !== next) {
+                previewIndexSV.value = next;
+                runOnJS(setPreviewIndex)(next === -1 ? null : next);
+            }
+        })
+        .onEnd((e) => {
+            "worklet";
+            const len = JOB_INDUSTRIES.length;
+            const idx = activeIndexSV.value;
+            const w = pageWidthSV.value || 1;
+            const dx = swipeX.value;
+            const vx = e.velocityX;
+
+            const threshold = w * 0.25;
+            let target = -1;
+            if ((dx < -threshold || vx < -800) && idx < len - 1) target = idx + 1;
+            else if ((dx > threshold || vx > 800) && idx > 0) target = idx - 1;
+
+            if (target === -1) {
+                swipeX.value = withSpring(0, { damping: 18, stiffness: 220, mass: 0.9 }, () => {
+                    previewIndexSV.value = -1;
+                    runOnJS(setPreviewIndex)(null);
+                });
+                return;
+            }
+
+            const to = target > idx ? -w : w;
+            swipeX.value = withSpring(to, { damping: 18, stiffness: 220, mass: 0.9 }, (finished) => {
+                if (!finished) return;
+                swipeX.value = 0;
+                previewIndexSV.value = -1;
+                runOnJS(setCategoryIndex)(target);
+                runOnJS(setPreviewIndex)(null);
+            });
+        });
+
+    const currentPageStyle = useAnimatedStyle(() => {
+        const w = pageWidthSV.value || 1;
+        const dx = swipeX.value;
+        const t = Math.min(1, Math.abs(dx) / w);
+        return {
+            transform: [{ translateX: dx }],
+            opacity: 1 - t * 0.08,
+        };
+    });
+
+    const previewPageStyle = useAnimatedStyle(() => {
+        const w = pageWidthSV.value || 1;
+        const dx = swipeX.value;
+        const has = previewIndexSV.value !== -1;
+        const dir = dx < 0 ? 1 : dx > 0 ? -1 : 1; // next comes from right when dx<0
+        const base = dir === 1 ? w : -w;
+        const t = Math.min(1, Math.abs(dx) / w);
+        return {
+            transform: [{ translateX: base + dx }],
+            opacity: has ? 0.92 + t * 0.08 : 0,
+        };
+    });
 
     const pickImage = async () => {
         const res = await ImagePicker.launchImageLibraryAsync({
@@ -296,7 +470,11 @@ export default function AdPostWrite() {
                 setBusinessLat(post.business_lat ?? undefined);
                 setBusinessLng(post.business_lng ?? undefined);
 
-                setJobIndustry(post.job_industry ?? undefined);
+                // 업무 분류(카테고리) 복원
+                if (post.job_industry) {
+                    const idx = JOB_INDUSTRIES.indexOf(post.job_industry);
+                    if (idx >= 0) setCategoryIndex(idx);
+                }
 
                 // 업무 1~4
                 const nextSelected = new Set<WorkRole>();
@@ -344,280 +522,374 @@ export default function AdPostWrite() {
         })();
     }, [id]);
 
-    return (
+    const renderFormScroll = (uiIndex: number, isPreview: boolean) => {
+        return (
+            <Animated.ScrollView
+                // preview는 조작 불가(보기용), current만 ref/스크롤 이벤트 연결
+                ref={isPreview ? undefined : scrollRef}
+                scrollEnabled={!isPreview}
+                contentOffset={isPreview ? { x: 0, y: previewScrollY } : undefined}
+                contentContainerStyle={{
+                    padding: 16,
+                    paddingBottom: 120,
+                    backgroundColor: colors.background,
+                }}
+                showsVerticalScrollIndicator={false}
+                onContentSizeChange={isPreview ? undefined : (_, h) => setContentHeight(h)}
+                onLayout={isPreview ? undefined : (e) => setLayoutHeight(e.nativeEvent.layout.height)}
+                onScroll={
+                    isPreview
+                        ? undefined
+                        : Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+                            useNativeDriver: false,
+                        })
+                }
+                scrollEventThrottle={16}
+            >
+                <Text
+                    style={{
+                        fontSize: 18,
+                        fontWeight: "bold",
+                        marginBottom: 10,
+                        color: colors.text,
+                    }}
+                >
+                    광고글을 등록해주세요
+                </Text>
 
+                {/* 이미지 업로드 */}
+                <View style={cardBox}>
+                    <Text style={[label, { marginBottom: 8, fontSize: 16 }]}>광고 이미지</Text>
+                    {imageUri && (
+                        <View style={{ marginBottom: 8 }}>
+                            <Image
+                                source={{ uri: imageUri }}
+                                style={{
+                                    width: "100%",
+                                    height: 180,
+                                    borderRadius: 12,
+                                }}
+                                resizeMode="cover"
+                            />
+
+                            {/* X 버튼 */}
+                            <TouchableOpacity
+                                disabled={isPreview}
+                                onPress={() => setImageUri(null)}
+                                style={{
+                                    position: "absolute",
+                                    top: 6,
+                                    right: 6,
+                                    backgroundColor: "rgba(0,0,0,0.6)",
+                                    width: 28,
+                                    height: 28,
+                                    borderRadius: 14,
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                }}
+                            >
+                                <Text style={{ color: "#fff", fontSize: 18, fontWeight: "bold" }}>×</Text>
+                            </TouchableOpacity>
+                        </View>
+                    )}
+                    <TouchableOpacity
+                        disabled={isPreview}
+                        onPress={pickImage}
+                        style={{
+                            backgroundColor: colors.primary,
+                            borderRadius: 12,
+                            paddingVertical: 12,
+                            alignItems: "center",
+                            opacity: isPreview ? 0.7 : 1,
+                        }}
+                    >
+                        <Text style={{ color: "#fff", fontWeight: "600" }}>이미지 선택</Text>
+                    </TouchableOpacity>
+                </View>
+
+                {/* 제목 */}
+                <View style={cardBox}>
+                    <Text style={[label, { marginBottom: 8 }]}>제목</Text>
+                    <TextInput
+                        placeholder="광고 제목을 입력하세요"
+                        placeholderTextColor={colors.subText}
+                        value={title}
+                        onChangeText={setTitle}
+                        style={inputStyle}
+                        editable={!isPreview}
+                    />
+                </View>
+
+                {/* 광고 한마디 */}
+                <View style={cardBox}>
+                    <Text style={[label, { marginBottom: 8 }]}>광고 한마디</Text>
+                    <TextInput
+                        placeholder="예) 건당 100원 발송 현장 바로 콜 뜨는 광고"
+                        placeholderTextColor={colors.subText}
+                        value={highlight}
+                        onChangeText={setHighlight}
+                        maxLength={40}
+                        style={inputStyle}
+                        editable={!isPreview}
+                    />
+                </View>
+
+                {/* 상호 / 담당자 / 연락처 */}
+                <View style={cardBox}>
+                    <Text style={[label, { marginBottom: 8 }]}>상호</Text>
+                    <TextInput
+                        placeholder="예) 대원파트너스"
+                        placeholderTextColor={colors.subText}
+                        value={companyAgency}
+                        onChangeText={setCompanyAgency}
+                        style={inputStyle}
+                        editable={!isPreview}
+                    />
+                </View>
+
+                <View style={cardBox}>
+                    <Text style={[label, { marginBottom: 8 }]}>담당자</Text>
+                    <TextInput
+                        placeholder="예) 김대원 이사"
+                        placeholderTextColor={colors.subText}
+                        value={agent}
+                        onChangeText={setAgent}
+                        style={inputStyle}
+                        editable={!isPreview}
+                    />
+                </View>
+
+                <View style={cardBox}>
+                    <Text style={[label, { marginBottom: 8 }]}>연락처</Text>
+                    <TextInput
+                        placeholder="예) 010-1234-5678"
+                        placeholderTextColor={colors.subText}
+                        value={agencyCall}
+                        onChangeText={v => setAgencyCall(mobile(v))}
+                        keyboardType="phone-pad"
+                        style={inputStyle}
+                        editable={!isPreview}
+                    />
+                </View>
+
+                {/* 업무 분류 */}
+                <View style={cardBox}>
+                    <Text style={[label, { marginBottom: 8 }]}>업무 분류</Text>
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+                        {JOB_INDUSTRIES.map((job, idx) => {
+                            const active = uiIndex === idx;
+                            return (
+                                <TouchableOpacity
+                                    key={job}
+                                    disabled={isPreview}
+                                    onPress={() => animateToIndex(idx)}
+                                    style={{
+                                        paddingVertical: 8,
+                                        paddingHorizontal: 14,
+                                        borderRadius: 999,
+                                        borderWidth: 1,
+                                        borderColor: active ? colors.primary : "#000",
+                                        backgroundColor: active ? colors.primary : "#fff",
+                                    }}
+                                >
+                                    <Text
+                                        style={{
+                                            color: active ? "#fff" : colors.text,
+                                            fontWeight: active ? "800" : "600",
+                                        }}
+                                    >
+                                        {active ? "✓ " : ""}
+                                        {job}
+                                    </Text>
+                                </TouchableOpacity>
+                            );
+                        })}
+                    </View>
+                </View>
+
+                {/* 업무 1~4 동적폼 */}
+                <View style={[cardBox, { marginBottom: 16 }]}>
+                    <Text style={[label, { marginBottom: 8 }]}>업무 상세 (최대 4개)</Text>
+
+                    <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
+                        {WORK_ROLES.map((role) => {
+                            const active = selectedWorks.has(role);
+                            return (
+                                <TouchableOpacity
+                                    key={role}
+                                    disabled={isPreview}
+                                    onPress={() => toggleWork(role)}
+                                    style={{
+                                        paddingVertical: 10,
+                                        paddingHorizontal: 16,
+                                        borderRadius: 12,
+                                        borderWidth: 1,
+                                        borderColor: active ? colors.primary : "#000",
+                                        backgroundColor: active ? colors.primary : "#fff",
+                                    }}
+                                >
+                                    <Text
+                                        style={{
+                                            color: active ? "#fff" : colors.text,
+                                            fontWeight: active ? "800" : "600",
+                                        }}
+                                    >
+                                        {active ? "✓ " : ""}
+                                        {role}
+                                    </Text>
+                                </TouchableOpacity>
+                            );
+                        })}
+                    </View>
+
+                    <View>
+                        {WORK_ROLES.map((role) =>
+                            selectedWorks.has(role) ? (
+                                <View key={role} style={{ marginBottom: 12 }}>
+                                    <Text style={[label, { marginBottom: 6 }]}>{role}</Text>
+                                    <TextInput
+                                        placeholder="업무 내용을 입력하세요 (예: 온라인 광고 집행, DM 발송 등)"
+                                        placeholderTextColor={colors.subText}
+                                        value={workText[role]}
+                                        onChangeText={text =>
+                                            setWorkText(prev => ({
+                                                ...prev,
+                                                [role]: text,
+                                            }))
+                                        }
+                                        style={inputStyle}
+                                        editable={!isPreview}
+                                    />
+                                </View>
+                            ) : null
+                        )}
+                    </View>
+                </View>
+
+                {/* 상세 내용 */}
+                <View style={cardBox}>
+                    <Text style={[label, { marginBottom: 8 }]}>상세 내용</Text>
+                    <TextInput
+                        placeholder="상세 내용을 입력하세요"
+                        placeholderTextColor={colors.subText}
+                        value={content}
+                        onChangeText={setContent}
+                        multiline
+                        scrollEnabled={false}
+                        onContentSizeChange={
+                            isPreview
+                                ? undefined
+                                : (e) => {
+                                    const h = e.nativeEvent.contentSize.height;
+                                    setContentInputHeight(Math.max(200, Math.ceil(h)));
+                                }
+                        }
+                        style={[inputStyle, { height: contentInputHeight, textAlignVertical: "top" }]}
+                        editable={!isPreview}
+                    />
+                </View>
+
+                {/* 사업지 주소 + 지도 모달 */}
+                <View style={cardBox}>
+                    <NaverMap
+                        title="사업지 주소"
+                        placeholder="도로명 주소를 선택하세요"
+                        address={businessAddress}
+                        lat={businessLat}
+                        lng={businessLng}
+                        under={10}
+                        onOpenModal={() => {
+                            if (!isPreview) setShowBizModal(true);
+                        }}
+                    />
+                </View>
+
+                {/* 등록 버튼 */}
+                <TouchableOpacity
+                    disabled={isPreview}
+                    onPress={submit}
+                    style={{
+                        backgroundColor: colors.primary,
+                        borderRadius: 16,
+                        paddingVertical: 14,
+                        alignItems: "center",
+                        marginBottom: 40,
+                        opacity: isPreview ? 0.7 : 1,
+                    }}
+                >
+                    <Text style={{ color: "#fff", fontWeight: "bold", fontSize: 16 }}>
+                        광고글 등록하기
+                    </Text>
+                </TouchableOpacity>
+            </Animated.ScrollView>
+        );
+    };
+
+    return (
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
             <KeyboardAvoidingView
                 style={{ flex: 1 }}
                 behavior={Platform.select({ ios: "padding", android: "height" }) as any}
                 keyboardVerticalOffset={100}
             >
-                <ScrollView
-                    contentContainerStyle={{
-                        padding: 16,
-                        backgroundColor: colors.background,
-                    }}
-                >
-                    <Text
-                        style={{
-                            fontSize: 18,
-                            fontWeight: "bold",
-                            marginBottom: 10,
-                            color: colors.text,
-                        }}
-                    >
-                        광고글을 등록해주세요
-                    </Text>
-
-                    {/* 이미지 업로드 */}
-                    <View style={{ marginBottom: 16 }}>
-                        <Text style={[label, { marginBottom: 8, fontSize: 16 }]}>광고 이미지</Text>
-                        {imageUri && (
-                            <View style={{ marginBottom: 8 }}>
-                                <Image
-                                    source={{ uri: imageUri }}
-                                    style={{
-                                        width: "100%",
-                                        height: 180,
-                                        borderRadius: 12,
-                                    }}
-                                    resizeMode="cover"
-                                />
-
-                                {/* X 버튼 */}
-                                <TouchableOpacity
-                                    onPress={() => setImageUri(null)}
-                                    style={{
+                <GestureDetector gesture={pan}>
+                    <View style={{ flex: 1 }}>
+                        {/* 다음/이전 페이지(미리보기): 드래그 중에만 보이도록 */}
+                        {previewIndex !== null && (
+                            <Reanimated.View
+                                pointerEvents="none"
+                                style={[
+                                    {
                                         position: "absolute",
-                                        top: 6,
-                                        right: 6,
-                                        backgroundColor: "rgba(0,0,0,0.6)",
-                                        width: 28,
-                                        height: 28,
-                                        borderRadius: 14,
-                                        alignItems: "center",
-                                        justifyContent: "center",
-                                    }}
-                                >
-                                    <Text style={{ color: "#fff", fontSize: 18, fontWeight: "bold" }}>×</Text>
-                                </TouchableOpacity>
-                            </View>
+                                        top: 0,
+                                        left: 0,
+                                        right: 0,
+                                        bottom: 0,
+                                    },
+                                    previewPageStyle,
+                                ]}
+                            >
+                                {renderFormScroll(previewIndex, true)}
+                            </Reanimated.View>
                         )}
-                        <TouchableOpacity
-                            onPress={pickImage}
-                            style={{
-                                backgroundColor: colors.primary,
-                                borderRadius: 12,
-                                paddingVertical: 12,
-                                alignItems: "center",
-                            }}
-                        >
-                            <Text style={{ color: "#fff", fontWeight: "600" }}>이미지 선택</Text>
-                        </TouchableOpacity>
-                    </View>
 
-                    {/* 제목 */}
-                    <View style={{ marginBottom: 16 }}>
-                        <Text style={[label, { marginBottom: 8 }]}>제목</Text>
-                        <TextInput
-                            placeholder="광고 제목을 입력하세요"
-                            placeholderTextColor={colors.subText}
-                            value={title}
-                            onChangeText={setTitle}
-                            style={inputStyle}
-                        />
-                    </View>
-
-                    {/* 광고 한마디 */}
-                    <View style={{ marginBottom: 16 }}>
-                        <Text style={[label, { marginBottom: 8 }]}>광고 한마디</Text>
-                        <TextInput
-                            placeholder="예) 건당 100원 발송 현장 바로 콜 뜨는 광고"
-                            placeholderTextColor={colors.subText}
-                            value={highlight}
-                            onChangeText={setHighlight}
-                            maxLength={40}
-                            style={inputStyle}
-                        />
-                    </View>
-
-                    {/* 상호 / 담당자 / 연락처 */}
-                    <View style={{ marginBottom: 16 }}>
-                        <Text style={[label, { marginBottom: 8 }]}>상호</Text>
-                        <TextInput
-                            placeholder="예) 대원파트너스"
-                            placeholderTextColor={colors.subText}
-                            value={companyAgency}
-                            onChangeText={setCompanyAgency}
-                            style={inputStyle}
-                        />
-                    </View>
-
-                    <View style={{ marginBottom: 16 }}>
-                        <Text style={[label, { marginBottom: 8 }]}>담당자</Text>
-                        <TextInput
-                            placeholder="예) 김대원 이사"
-                            placeholderTextColor={colors.subText}
-                            value={agent}
-                            onChangeText={setAgent}
-                            style={inputStyle}
-                        />
-                    </View>
-
-                    <View style={{ marginBottom: 16 }}>
-                        <Text style={[label, { marginBottom: 8 }]}>연락처</Text>
-                        <TextInput
-                            placeholder="예) 010-1234-5678"
-                            placeholderTextColor={colors.subText}
-                            value={agencyCall}
-                            onChangeText={v => setAgencyCall(mobile(v))}
-                            keyboardType="phone-pad"
-                            style={inputStyle}
-                        />
-                    </View>
-
-
-
-                    {/* 업무 분류 */}
-                    <View style={{ marginBottom: 16 }}>
-                        <Text style={[label, { marginBottom: 8 }]}>업무 분류</Text>
-                        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
-                            {JOB_INDUSTRIES.map(job => {
-                                const active = jobIndustry === job;
-                                return (
-                                    <TouchableOpacity
-                                        key={job}
-                                        onPress={() => setJobIndustry(job)}
-                                        style={{
-                                            paddingVertical: 8,
-                                            paddingHorizontal: 14,
-                                            borderRadius: 999,
-                                            borderWidth: 1,
-                                            borderColor: active ? colors.primary : colors.border,
-                                            backgroundColor: active ? colors.primary : colors.card,
-                                        }}
-                                    >
-                                        <Text
-                                            style={{
-                                                color: active ? "#fff" : colors.text,
-                                                fontWeight: "600",
-                                            }}
-                                        >
-                                            {job}
-                                        </Text>
-                                    </TouchableOpacity>
-                                );
-                            })}
-                        </View>
-                    </View>
-
-                    {/* 업무 1~4 동적폼 */}
-                    <View style={{ marginBottom: 0 }}>
-                        <Text style={[label, { marginBottom: 8 }]}>업무 상세 (최대 4개)</Text>
-
-                        {/* 버튼 배열 – 근무후생 칩 느낌 */}
-                        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 12 }}>
-                            {WORK_ROLES.map((role, idx) => {
-                                const active = selectedWorks.has(role);
-                                return (
-                                    <TouchableOpacity
-                                        key={role}
-                                        onPress={() => toggleWork(role)}
-                                        style={{
-                                            paddingVertical: 10,
-                                            paddingHorizontal: 16,
-                                            borderRadius: 12,
-                                            borderWidth: 1,
-                                            borderColor: active ? colors.primary : colors.border,
-                                            backgroundColor: active ? colors.primary : colors.card,
-                                        }}
-                                    >
-                                        <Text
-                                            style={{
-                                                color: active ? "#fff" : colors.text,
-                                                fontWeight: "600",
-                                            }}
-                                        >
-                                            {active ? "✓ " : ""}
-                                            {role}
-                                        </Text>
-                                    </TouchableOpacity>
-                                );
-                            })}
-                        </View>
-
-                        {/* 선택된 업무들에 대한 인풋들 – write.tsx 동적폼 스타일 */}
-                        <View>
-                            {WORK_ROLES.map((role, index) =>
-                                selectedWorks.has(role) ? (
-                                    <View key={role} style={{ marginBottom: 12 }}>
-                                        <Text style={[label, { marginBottom: 6 }]}>{role}</Text>
-                                        <TextInput
-                                            placeholder="업무 내용을 입력하세요 (예: 온라인 광고 집행, DM 발송 등)"
-                                            placeholderTextColor={colors.subText}
-                                            value={workText[role]}
-                                            onChangeText={text =>
-                                                setWorkText(prev => ({
-                                                    ...prev,
-                                                    [role]: text,
-                                                }))
-                                            }
-                                            style={inputStyle}
-                                        />
-                                    </View>
-                                ) : null
-                            )}
-                        </View>
-                    </View>
-
-                    {/* 상세 내용 */}
-                    <View style={{ marginBottom: 16 }}>
-                        <Text style={[label, { marginBottom: 8 }]}>상세 내용</Text>
-                        <TextInput
-                            placeholder="상세 내용을 입력하세요"
-                            placeholderTextColor={colors.subText}
-                            value={content}
-                            onChangeText={setContent}
-                            multiline
+                        {/* 현재 페이지 */}
+                        <Reanimated.View
                             style={[
-                                inputStyle,
-                                { minHeight: 200, textAlignVertical: "top" },
+                                {
+                                    position: "absolute",
+                                    top: 0,
+                                    left: 0,
+                                    right: 0,
+                                    bottom: 0,
+                                },
+                                currentPageStyle,
                             ]}
-                        />
+                        >
+                            {renderFormScroll(categoryIndex, false)}
+
+                            {/* 커스텀 스크롤(우측 스크롤바 + 상/하 이동 버튼) */}
+                            <ScrollNavigator
+                                scrollY={scrollY}
+                                getMetrics={getMetrics}
+                                rightOffset={0}
+                                onTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+                                onBottom={() =>
+                                    scrollRef.current?.scrollTo({
+                                        y: Math.max(contentHeight - layoutHeight, 0),
+                                        animated: true,
+                                    })
+                                }
+                                bottomOffset={insets.bottom + 8}
+                                topOffset={0}
+                                trackOpacity={0.22}
+                                thumbOpacity={0.9}
+                                thumbColor="#FF0000"
+                                barWidth={4}
+                            />
+                        </Reanimated.View>
                     </View>
-
-
-                    {/* 사업지 주소 + 지도 모달 */}
-                    <View style={{ marginBottom: 16 }}>
-                        <NaverMap
-                            title="사업지 주소"
-                            placeholder="도로명 주소를 선택하세요"
-                            address={businessAddress}
-                            lat={businessLat}
-                            lng={businessLng}
-                            under={10}
-                            onOpenModal={() => {
-                                setShowBizModal(true);
-                            }}
-                        />
-                    </View>
-
-                    {/* 등록 버튼 */}
-                    <TouchableOpacity
-                        onPress={submit}
-                        style={{
-                            backgroundColor: colors.primary,
-                            borderRadius: 16,
-                            paddingVertical: 14,
-                            alignItems: "center",
-                            marginBottom: 40,
-                        }}
-                    >
-                        <Text style={{ color: "#fff", fontWeight: "bold", fontSize: 16 }}>
-                            광고글 등록하기
-                        </Text>
-                    </TouchableOpacity>
-                </ScrollView>
+                </GestureDetector>
 
                 {/* 사업지 지도 모달 */}
                 <BusinessPicker

@@ -1,5 +1,5 @@
 import React from "react";
-import { Image, SafeAreaView, ScrollView, Text, View, useColorScheme } from "react-native";
+import { Image, SafeAreaView, ScrollView, Text, View } from "react-native";
 import { Card } from "react-native-paper";
 import type { Post } from "../../lib/api";
 
@@ -8,14 +8,12 @@ type Props = {
 };
 
 export default function IdPostCard5({ post }: Props) {
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
   const colors = {
-    background: isDark ? "#000" : "#fff",
-    card: isDark ? "#1c1c1e" : "#fff",
-    text: isDark ? "#fff" : "#000",
-    border: isDark ? "#333" : "#ddd",
-    subText: isDark ? "#9ba0a6" : "#666",
+    background: "#fff",
+    card: "#fff",
+    text: "#000",
+    border: "#ddd",
+    subText: "#666",
   };
 
   const createdAtText = post.created_at

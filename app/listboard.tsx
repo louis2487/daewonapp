@@ -8,21 +8,18 @@ import {
   ScrollView,
   Text,
   View,
-  useColorScheme,
 } from "react-native";
 import type { Post } from "../lib/api";
 import { Posts } from "../lib/api";
 export default function NewBoard() {
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
-
   const colors = {
-    background: isDark ? "#000" : "#fff",
-    card: isDark ? "#1c1c1e" : "#fff",
-    text: isDark ? "#fff" : "#000",
-    border: isDark ? "#333" : "#ddd",
+    // 앱 전반 톤과 맞춰 배경은 베이지
+    background: "#E5C196",
+    card: "#fff",
+    text: "#000",
+    border: "#ddd",
     primary: "#4A6CF7",
-    subText: isDark ? "#aaa" : "#666",
+    subText: "#666",
   };
 
   const [news, setNews] = useState<Post[]>([]);
@@ -183,7 +180,7 @@ export default function NewBoard() {
             marginVertical: 8,
           }}
         />
-        <View style={{ marginTop: 0 }}>
+        <View style={{ marginTop: 12 }}>
 
           <View style={{
             marginBottom: 10,
@@ -199,7 +196,7 @@ export default function NewBoard() {
                 color: colors.text,
               }}
             >
-              분양인 수다
+              분<Text style={{ fontSize: 16 }}>양인</Text> 수<Text style={{ fontSize: 16 }}>다</Text>
             </Text>
 
             <Pressable

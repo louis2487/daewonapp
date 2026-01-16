@@ -1,27 +1,37 @@
-import { router, useLocalSearchParams } from "expo-router";
+import { useLocalSearchParams } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, useColorScheme, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, Text, View } from "react-native";
 import { Referral, type ReferralListItem } from "../lib/api";
 
 export default function ReferralsScreen() {
   const { username } = useLocalSearchParams<{ username?: string }>();
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
 
   const colors = useMemo(
     () => ({
-      background: isDark ? "#000" : "#f5f5f7",
-      card: isDark ? "#1c1c1e" : "#fff",
-      text: isDark ? "#fff" : "#111",
-      subText: isDark ? "#aaa" : "#666",
-      border: isDark ? "#333" : "#ddd",
+      background: "#E5C196", // app 기본 배경(list.tsx 등과 동일)
+      card: "#fff",
+      text: "#111",
+      subText: "#666",
+      border: "#000",
+      divider: "rgba(0,0,0,0.12)",
       primary: "#4A6CF7",
     }),
-    [isDark]
+    []
   );
 
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<ReferralListItem[]>([]);
+
+  const bonusRows = useMemo(
+    () => [
+      { grade: "레전드", count: "100명", bonus: "100,000p" },
+      { grade: "마스터", count: "60명", bonus: "60,000p" },
+      { grade: "프로", count: "30명", bonus: "30,000p" },
+      { grade: "세미프로", count: "10명", bonus: "10,000p" },
+      { grade: "아마추어", count: "-", bonus: "-" },
+    ],
+    []
+  );
 
   useEffect(() => {
     if (!username) {
@@ -68,7 +78,7 @@ export default function ReferralsScreen() {
               paddingHorizontal: 10,
               paddingVertical: 6,
               borderRadius: 999,
-              backgroundColor: isDark ? "#2a2a2e" : "#EEF4FF",
+              backgroundColor: "#EEF4FF",
               borderWidth: 1,
               borderColor: colors.border,
             }}
@@ -77,6 +87,84 @@ export default function ReferralsScreen() {
               총 {items.length}명
             </Text>
           </View>
+        </View>
+      </View>
+
+      <View
+        style={{
+          marginTop: 10,
+          backgroundColor: colors.card,
+          borderWidth: 1,
+          borderColor: colors.border,
+          borderRadius: 14,
+          padding: 16,
+        }}
+      >
+        <Text style={{ fontSize: 18, fontWeight: "800", color: colors.text }}>
+          ※ 추천인 포인트 보너스 지급
+        </Text>
+        <View style={{ height: 10 }} />
+        <View style={{ gap: 8 }}>
+          <View
+            style={{
+              flexDirection: "row",
+              alignItems: "center",
+              paddingBottom: 8,
+              borderBottomWidth: 1,
+              borderBottomColor: colors.divider,
+            }}
+          >
+            <Text style={{ width: 18, color: colors.subText, fontSize: 13, fontWeight: "700" }} />
+            <Text style={{ width: 72, color: colors.primary, fontSize: 13, fontWeight: "900" }}>등급</Text>
+            <Text
+              style={{
+                width: 108,
+                marginLeft: -8,
+                textAlign: "right",
+                color: colors.primary,
+                fontSize: 13,
+                fontWeight: "900",
+              }}
+            >
+              추천인 명수
+            </Text>
+            <Text style={{ flex: 1.6, textAlign: "right", color: colors.primary, fontSize: 13, fontWeight: "900" }}>
+              포인트 추가지급
+            </Text>
+          </View>
+
+          {bonusRows.map((row) => (
+            <View key={row.grade} style={{ flexDirection: "row", alignItems: "center" }}>
+              <Text style={{ width: 18, color: colors.text, fontSize: 13, fontWeight: "900" }}>※</Text>
+              <Text
+                style={{
+                  width: 72,
+                  color:
+                    row.grade === "레전드"
+                      ? "#A67C00" // gold
+                      : row.grade === "마스터"
+                        ? "#36454F" // charcoal
+                        : row.grade === "프로"
+                          ? "#E11D48" // red
+                          : row.grade === "세미프로"
+                            ? colors.primary // blue
+                            : row.grade === "아마추어"
+                              ? "#1B8A3A" // green
+                              : colors.text,
+                  fontSize: 14,
+                  fontWeight: "700",
+                }}
+              >
+                {row.grade}
+              </Text>
+              <Text style={{ width: 108, marginLeft: -8, textAlign: "right", color: colors.text, fontSize: 14, fontWeight: "700" }}>
+                {row.count}
+              </Text>
+              <Text style={{ flex: 1.6, textAlign: "right", color: colors.text, fontSize: 14, fontWeight: "700" }}>
+                {row.bonus}
+              </Text>
+            </View>
+          ))}
         </View>
       </View>
 
@@ -112,7 +200,7 @@ export default function ReferralsScreen() {
                   paddingVertical: 12,
                   paddingHorizontal: 14,
                   borderTopWidth: idx === 0 ? 0 : 1,
-                  borderTopColor: colors.border,
+                  borderTopColor: colors.divider,
                 }}
               >
                 <Text style={{ color: colors.text, fontSize: 15, fontWeight: "600" }}>

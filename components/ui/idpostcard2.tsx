@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import {
   Dimensions,
-  Image, SafeAreaView, ScrollView, Text, View, useColorScheme
+  Image, SafeAreaView, ScrollView, Text, View
 } from "react-native";
 import { Card } from "react-native-paper";
 import type { Post } from "../../lib/api";
@@ -12,15 +12,12 @@ type Props = {
 };
 
 export default function SimplePostDetail({ post }: Props) {
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
-
   const colors = {
-    background: isDark ? "#000" : "#fff",
-    card: isDark ? "#1c1c1e" : "#fff",
-    text: isDark ? "#fff" : "#000",
-    border: isDark ? "#333" : "#ddd",
-    subText: isDark ? "#aaa" : "#666",
+    background: "#fff",
+    card: "#fff",
+    text: "#000",
+    border: "#ddd",
+    subText: "#666",
   };
 
   const createdAt = new Date(post.created_at);

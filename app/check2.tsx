@@ -71,7 +71,7 @@ export default function ServiceTermsScreen({
           <View style={[styles.checkbox, !hasReachedEnd && styles.checkboxDisabled, checked && styles.checkboxOn]}>
             {checked ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
           </View>
-          <Text style={styles.checkLabel}>약관 및 방침을 모두 확인했고 동의합니다(필수)</Text>
+          <Text style={styles.checkLabel}>약관 및 방침을 모두 확인했고 동의합니다.(필수)</Text>
         </Pressable>
 
         <Pressable
@@ -84,7 +84,7 @@ export default function ServiceTermsScreen({
           <View style={[styles.checkbox, !hasReachedEnd && styles.checkboxDisabled, marketingAgree && styles.checkboxOn]}>
             {marketingAgree ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
           </View>
-          <Text style={styles.checkLabel}>분양 구인광고 문자수신에 동의합니다(선택)</Text>
+          <Text style={styles.checkLabelTight}>분양 구인광고 문자수신에 동의합니다.(선택)</Text>
         </Pressable>
 
         <Pressable
@@ -329,7 +329,7 @@ const styles = StyleSheet.create({
   progressDotOn: { borderColor: "#10B981", backgroundColor: "#D1FAE5" },
   progressText: { fontSize: 14, color: "#000000" },
 
-  actionBox: { paddingHorizontal: 12, paddingBottom: 18, gap: 10 },
+  actionBox: { paddingHorizontal: 12, paddingBottom: 18, gap: 6 },
   checkRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 2 },
   checkbox: {
     width: 20,
@@ -343,12 +343,14 @@ const styles = StyleSheet.create({
   },
   checkboxDisabled: { backgroundColor: "#F3F4F6" },
   checkboxOn: { borderColor: "#4A6CF7", backgroundColor: "#4A6CF7" },
-  checkLabel: { fontSize: 15, color: "#000000", marginBottom: 5 },
+  checkLabel: { fontSize: 15, color: "#000000", marginTop: 2 },
+  checkLabelTight: { fontSize: 15, color: "#000000", marginTop: 0 },
 
   primaryBtn: {
     height: 48,
     backgroundColor: "#4A6CF7",
     borderRadius: 10,
+    marginTop: 12,
     alignItems: "center",
     justifyContent: "center",
   },

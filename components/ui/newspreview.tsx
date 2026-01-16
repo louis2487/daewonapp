@@ -3,15 +3,13 @@ import type { RootState } from "@/store";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, Text, View, useColorScheme } from "react-native";
+import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 import { Card } from "react-native-paper";
 import { useSelector } from "react-redux";
 import type { Post } from "../../lib/api";
 import { Posts } from "../../lib/api";
 export default function NewsPreviewSection() {
   const username = useSelector((s: RootState) => (s as RootState).auth.username)
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
 
   const colors = {
     background: "#fff",

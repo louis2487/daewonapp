@@ -1,19 +1,20 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Dimensions,
+  Animated,
   Image,
   SafeAreaView,
-  ScrollView,
   Text,
   View,
-  useColorScheme,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Card } from "react-native-paper";
 import type { Post } from "../../lib/api";
 import BusinessIddPicker from "../BusinessIdPicker";
 
 import NaverMap from "./navermap";
 import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
+import ScrollNavigator from "../ScrollNavigator";
 
 type Props = {
   post: Post;
@@ -21,26 +22,34 @@ type Props = {
 
 
 
-const WORK_ROLES = ["업무1", "업무2", "업무3", "업무4"] as const;
-
 export default function IdPostCard4({ post }: Props) {
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
   const [showBizModal, setShowBizModal] = useState(false);
+  const insets = useSafeAreaInsets();
+  const scrollRef = useRef<any>(null);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [contentHeight, setContentHeight] = useState(1);
+  const [layoutHeight, setLayoutHeight] = useState(1);
+  const getMetrics = useCallback(
+    () => ({ contentHeight, layoutHeight }),
+    [contentHeight, layoutHeight]
+  );
+
   const colors = {
-    background: isDark ? "#000" : "#fff",
-    card: isDark ? "#1c1c1e" : "#fff",
-    text: isDark ? "#fff" : "#000",
-    border: isDark ? "#333" : "#ddd",
+    // write4.tsx와 동일 톤
+    background: "#E5C196",
+    card: "#fff",
+    text: "#000",
+    border: "#000",
     primary: "#4A6CF7",
-    subText: isDark ? "#9ba0a6" : "#666",
-    badge: isDark ? "#2f3b52" : "#eef2ff",
+    subText: "#666",
+    badge: "#eef2ff",
   };
 
   const cardBase = {
     marginHorizontal: 10,
     borderRadius: 8,
     backgroundColor: colors.card,
+    borderWidth: 1,
     borderColor: colors.border,
   } as const;
 
@@ -50,6 +59,7 @@ export default function IdPostCard4({ post }: Props) {
 
     borderRadius: 8,
     backgroundColor: colors.card,
+    borderWidth: 1,
     borderColor: colors.border,
   } as const;
 
@@ -59,9 +69,18 @@ export default function IdPostCard4({ post }: Props) {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView
+      <Animated.ScrollView
+        ref={scrollRef}
         style={{ backgroundColor: colors.background }}
-
+        contentContainerStyle={{ paddingBottom: 120 }}
+        showsVerticalScrollIndicator={false}
+        onContentSizeChange={(_, h) => setContentHeight(h)}
+        onLayout={(e) => setLayoutHeight(e.nativeEvent.layout.height)}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
+          { useNativeDriver: false }
+        )}
+        scrollEventThrottle={16}
       >
         <Card
           mode="elevated"
@@ -70,6 +89,7 @@ export default function IdPostCard4({ post }: Props) {
             marginTop: 10,
             borderRadius: 12,
             backgroundColor: colors.card,
+            borderWidth: 1,
             borderColor: colors.border,
             overflow: "hidden", // ⭐ 핵심
           }}
@@ -142,6 +162,7 @@ export default function IdPostCard4({ post }: Props) {
           marginTop: 10,
           borderRadius: 8,
           backgroundColor: colors.card,
+          borderWidth: 1,
           borderColor: colors.border,
         }}>
           <Card.Content>
@@ -331,8 +352,27 @@ export default function IdPostCard4({ post }: Props) {
           }}
         />
 
+        {/* 커스텀 스크롤(우측 스크롤바 + 상/하 이동 버튼) */}
+        <ScrollNavigator
+          scrollY={scrollY}
+          getMetrics={getMetrics}
+          rightOffset={0}
+          onTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+          onBottom={() =>
+            scrollRef.current?.scrollTo({
+              y: Math.max(contentHeight - layoutHeight, 0),
+              animated: true,
+            })
+          }
+          bottomOffset={insets.bottom + 8}
+          topOffset={0}
+          trackOpacity={0.22}
+          thumbOpacity={0.9}
+          thumbColor="#FF0000"
+          barWidth={4}
+        />
 
-      </ScrollView>
+      </Animated.ScrollView>
     </SafeAreaView>
   );
 }

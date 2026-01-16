@@ -2,6 +2,7 @@ import type { RootState } from "@/store";
 import { Ionicons } from '@expo/vector-icons';
 import * as Notifications from "expo-notifications";
 import { router } from "expo-router";
+import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { Appbar, Portal } from "react-native-paper";
@@ -30,6 +31,14 @@ export default function TopBar() {
   const [unreadCount, setUnreadCount] = useState(0);
 
   useModalBackHandler(open, () => setOpen(false));
+
+  const getLocalDateKey = () => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`; // local timezone 기준
+  };
 
   useEffect(() => {
     if (open) {
@@ -104,10 +113,23 @@ export default function TopBar() {
       }}>
 
         <Pressable
-          onPress={() => {
+          onPress={async () => {
             if (!username) {
               Alert.alert("알림", "로그인이 필요합니다.");
               return;
+            }
+            try {
+              const lastKey = await SecureStore.getItemAsync("lastPostCreateDate");
+              const todayKey = getLocalDateKey();
+              if (lastKey === todayKey) {
+                Alert.alert(
+                  "알림",
+                  "하루에 한번 등록 가능합니다.\n자정 12시가 지나면 등록 가능합니다."
+                );
+                return;
+              }
+            } catch {
+              // ignore and allow navigation
             }
             router.push("/write");
           }}
@@ -168,33 +190,36 @@ export default function TopBar() {
               justifyContent: "center",
               paddingVertical: 10,
               marginTop: -16,
-              position: "relative",
             }}
           >
-            <Ionicons name="notifications" size={26} color="white" />
+            <View style={{ position: "relative", width: 26, height: 26, alignItems: "center", justifyContent: "center" }}>
+              <Ionicons name="notifications" size={26} color="white" />
+              {unreadCount > 0 && (
+                <View
+                  style={{
+                    position: "absolute",
+                    top: -6,
+                    right: -6,
+                    minWidth: 18,
+                    height: 18,
+                    borderRadius: 9,
+                    backgroundColor: "red",
+                    justifyContent: "center",
+                    alignItems: "center",
+                    paddingHorizontal: 4,
+                    borderWidth: 2,
+                    borderColor: "#4B5A2A",
+                  }}
+                >
+                  <Text style={{ color: "white", fontSize: 11, fontWeight: "bold" }}>
+                    {unreadCount}
+                  </Text>
+                </View>
+              )}
+            </View>
             <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
               알림
             </Text>
-            {unreadCount > 0 && (
-              <View
-                style={{
-                  position: "absolute",
-                  top: -2,
-                  right: 8,
-                  minWidth: 18,
-                  height: 18,
-                  borderRadius: 9,
-                  backgroundColor: "red",
-                  justifyContent: "center",
-                  alignItems: "center",
-                  paddingHorizontal: 4,
-                }}
-              >
-                <Text style={{ color: "white", fontSize: 11, fontWeight: "bold" }}>
-                  {unreadCount}
-                </Text>
-              </View>
-            )}
           </Pressable>
         ) : (
           <Pressable

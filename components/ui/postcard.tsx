@@ -4,7 +4,7 @@ import { Image, Modal, Pressable, Text, View } from "react-native";
 import type { Post } from "../../lib/api";
 import Heart from "./heart";
 import ZoomableImage from "./ZoomableImage";
-export default function Postcard({ post }: { post: Post }) {
+export default function Postcard({ post, disableImageZoom = false }: { post: Post; disableImageZoom?: boolean }) {
   const [isSingleLine, setIsSingleLine] = useState(false);
   const [imageZoomVisible, setImageZoomVisible] = useState(false);
 
@@ -25,19 +25,26 @@ export default function Postcard({ post }: { post: Post }) {
           />
           <View style={{ flexDirection: "row" }}>
             {post.image_url && (
-              <Pressable
-                onPress={(e) => {
-                  // Link(부모 Pressable)로 네비게이션되는 걸 막고, 이미지 줌만 열기
-                  (e as any)?.stopPropagation?.();
-                  setImageZoomVisible(true);
-                }}
-                style={{ width: 100, height: 100, borderRadius: 4, margin: 6, marginBottom: 0, overflow: "hidden" }}
-              >
+              disableImageZoom ? (
                 <Image
                   source={{ uri: post.image_url }}
-                  style={{ width: "100%", height: "100%" }}
+                  style={{ width: 100, height: 100, borderRadius: 4, margin: 6, marginBottom: 0 }}
                 />
-              </Pressable>
+              ) : (
+                <Pressable
+                  onPress={(e) => {
+                    // Link(부모 Pressable)로 네비게이션되는 걸 막고, 이미지 줌만 열기
+                    (e as any)?.stopPropagation?.();
+                    setImageZoomVisible(true);
+                  }}
+                  style={{ width: 100, height: 100, borderRadius: 4, margin: 6, marginBottom: 0, overflow: "hidden" }}
+                >
+                  <Image
+                    source={{ uri: post.image_url }}
+                    style={{ width: "100%", height: "100%" }}
+                  />
+                </Pressable>
+              )
             )}
             <View style={{ flex: 1 }}>
               <View style={{ paddingTop: isSingleLine ? 5 : 2, minHeight: isSingleLine ? 28 : 55, justifyContent: isSingleLine ? "center" : "flex-start", }}>
@@ -102,42 +109,44 @@ export default function Postcard({ post }: { post: Post }) {
       </Link >
 
       {/* 목록 썸네일 확대(핀치 줌) */}
-      <Modal
-        visible={imageZoomVisible}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setImageZoomVisible(false)}
-      >
-        <Pressable
-          onPress={() => setImageZoomVisible(false)}
-          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.92)" }}
+      {!disableImageZoom ? (
+        <Modal
+          visible={imageZoomVisible}
+          transparent
+          animationType="fade"
+          onRequestClose={() => setImageZoomVisible(false)}
         >
-          <Pressable
-            onPress={(e) => (e as any)?.stopPropagation?.()}
-            style={{ flex: 1, padding: 12 }}
-          >
-            <View style={{ flex: 1, borderRadius: 14, overflow: "hidden" }}>
-              {post.image_url ? <ZoomableImage uri={post.image_url} /> : null}
-            </View>
+          <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.92)" }}>
+            {/* backdrop */}
             <Pressable
               onPress={() => setImageZoomVisible(false)}
-              style={{
-                position: "absolute",
-                top: 18,
-                right: 18,
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-                borderRadius: 999,
-                backgroundColor: "rgba(255,255,255,0.12)",
-                borderWidth: 1,
-                borderColor: "rgba(255,255,255,0.18)",
-              }}
-            >
-              <Text style={{ color: "#fff", fontWeight: "800" }}>닫기</Text>
-            </Pressable>
-          </Pressable>
-        </Pressable>
-      </Modal>
+              style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
+            />
+            {/* content (gesture-friendly) */}
+            <View style={{ flex: 1, padding: 12 }}>
+              <View style={{ flex: 1, borderRadius: 14, overflow: "hidden" }}>
+                {post.image_url ? <ZoomableImage uri={post.image_url} /> : null}
+              </View>
+              <Pressable
+                onPress={() => setImageZoomVisible(false)}
+                style={{
+                  position: "absolute",
+                  top: 18,
+                  right: 18,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderRadius: 999,
+                  backgroundColor: "rgba(255,255,255,0.12)",
+                  borderWidth: 1,
+                  borderColor: "rgba(255,255,255,0.18)",
+                }}
+              >
+                <Text style={{ color: "#fff", fontWeight: "800" }}>닫기</Text>
+              </Pressable>
+            </View>
+          </View>
+        </Modal>
+      ) : null}
     </>
   );
 }

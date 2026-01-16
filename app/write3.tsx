@@ -11,15 +11,12 @@ import {
     Text,
     TextInput,
     TouchableOpacity,
-    useColorScheme,
     View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Notify, Posts } from "../lib/api";
 
 export default function SimplePostCreate() {
-    const scheme = useColorScheme();
-    const isDark = scheme === "dark";
     const insets = useSafeAreaInsets();
     const router = useRouter();
 
@@ -43,11 +40,13 @@ export default function SimplePostCreate() {
     };
 
     const colors = {
-        background: isDark ? "#000000" : "#FFFFFF",
-        card: isDark ? "#1E1E1F" : "#FFFFFF",
-        text: isDark ? "#FFFFFF" : "#000000",
-        border: isDark ? "#333333" : "#DDDDDD",
-        subText: isDark ? "#AAAAAA" : "#666666",
+        background: "#E5C196",
+        // 인풋박스는 흰색, 그 외는 베이지 톤
+        card: "#FFFFFF",
+        text: "#000000",
+        // 요청: 인풋박스 검은 테두리
+        border: "#000000",
+        subText: "#666666",
         primary: "#4A6CF7",
     };
     const label = {
@@ -169,16 +168,14 @@ export default function SimplePostCreate() {
                         onChangeText={setTitle}
                         placeholder="제목을 입력하세요"
                         placeholderTextColor={colors.subText}
-                        style={{
-                            borderWidth: 1,
-                            borderColor: colors.border,
-                            backgroundColor: colors.card,
-                            color: colors.text,
-                            padding: 12,
-                            borderRadius: 8,
-                            marginBottom: 20,
-                            fontSize: 16,
-                        }}
+                        style={[
+                            inputStyle,
+                            {
+                                borderRadius: 8,
+                                marginBottom: 20,
+                                fontSize: 16,
+                            },
+                        ]}
                     />
 
 

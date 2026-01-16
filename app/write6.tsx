@@ -11,15 +11,12 @@ import {
     Text,
     TextInput,
     TouchableOpacity,
-    useColorScheme,
     View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Posts } from "../lib/api";
 
 export default function InquiryWrite() {
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
@@ -32,17 +29,17 @@ export default function InquiryWrite() {
   const [loading, setLoading] = useState(false);
 
   const colors = {
-    background: isDark ? "#000000" : "#FFFFFF",
-    card: isDark ? "#1E1E1F" : "#FFFFFF",
-    text: isDark ? "#FFFFFF" : "#000000",
-    border: isDark ? "#333333" : "#DDDDDD",
-    subText: isDark ? "#AAAAAA" : "#666666",
+    background: "#E5C196",
+    card: "#FFFFFF",
+    text: "#000000",
+    border: "#DDDDDD",
+    subText: "#666666",
     primary: "#4A6CF7",
   };
 
   const inputStyle = {
     borderWidth: 1,
-    borderColor: colors.border,
+    borderColor: "#000",
     borderRadius: 12,
     padding: 12,
     backgroundColor: colors.card,
@@ -152,7 +149,7 @@ export default function InquiryWrite() {
             placeholderTextColor={colors.subText}
             style={{
               borderWidth: 1,
-              borderColor: colors.border,
+              borderColor: "#000",
               backgroundColor: colors.card,
               color: colors.text,
               padding: 12,

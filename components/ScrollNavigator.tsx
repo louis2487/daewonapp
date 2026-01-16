@@ -14,6 +14,7 @@ type Props = {
     barWidth?: number;      // 스크롤 너비(얇게: 3~4 추천)
     trackOpacity?: number;  // 트랙 투명도(더 투명하게: 0.15~0.25)
     thumbOpacity?: number;  // thumb 투명도
+    thumbColor?: string;    // thumb 색상
     buttonOpacity?: number; // 버튼 투명도(더 투명하게: 0.25~0.4)
     showButtons?: boolean;  // 맨 위/아래 버튼 표시 여부
 };
@@ -34,6 +35,7 @@ export default function ScrollNavigator({
     barWidth = 3,
     trackOpacity = 0.22,
     thumbOpacity = 0.65,
+    thumbColor = "#FF0000",
     buttonOpacity = 1,
     showButtons = true,
 }: Props) {
@@ -114,10 +116,21 @@ export default function ScrollNavigator({
                 pointerEvents="none"
                 style={[
                     styles.track,
-                    { width: barWidth, opacity: trackOpacity },
+                    { width: barWidth },
                 ]}
                 onLayout={(e) => setTrackHeight(e.nativeEvent.layout.height)}
             >
+                {/* 트랙 배경만 반투명(thumb는 영향받지 않게) */}
+                <View
+                    pointerEvents="none"
+                    style={[
+                        StyleSheet.absoluteFill,
+                        {
+                            backgroundColor: `rgba(255,255,255,${trackOpacity})`,
+                            borderRadius: 999,
+                        },
+                    ]}
+                />
                 <Animated.View
                     style={[
                         styles.thumb,
@@ -125,6 +138,7 @@ export default function ScrollNavigator({
                             width: barWidth,
                             height: thumbHeight,
                             opacity: thumbOpacity,
+                            backgroundColor: thumbColor,
                             transform: [{ translateY }],
                         },
                     ]}
@@ -180,13 +194,12 @@ const styles = StyleSheet.create({
     },
     track: {
         flex: 1,
-        backgroundColor: "rgba(255,255,255,0.9)",
+        backgroundColor: "transparent",
         overflow: "hidden",
         borderRadius: 999,
 
     },
     thumb: {
-        backgroundColor: "#FF0000", // 스크롤 표시등(thumb)은 레드
         borderRadius: 999,
     },
     buttons: {

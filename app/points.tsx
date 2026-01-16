@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, useColorScheme, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, Text, View } from "react-native";
 import { Points, type PointLedgerItem } from "../lib/api";
 
 const formatAmount = (n: number) => {
@@ -13,26 +13,26 @@ const displayReason = (reason: string) => {
   const r = (reason || "").toLowerCase();
   if (r.includes("referral")) return "추천인 가입";
   if (r.includes("attendance")) return "출석체크";
+  if (r.includes("recruit_post")) return "구인글 등록";
   return reason;
 };
 
 export default function PointsScreen() {
   const { username } = useLocalSearchParams<{ username?: string }>();
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
 
   const colors = useMemo(
     () => ({
-      background: isDark ? "#000" : "#f5f5f7",
-      card: isDark ? "#1c1c1e" : "#fff",
-      text: isDark ? "#fff" : "#111",
-      subText: isDark ? "#aaa" : "#666",
-      border: isDark ? "#333" : "#ddd",
+      background: "#E5C196", // app 기본 배경(list.tsx 등과 동일)
+      card: "#fff",
+      text: "#111",
+      subText: "#666",
+      border: "#000",
+      divider: "rgba(0,0,0,0.12)",
       primary: "#4A6CF7",
       plus: "#1B9E77",
       minus: "#D64545",
     }),
-    [isDark]
+    []
   );
 
   const [loading, setLoading] = useState(true);
@@ -81,7 +81,7 @@ export default function PointsScreen() {
               paddingHorizontal: 10,
               paddingVertical: 6,
               borderRadius: 999,
-              backgroundColor: isDark ? "#2a2a2e" : "#EEF4FF",
+              backgroundColor: "#EEF4FF",
               borderWidth: 1,
               borderColor: colors.border,
             }}
@@ -127,7 +127,7 @@ export default function PointsScreen() {
                     paddingVertical: 12,
                     paddingHorizontal: 14,
                     borderTopWidth: idx === 0 ? 0 : 1,
-                    borderTopColor: colors.border,
+                    borderTopColor: colors.divider,
                     flexDirection: "row",
                     alignItems: "center",
                     justifyContent: "space-between",

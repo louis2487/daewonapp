@@ -1,20 +1,24 @@
 import { DefaultTheme, ThemeProvider } from '@react-navigation/native';
+import Constants from "expo-constants";
 import { useFonts } from 'expo-font';
 import * as Notifications from 'expo-notifications';
 import { router, Stack } from 'expo-router';
 import * as SecureStore from "expo-secure-store";
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from "react";
-import { Platform } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { Alert, Platform } from "react-native";
+import 'react-native-gesture-handler';
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { MD3LightTheme, PaperProvider } from "react-native-paper";
 import 'react-native-reanimated';
-import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
+import ForceUpdateModal from "../components/ui/ForceUpdateModal";
 import TopBar from "../components/ui/Topbar";
-import { Notify } from "../lib/api";
+import { AppMeta, Notify } from "../lib/api";
 import { store } from "../store";
-import { clearToken, setToken } from "../store/authSlice";
+import { setToken } from "../store/authSlice";
+import { compareVersions } from "../utils/compareVersions";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -27,7 +31,57 @@ Notifications.setNotificationHandler({
 });
 
 export default function RootLayout() {
+  const [forceUpdateVisible, setForceUpdateVisible] = useState(false);
+  const [forceUpdateInfo, setForceUpdateInfo] = useState<{
+    currentVersion?: string | null;
+    latestVersion?: string | null;
+    storeUrl?: string | null;
+    message?: string | null;
+  }>({});
+
+  const didShowReferralUnreadAlertsRef = useRef(false);
+
   useEffect(() => {
+    // 앱 시작 시 최신 버전 체크 → 필요 시 강제 업데이트 모달
+    (async () => {
+      // 개발 중에는 강제 업데이트로 막히지 않게 스킵
+      if (__DEV__) return;
+
+      try {
+        const os = Platform.OS;
+        if (os !== "android" && os !== "ios") return;
+
+        const currentVersion: string =
+          ((Constants.expoConfig as any)?.version as string) ??
+          ((Constants as any)?.manifest?.version as string) ??
+          "0.0.0";
+
+        const res = await AppMeta.checkVersion(os, currentVersion);
+        const latest = res?.latest_version ?? res?.min_supported_version;
+
+        const pkg = ((Constants.expoConfig as any)?.android?.package as string) ?? "com.smartgauge.bunyangpro";
+        const fallbackStoreUrl =
+          os === "android" ? `market://details?id=${encodeURIComponent(pkg)}` : null;
+
+        const storeUrl = res?.store_url ?? fallbackStoreUrl;
+        const needUpdate =
+          !!res?.force_update ||
+          (!!latest && compareVersions(currentVersion, latest) < 0);
+
+        if (needUpdate) {
+          setForceUpdateInfo({
+            currentVersion,
+            latestVersion: latest ?? null,
+            storeUrl,
+            message: res?.message ?? null,
+          });
+          setForceUpdateVisible(true);
+        }
+      } catch {
+        // 네트워크 실패 등은 업데이트 강제하지 않음
+      }
+    })();
+
     // 자동로그인(세션 복원): SecureStore -> redux(auth)
     (async () => {
       const [isLoginStr, username, token] = await Promise.all([
@@ -39,16 +93,6 @@ export default function RootLayout() {
       const isLogin = isLoginStr === "true";
       if (isLogin && username && token) {
         store.dispatch(setToken({ token, username }));
-      } else {
-        store.dispatch(clearToken());
-        // 저장값이 꼬였으면 자동로그인 상태도 정리
-        if (isLogin) {
-          await Promise.all([
-            SecureStore.deleteItemAsync("isLogin"),
-            SecureStore.deleteItemAsync("username"),
-            SecureStore.deleteItemAsync("token"),
-          ]);
-        }
       }
     })();
 
@@ -109,12 +153,55 @@ export default function RootLayout() {
     };
   }, []);
 
-  // 다크모드 비활성화: 라이트 테마만 사용
-  const paperTheme = MD3LightTheme;
   const [loaded] = useFonts({
     SpaceMono: require('../assets/fonts/SpaceMono-Regular.ttf'),
     PlusFont1: require("../assets/fonts/BMHANNAPro.ttf"),
   });
+
+  useEffect(() => {
+    if (!loaded) return;
+    if (didShowReferralUnreadAlertsRef.current) return;
+    didShowReferralUnreadAlertsRef.current = true;
+
+    (async () => {
+      try {
+        const [isLoginStr, username] = await Promise.all([
+          SecureStore.getItemAsync("isLogin"),
+          SecureStore.getItemAsync("username"),
+        ]);
+        if (isLoginStr !== "true" || !username) return;
+
+        const rows = await Notify.getUnreadNotifications(username);
+        const referralRows = Array.isArray(rows)
+          ? rows.filter((n: any) => n?.type === "referral" && n?.is_read === false)
+          : [];
+
+        // 서버가 최신순(desc)으로 주므로 오래된 것부터 순서대로 표시
+        const ordered = referralRows.slice().reverse();
+
+        const showOnce = (title: string, body: string) =>
+          new Promise<void>((resolve) => {
+            Alert.alert(title || "알림", body || "", [{ text: "확인", onPress: () => resolve() }]);
+          });
+
+        for (const n of ordered) {
+          await showOnce(String(n?.title ?? "알림"), String(n?.body ?? ""));
+          const id = Number(n?.id);
+          if (Number.isFinite(id)) {
+            await Notify.markNotificationRead(id);
+          }
+        }
+
+        const count = await Notify.getUnreadCount(username);
+        await Notifications.setBadgeCountAsync(count);
+      } catch {
+        // 네트워크 실패 등은 무시(다음 실행 때 다시 시도)
+      }
+    })();
+  }, [loaded]);
+
+  // 다크모드 비활성화: 라이트 테마만 사용
+  const paperTheme = MD3LightTheme;
   if (!loaded) {
     return null;
   }
@@ -125,6 +212,13 @@ export default function RootLayout() {
         <ThemeProvider value={DefaultTheme}>
           <GestureHandlerRootView style={{ flex: 1 }}>
             <SafeAreaView style={{ flex: 1, backgroundColor: "#fff", paddingTop: 0 }} edges={['top']}>
+              <ForceUpdateModal
+                visible={forceUpdateVisible}
+                currentVersion={forceUpdateInfo.currentVersion}
+                latestVersion={forceUpdateInfo.latestVersion}
+                storeUrl={forceUpdateInfo.storeUrl}
+                message={forceUpdateInfo.message}
+              />
               <TopBar />
               <Stack screenOptions={{ headerShown: false }}>
                 <Stack.Screen name="(tabs)" options={{ headerShown: false }} />

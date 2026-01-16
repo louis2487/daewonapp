@@ -1,5 +1,5 @@
 import React from "react";
-import { Pressable, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
+import { Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 
@@ -22,15 +22,11 @@ export default function AddressSection({
   under,
   onOpenModal,
 }: Props) {
-
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
-
   const colors = {
-    text: isDark ? "#EAEAEA" : "#000000",
-    background: isDark ? "#1C1C1E" : "#FFFFFF",
-    border: isDark ? "#333" : "#DDD",
-    placeholder: isDark ? "#999" : "#888",
+    text: "#000000",
+    background: "#FFFFFF",
+    border: "#000",
+    placeholder: "#888",
   };
   
   return (
@@ -54,8 +50,17 @@ export default function AddressSection({
         />
       </TouchableOpacity>
       {lat && lng && (
-        <Pressable onPress={onOpenModal} style={{ borderRadius: 12, overflow: "hidden" }}>
-          <View style={{ height: 200, borderRadius: 12, overflow: "hidden" }}>
+        <Pressable
+          onPress={onOpenModal}
+          style={{
+            borderRadius: 12,
+            overflow: "hidden",
+            borderWidth: 1,
+            borderColor: "#000",
+            backgroundColor: "#fff",
+          }}
+        >
+          <View style={{ height: 200 }}>
             <WebView
               style={{ width: "100%", height: "100%" }}
               originWhitelist={["*"]}

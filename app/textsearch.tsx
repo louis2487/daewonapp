@@ -1,8 +1,9 @@
+import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Animated, FlatList, Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
-import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ScrollNavigator from "../components/ScrollNavigator";
+import BottomBar from "../components/ui/BottomBar";
 import PostCard2 from "../components/ui/postcard2";
 import { Posts, type Post } from "../lib/api";
 
@@ -11,7 +12,6 @@ export default function SearchScreen() {
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
   const [storedIsLogin, setStoredIsLogin] = useState(false);
-  const insets = useSafeAreaInsets();
   
   const scrollY = useRef(new Animated.Value(0)).current;
   const [contentHeight, setContentHeight] = useState(1);
@@ -67,7 +67,7 @@ export default function SearchScreen() {
   }), [contentHeight, layoutHeight]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#E5C196", padding: 10 }}>
+    <View style={{ flex: 1, backgroundColor: "#E5C196" }}>
       <View
         style={{
           flexDirection: "row",
@@ -77,6 +77,8 @@ export default function SearchScreen() {
           borderRadius: 8,
           paddingHorizontal: 8,
           alignItems: "center",
+          marginHorizontal: 10,
+          marginTop: 10,
           marginBottom: 10,
         }}
       >
@@ -121,7 +123,8 @@ export default function SearchScreen() {
         )}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={{ paddingBottom: insets.bottom + 10 }}
+        style={{ flex: 1, backgroundColor: "#E5C196", paddingHorizontal: 10, paddingTop: 0 }}
+        contentContainerStyle={{ paddingBottom: BOTTOM_BAR_HEIGHT + 2 }}
         renderItem={({ item }) => (
           <View
             style={{
@@ -175,11 +178,19 @@ export default function SearchScreen() {
             animated: true,
           })
         }
-        bottomOffset={BOTTOM_BAR_HEIGHT + insets.bottom}
+        bottomOffset={BOTTOM_BAR_HEIGHT + 2}
         topOffset={0}
         trackOpacity={0.6}
         thumbOpacity={1.0}
         barWidth={4}
+      />
+      <BottomBar
+        onPressRegionSearch={() =>
+          router.push({ pathname: "/list", params: { openRegion: "1" } })
+        }
+        onToggleMapSearch={() =>
+          router.push({ pathname: "/list", params: { openMap: "1" } })
+        }
       />
     </View>
   );

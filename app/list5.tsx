@@ -10,24 +10,25 @@ import {
   ScrollView,
   Text,
   View,
-  useColorScheme,
 } from "react-native";
 import { useSelector } from "react-redux";
 import type { Post } from "../lib/api";
-import { Posts } from "../lib/api";
+import { Auth, Posts } from "../lib/api";
 
 export default function NoticeList() {
   const username = useSelector((s: RootState) => (s as RootState).auth.username);
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
+  const token = useSelector((s: RootState) => (s as RootState).auth.token);
+  const isLoggedIn = !!username && !!token;
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [adminLoading, setAdminLoading] = useState(false);
 
   const colors = {
-    background: isDark ? "#000" : "#fff",
-    card: isDark ? "#1c1c1e" : "#fff",
-    text: isDark ? "#fff" : "#000",
-    border: isDark ? "#333" : "#ddd",
+    background: "#E5C196",
+    card: "#fff",
+    text: "#000",
+    border: "#ddd",
     primary: "#4A6CF7",
-    subText: isDark ? "#aaa" : "#666",
+    subText: "#666",
   };
 
   const [items, setItems] = useState<Post[]>([]);
@@ -53,6 +54,26 @@ export default function NoticeList() {
       }
     })();
   }, []);
+
+  useEffect(() => {
+    (async () => {
+      // 비로그인/토큰 없음이면 관리자 아님으로 간주
+      if (!isLoggedIn || !username) {
+        setIsAdmin(false);
+        return;
+      }
+
+      try {
+        setAdminLoading(true);
+        const res = await Auth.getMyPageSummary(username);
+        setIsAdmin(res.status === 0 && !!res.admin_acknowledged);
+      } catch (e) {
+        setIsAdmin(false);
+      } finally {
+        setAdminLoading(false);
+      }
+    })();
+  }, [isLoggedIn, username]);
 
   const renderRow = (post: Post) => (
     <Pressable
@@ -123,8 +144,16 @@ export default function NoticeList() {
 
           <Pressable
             onPress={() => {
-              if (!username) {
+              if (!isLoggedIn) {
                 Alert.alert("알림", "로그인이 필요합니다.");
+                return;
+              }
+              if (adminLoading) {
+                Alert.alert("알림", "권한 확인 중입니다. 잠시만 기다려주세요.");
+                return;
+              }
+              if (!isAdmin) {
+                Alert.alert("알림", "관리자만 작성할 수 있습니다.");
                 return;
               }
               router.push("/write5");
@@ -133,11 +162,12 @@ export default function NoticeList() {
               paddingHorizontal: 12,
               paddingVertical: 7,
               borderRadius: 16,
-              backgroundColor: colors.primary,
+              backgroundColor: !isLoggedIn || adminLoading || !isAdmin ? "#9CA3AF" : colors.primary,
+              opacity: !isLoggedIn || adminLoading || !isAdmin ? 0.9 : 1,
             }}
           >
             <Text style={{ fontSize: 13, color: "#fff", fontWeight: "600" }}>
-              글 작성
+              {isLoggedIn ? (isAdmin ? "글 작성" : "관리자 전용") : "글 작성"}
             </Text>
           </Pressable>
         </View>

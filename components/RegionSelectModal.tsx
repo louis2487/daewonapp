@@ -5,7 +5,6 @@ import {
   Pressable,
   StyleSheet,
   Text,
-  useColorScheme,
   View,
 } from "react-native";
 
@@ -369,9 +368,6 @@ export default function RegionSelectModal({
     [],
   );
 
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
-
   useEffect(() => {
     if (!visible) return;
 
@@ -406,7 +402,7 @@ export default function RegionSelectModal({
     return () => sub.remove();
   }, [visible, step]);
 
-  const styles = makeStyles(isDark);
+  const styles = makeStyles();
 
   const toggleRegion = (prov: string, city: string) => {
     const p = (prov || "").trim();
@@ -565,11 +561,11 @@ export default function RegionSelectModal({
                   paddingVertical: 12,
                   borderRadius: 10,
                   borderWidth: 1,
-                  borderColor: isDark ? "#333" : "#ccc",
+                  borderColor: "#ccc",
                   alignItems: "center",
                 }}
               >
-                <Text style={{ fontWeight: "800", color: isDark ? "#fff" : "#000" }}>
+                <Text style={{ fontWeight: "800", color: "#000" }}>
                   초기화
                 </Text>
               </Pressable>
@@ -596,7 +592,7 @@ export default function RegionSelectModal({
   );
 }
 
-const makeStyles = (isDark: boolean) =>
+const makeStyles = () =>
   StyleSheet.create({
     overlay: {
       flex: 1,
@@ -606,7 +602,7 @@ const makeStyles = (isDark: boolean) =>
     },
     card: {
       width: "85%",
-      backgroundColor: isDark ? "#1c1c1e" : "#fff",
+      backgroundColor: "#fff",
       borderRadius: 14,
       padding: 16,
     },
@@ -618,16 +614,16 @@ const makeStyles = (isDark: boolean) =>
     },
     back: {
       fontSize: 18,
-      color: isDark ? "#fff" : "#000",
+      color: "#000",
     },
     title: {
       fontSize: 16,
       fontWeight: "700",
-      color: isDark ? "#fff" : "#000",
+      color: "#000",
     },
     desc: {
       fontSize: 12,
-      color: isDark ? "#aaa" : "#555",
+      color: "#555",
       marginBottom: 12,
     },
     grid: {
@@ -650,7 +646,7 @@ const makeStyles = (isDark: boolean) =>
     },
     itemText: {
       fontSize: 13,
-      color: isDark ? "#fff" : "#000",
+      color: "#000",
     },
     itemTextActive: {
       color: "#fff",

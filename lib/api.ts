@@ -6,8 +6,9 @@ import axios, {
   InternalAxiosRequestConfig
 } from "axios";
 import Constants from "expo-constants";
+import * as SecureStore from "expo-secure-store";
 import { store } from "../store";
-import { clearToken } from "../store/authSlice";
+import { clearToken, setToken } from "../store/authSlice";
 import type { RootState } from "../store/index";
 
 const extra: any =
@@ -38,9 +39,60 @@ api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
 
 api.interceptors.response.use(
   (res: AxiosResponse): AxiosResponse => res,
-  (error: AxiosError): Promise<never> => {
+  async (error: AxiosError): Promise<never> => {
     if (error?.response?.status === 401) {
-      store.dispatch(clearToken());
+      // 401이 "진짜 로그아웃"을 의미하지 않을 때가 있어(앱 초기 로딩/헤더 미첨부 타이밍 등)
+      // - Authorization 헤더가 없으면: SecureStore에서 세션을 복원해 1회 재시도
+      // - Authorization 헤더가 있거나, 앱이 로그인 상태라고 믿는 경우에만: 세션 정리
+      const originalConfig = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
+
+      // 원본 요청이 없으면 그대로 던짐
+      if (!originalConfig) return Promise.reject(error);
+
+      const hdrs =
+        originalConfig.headers instanceof AxiosHeaders
+          ? originalConfig.headers
+          : new AxiosHeaders(originalConfig.headers);
+      const authHeader = hdrs.get("Authorization") || hdrs.get("authorization");
+      const hasAuthHeader = Boolean(authHeader);
+
+      // 헤더가 없고 아직 재시도 전이면 SecureStore 세션 복원 후 재시도
+      if (!hasAuthHeader && !originalConfig._retry) {
+        originalConfig._retry = true;
+        try {
+          const [isLoginStr, username, token] = await Promise.all([
+            SecureStore.getItemAsync("isLogin"),
+            SecureStore.getItemAsync("username"),
+            SecureStore.getItemAsync("token"),
+          ]);
+          const isLogin = isLoginStr === "true";
+          if (isLogin && username && token) {
+            // store 세션도 함께 복원
+            store.dispatch(setToken({ token, username }));
+            const nextHeaders =
+              originalConfig.headers instanceof AxiosHeaders
+                ? originalConfig.headers
+                : new AxiosHeaders(originalConfig.headers);
+            nextHeaders.set("Authorization", `Bearer ${token}`);
+            originalConfig.headers = nextHeaders;
+            return api(originalConfig);
+          }
+        } catch {
+          // 복원 실패 시 아래에서 처리
+        }
+      }
+
+      const stateToken = (store.getState() as RootState).auth.token;
+      const shouldClearSession = hasAuthHeader || Boolean(stateToken);
+      if (shouldClearSession) {
+        // 토큰 만료/불일치로 판단될 때만: redux + SecureStore 모두 정리
+        Promise.all([
+          SecureStore.deleteItemAsync("isLogin"),
+          SecureStore.deleteItemAsync("username"),
+          SecureStore.deleteItemAsync("token"),
+        ]).catch(() => {});
+        store.dispatch(clearToken());
+      }
     }
     return Promise.reject(error);
   }
@@ -86,6 +138,17 @@ export type ReferralListItem = {
 export type ReferralListResponse = {
   status: number;
   items: ReferralListItem[];
+};
+
+export type ReferralRankingItem = {
+  rank: number;
+  nickname: string;
+  referral_count: number;
+};
+
+export type ReferralRankingResponse = {
+  status: number;
+  items: ReferralRankingItem[];
 };
 
 export type PointLedgerItem = {
@@ -362,6 +425,11 @@ export const Referral = {
     );
     return data ?? { status: 1, items: [] };
   },
+
+  ranking: async (): Promise<ReferralRankingResponse> => {
+    const { data } = await api.get(`/community/referrals/ranking`);
+    return data ?? { status: 1, items: [] };
+  },
 };
 
 export const Points = {
@@ -395,6 +463,26 @@ export const Cash = {
 export const Popup = {
   markSeenToday: async (): Promise<{ status: number; popup_last_seen_at?: string | null }> => {
     const { data } = await api.post("/community/popup/seen");
+    return data;
+  },
+};
+
+export type AppVersionCheckResponse = {
+  status: number;
+  platform: "android" | "ios";
+  current_version?: string | null;
+  latest_version: string;
+  min_supported_version: string;
+  force_update: boolean;
+  store_url?: string | null;
+  message?: string | null;
+};
+
+export const AppMeta = {
+  checkVersion: async (platform: "android" | "ios", current_version: string): Promise<AppVersionCheckResponse> => {
+    const { data } = await api.get<AppVersionCheckResponse>("/community/app/version", {
+      params: { platform, current_version },
+    });
     return data;
   },
 };
@@ -444,6 +532,7 @@ export const Posts = {
       limit?: number;
       province?: string;
       city?: string;
+      regions?: string; // 콤마로 구분된 복수 지역 코드
     }
   ): Promise<{ items: Post[]; next_cursor?: string }> => {
     const params: Record<string, any> = {};
@@ -453,10 +542,13 @@ export const Posts = {
     params.limit = opts?.limit ?? 100; // 기본값 100
     if (opts?.province) params.province = opts.province;
     if (opts?.city) params.city = opts.city;
+    if (opts?.regions) params.regions = opts.regions;
     try {
       const { data } = await api.get("/community/posts", { params });
       return data ?? { items: [], next_cursor: undefined };
-    } catch (e) {
+    } catch (e: any) {
+      // 401은 상위에서 세션 만료 처리할 수 있게 그대로 던짐
+      if (e?.response?.status === 401) throw e;
       return { items: [], next_cursor: undefined };
     }
   },
@@ -470,6 +562,7 @@ export const Posts = {
       limit?: number;
       province?: string;
       city?: string;
+      regions?: string; // 콤마로 구분된 복수 지역 코드
     }
   ): Promise<{ items: Post[]; next_cursor?: string }> => {
     const params: Record<string, any> = {};
@@ -480,11 +573,14 @@ export const Posts = {
     params.limit = opts?.limit ?? 100; // 기본값 100
     if (opts?.province) params.province = opts.province;
     if (opts?.city) params.city = opts.city;
+    if (opts?.regions) params.regions = opts.regions;
 
     try {
       const { data } = await api.get(`/community/posts/type/${postType}`, { params });
       return data ?? { items: [], next_cursor: undefined };
-    } catch (e) {
+    } catch (e: any) {
+      // 401은 상위에서 세션 만료 처리할 수 있게 그대로 던짐
+      if (e?.response?.status === 401) throw e;
       return { items: [], next_cursor: undefined };
     }
   },
@@ -595,8 +691,14 @@ export const Posts = {
     if (opts?.cursor) params.cursor = opts.cursor;
     if (opts?.limit) params.limit = opts.limit;
     if (opts?.status) params.status = opts.status;
-    const { data } = await api.get(`/community/posts/custom`, { params });
-    return data ?? { items: [], next_cursor: undefined };
+    try {
+      const { data } = await api.get(`/community/posts/custom`, { params });
+      return data ?? { items: [], next_cursor: undefined };
+    } catch (e: any) {
+      // 401은 상위에서 로그인 만료 처리할 수 있게 그대로 던짐
+      if (e?.response?.status === 401) throw e;
+      return { items: [], next_cursor: undefined };
+    }
   },
 };
 

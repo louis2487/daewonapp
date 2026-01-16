@@ -11,20 +11,25 @@ import {
   Text,
   TextInput,
   TouchableOpacity,
-  useColorScheme,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Posts } from "../lib/api";
+import type { RootState } from "@/store";
+import { useSelector } from "react-redux";
+import { Auth, Posts } from "../lib/api";
 
 export default function NoticeWrite() {
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEditMode = Boolean(id);
+
+  const token = useSelector((s: RootState) => (s as RootState).auth.token);
+  const reduxUsername = useSelector((s: RootState) => (s as RootState).auth.username);
+  const isLoggedIn = !!token && !!reduxUsername;
+  const [adminLoading, setAdminLoading] = useState(false);
+  const [isAdmin, setIsAdmin] = useState(false);
 
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [title, setTitle] = useState("");
@@ -32,11 +37,11 @@ export default function NoticeWrite() {
   const [loading, setLoading] = useState(false);
 
   const colors = {
-    background: isDark ? "#000000" : "#FFFFFF",
-    card: isDark ? "#1E1E1F" : "#FFFFFF",
-    text: isDark ? "#FFFFFF" : "#000000",
-    border: isDark ? "#333333" : "#DDDDDD",
-    subText: isDark ? "#AAAAAA" : "#666666",
+    background: "#FFFFFF",
+    card: "#FFFFFF",
+    text: "#000000",
+    border: "#DDDDDD",
+    subText: "#666666",
     primary: "#4A6CF7",
   };
 
@@ -58,6 +63,30 @@ export default function NoticeWrite() {
       setImageUri(res.assets[0].uri);
     }
   };
+
+  // 관리자만 작성 가능: 우회 진입(딥링크/직접 라우팅)도 차단
+  useEffect(() => {
+    (async () => {
+      if (!isLoggedIn || !reduxUsername) {
+        setIsAdmin(false);
+        return;
+      }
+      try {
+        setAdminLoading(true);
+        const res = await Auth.getMyPageSummary(reduxUsername);
+        const ok = res.status === 0 && !!res.admin_acknowledged;
+        setIsAdmin(ok);
+        if (!ok) {
+          alert("관리자만 작성할 수 있습니다.");
+          router.back();
+        }
+      } catch (e) {
+        setIsAdmin(false);
+      } finally {
+        setAdminLoading(false);
+      }
+    })();
+  }, [isLoggedIn, reduxUsername, router]);
 
   useEffect(() => {
     if (!id) return;
@@ -83,6 +112,8 @@ export default function NoticeWrite() {
 
     const username = await SecureStore.getItemAsync("username");
     if (!username) return alert("로그인 필요");
+    if (adminLoading) return alert("권한 확인 중입니다. 잠시만 기다려주세요.");
+    if (!isAdmin) return alert("관리자만 작성할 수 있습니다.");
 
     let imageUrl: string | undefined;
     if (imageUri && !imageUri.startsWith("http")) {
@@ -223,7 +254,7 @@ export default function NoticeWrite() {
           <View style={{ marginTop: 20 }}>
             <TouchableOpacity
               onPress={handleSubmit}
-              disabled={loading}
+              disabled={loading || adminLoading || !isAdmin}
               style={{
                 backgroundColor: colors.primary,
                 paddingVertical: 14,

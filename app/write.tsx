@@ -185,6 +185,14 @@ export default function PostWrite() {
 
   const placeholder = "#666";
 
+  const getLocalDateKey = () => {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`; // local timezone 기준
+  };
+
   useEffect(() => {
     if (id) {
       (async () => {
@@ -486,15 +494,33 @@ export default function PostWrite() {
       } else {
         await Posts.create(payload, username ?? "");
       }
-
-      router.back();
+      // 알림은 "등록/수정 성공" 이후에만 노출
+      if (id) {
+        Alert.alert("수정 완료", "수정이 완료되었습니다.", [
+          { text: "확인", onPress: () => router.back() },
+        ]);
+      } else {
+        // ✅ 하루 1회 등록 제한(Topbar에서 체크)용 로컬 플래그 저장
+        try {
+          await SecureStore.setItemAsync("lastPostCreateDate", getLocalDateKey());
+        } catch {
+          // ignore
+        }
+        Alert.alert("등록 완료", "구인글 등록 포인트 1000점 지급", [
+          { text: "확인", onPress: () => router.back() },
+        ]);
+      }
     } catch (e: any) {
       const msg =
         e?.response?.data?.detail ??
         e?.response?.data?.message ??
         e?.message ??
         "잠시 후 다시 시도해주세요";
-      Alert.alert("업로드 실패", msg);
+      const normalized =
+        typeof msg === "string" && msg.includes("하루") && msg.includes("등록")
+          ? "하루에 한번 등록 가능합니다.\n자정 12시가 지나면 등록 가능합니다."
+          : msg;
+      Alert.alert("업로드 실패", normalized);
     } finally {
       setSubmitting(false);
     }
@@ -519,35 +545,16 @@ export default function PostWrite() {
       void submit(selectedCardType);
       return;
     }
-    // 신규 등록: 사이드(유형 선택) 페이지 없이 바로 1유형으로 진행
+    // 신규 등록: 캐시 차감 없이, 무조건 1유형으로 등록
     setSelectedCardType(1);
-    confirmAndSubmit(1);
+    void submit(1);
   };
 
-  const confirmAndSubmit = (cardType: 1 | 2 | 3) => {
-    const cost = cardType === 1 ? 80000 : cardType === 2 ? 30000 : 0;
-    if (cost > 0 && cashBalance !== null && cashBalance < cost) {
-      Alert.alert("캐시 부족", `현재 캐시(${cashBalance.toLocaleString()}원)가 부족합니다.`);
-      return;
-    }
-
-    const typeLabel = cardType === 1 ? "유료 1유형" : cardType === 2 ? "유료 2유형" : "무료 3유형";
-    const body =
-      cost > 0
-        ? `${typeLabel}으로 등록합니다.\n등록 시 ${cost.toLocaleString()}원 캐시가 차감됩니다.`
-        : `${typeLabel}으로 등록합니다.\n무료 등록입니다.`;
-
-    Alert.alert("등록 확인", body, [
-      { text: "취소", style: "cancel" },
-      {
-        text: "등록",
-        onPress: () => {
-          setSelectedCardType(cardType);
-          setCardTypeSheetVisible(false);
-          void submit(cardType);
-        },
-      },
-    ]);
+  const confirmAndSubmit = (_cardType: 1 | 2 | 3) => {
+    // 요구사항: 구인글 등록은 캐시 차감 없이 "1유형"으로 고정, 확인 알림은 등록 성공 후에만
+    setSelectedCardType(1);
+    setCardTypeSheetVisible(false);
+    void submit(1);
   };
 
   const onPickWork = ({ address, lat, lng }: LocationSel) => {
@@ -1258,8 +1265,8 @@ export default function PostWrite() {
               opacity: submitting ? 0.6 : 1,
             }}
           >
-            <Text style={{ color: "#fff", fontWeight: "bold" }}>
-              {submitting ? (id ? "수정 중..." : "등록 중...") : (id ? "수정" : "게시")}
+            <Text style={{ color: "#fff", fontWeight: "bold", fontSize: 20 }}>
+              {submitting ? (id ? "수정 중..." : "등록 중...") : (id ? "수정" : "게\u00A0\u00A0시")}
             </Text>
           </TouchableOpacity>
         </Animated.ScrollView>

@@ -1,7 +1,7 @@
 import { Auth } from "@/lib/api";
 import { router } from "expo-router";
 import { useState } from "react";
-import { Alert, Text, TextInput, TouchableOpacity, View, useColorScheme } from "react-native";
+import { Alert, Text, TextInput, TouchableOpacity, View } from "react-native";
 
 const mobile = (value: string) => {
   const digits = value.replace(/[^0-9]/g, "");
@@ -23,12 +23,10 @@ export default function ResetPasswordScreen() {
   const [newPw2, setNewPw2] = useState("");
   const [saving, setSaving] = useState(false);
 
-  const colorScheme = useColorScheme();
-  const isDark = colorScheme === "dark";
   const colors = {
     background: "#E5C196",
-    card: isDark ? "#1c1c1e" : "#f9f9f9",
-    text: isDark ? "#fff" : "#000",
+    card: "#f9f9f9",
+    text: "#000",
     border: "#000",
     primary: "#4A6CF7",
   };
@@ -152,7 +150,7 @@ export default function ResetPasswordScreen() {
         <Text style={{ color: colors.text, marginBottom: 6 }}>아이디(닉네임)</Text>
         <TextInput
           placeholder="username"
-          placeholderTextColor={isDark ? "#888" : "#666"}
+          placeholderTextColor="#666"
           value={username}
           onChangeText={setUsername}
           autoCapitalize="none"
@@ -165,7 +163,7 @@ export default function ResetPasswordScreen() {
         <View style={inputRowStyle}>
           <TextInput
             placeholder="010-1234-5678"
-            placeholderTextColor={isDark ? "#888" : "#666"}
+            placeholderTextColor="#666"
             value={phoneNumber}
             onChangeText={(v) => {
               setPhoneNumber(mobile(v));
@@ -193,7 +191,7 @@ export default function ResetPasswordScreen() {
           <View style={inputRowStyle}>
             <TextInput
               placeholder="인증번호 6자리"
-              placeholderTextColor={isDark ? "#888" : "#666"}
+              placeholderTextColor="#666"
               value={phoneCode}
               onChangeText={(v) => setPhoneCode(v.replace(/[^0-9]/g, "").slice(0, 6))}
               keyboardType="number-pad"
@@ -215,7 +213,7 @@ export default function ResetPasswordScreen() {
         <Text style={{ color: colors.text, marginBottom: 6 }}>새 비밀번호</Text>
         <TextInput
           placeholder="새 비밀번호"
-          placeholderTextColor={isDark ? "#888" : "#666"}
+          placeholderTextColor="#666"
           value={newPw}
           onChangeText={setNewPw}
           secureTextEntry
@@ -227,7 +225,7 @@ export default function ResetPasswordScreen() {
         <Text style={{ color: colors.text, marginBottom: 6 }}>새 비밀번호 확인</Text>
         <TextInput
           placeholder="새 비밀번호 확인"
-          placeholderTextColor={isDark ? "#888" : "#666"}
+          placeholderTextColor="#666"
           value={newPw2}
           onChangeText={setNewPw2}
           secureTextEntry

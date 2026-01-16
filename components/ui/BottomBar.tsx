@@ -1,18 +1,20 @@
 import type { RootState } from "@/store";
-import { Province, setCity, setProvince } from "@/store/regionSlice";
+import { Province, setRegions } from "@/store/regionSlice";
 import { Ionicons } from '@expo/vector-icons';
 import { router } from "expo-router";
 
-import React, { useState } from "react";
-import { Alert, Pressable, Text, View, useColorScheme } from "react-native";
+import React, { useMemo, useState } from "react";
+import { Alert, Pressable, Text, View } from "react-native";
 import { Appbar } from "react-native-paper";
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useDispatch, useSelector } from "react-redux";
-import RegionSelectModal from "../RegionSelectModal";
+import CustomRegionMultiSelectModal, { type RegionObj } from "../CustomRegionMultiSelectModal";
 
 type Props = {
   onToggleMapSearch: () => void;
   mapSearchOpen?: boolean;
+  onPressRegionSearch?: () => void;
+  openRegionOnMount?: boolean;
 };
 
 // RegionSelectModal의 축약형을 Redux의 전체명으로 변환
@@ -41,40 +43,72 @@ const convertShortToFullProvince = (short: string): Province => {
 };
 
 
-export default function BottomBar({ onToggleMapSearch }: Props) {
+export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, openRegionOnMount }: Props) {
   const username = useSelector((s: RootState) => (s as RootState).auth.username)
   const dispatch = useDispatch();
   const [visible, setVisible] = useState(false);
-  const scheme = useColorScheme();
-  const isDark = scheme === "dark";
+  const didAutoOpenRegionRef = React.useRef(false);
   const TAB_ICON_SIZE = 24;
   const TAB_ICON_BOX_HEIGHT = 26;
 
-  const colors = {
-    background: isDark ? "#000" : "#fff",
-    card: isDark ? "#1c1c1e" : "#f9f9f9",
-    text: isDark ? "#fff" : "#000",
-    border: isDark ? "#333" : "#ddd",
-    primary: "#4A6CF7",
-    link: isDark ? "#90caf9" : "blue",
-  };
   const onClose = () => {
     setVisible(false);
   };
 
-  const handleRegionSelect = (province: string, city: string) => {
-    const fullProvince = convertShortToFullProvince(province);
-    dispatch(setProvince(fullProvince));
-    if (city) {
-      dispatch(setCity(city));
-    } else {
-      dispatch(setCity("전체"));
+  const handleApplyRegions = (regions: RegionObj[]) => {
+    const picked = (regions || []).filter(Boolean);
+    // 빈 선택/전체 선택은 전국(전체)로 normalize
+    if (picked.length === 0) {
+      dispatch(setRegions([{ province: "전체", city: "전체" }]));
+      return;
     }
+    const mapped = picked.map((r) => ({
+      province: convertShortToFullProvince(r.province),
+      city: (r.city || "전체").trim() || "전체",
+    }));
+    dispatch(setRegions(mapped));
   };
 
-  const { selectedProvince, selectedCity } = useSelector(
+  const { selectedProvince, selectedCity, selectedRegions } = useSelector(
     (s: RootState) => s.region
   );
+
+  const selectedRegionsForModal = useMemo<RegionObj[]>(() => {
+    // store는 정식명(서울특별시 등) → 모달은 축약형(서울 등)
+    const list = (selectedRegions && selectedRegions.length > 0)
+      ? selectedRegions
+      : [{ province: selectedProvince, city: selectedCity }];
+
+    if (list.some((r) => r.province === "전체")) return [{ province: "전체", city: "전체" }];
+    return list.map((r) => ({
+      province: convertRegionName(r.province),
+      city: r.city || "전체",
+    }));
+  }, [selectedProvince, selectedCity, selectedRegions]);
+
+  const regionButtonLabel = useMemo(() => {
+    const list = (selectedRegions && selectedRegions.length > 0)
+      ? selectedRegions
+      : [{ province: selectedProvince, city: selectedCity }];
+
+    if (list.some((r) => r.province === "전체")) return "지역검색";
+    if (list.length > 1) return `지역 ${list.length}개`;
+
+    // 1개 선택일 때만 기존 표기 유지
+    if (selectedProvince === "전체") return "지역검색";
+    if (selectedCity === "전체") return convertRegionName(selectedProvince);
+    return `${convertRegionName(selectedProvince)} ${selectedCity}`;
+  }, [selectedProvince, selectedCity, selectedRegions]);
+
+  // 외부 화면에서 /list?openRegion=1 로 들어온 경우 등,
+  // "지역검색" 모달을 한 번만 자동으로 띄우기 위한 옵션
+  React.useEffect(() => {
+    if (!openRegionOnMount) return;
+    if (didAutoOpenRegionRef.current) return;
+    if (!username) return;
+    didAutoOpenRegionRef.current = true;
+    setVisible(true);
+  }, [openRegionOnMount, username]);
 
   return (
     <SafeAreaView style={{ paddingBottom: 0 }} edges={['bottom']}>
@@ -89,36 +123,11 @@ export default function BottomBar({ onToggleMapSearch }: Props) {
               Alert.alert("알림", "로그인이 필요합니다.");
               return;
             }
-            router.push("/textsearch")
-          }}
-          style={{
-            flex: 1,
-            alignItems: "center",
-            justifyContent: "center",
-            paddingVertical: 10,
-            marginTop: -16,
-          }}
-        >
-          <View style={{ height: TAB_ICON_BOX_HEIGHT, justifyContent: "center" }}>
-            <Ionicons
-              name="search"
-              size={TAB_ICON_SIZE}
-              color="white"
-              style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE }}
-            />
-          </View>
-          <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
-            제목검색
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => {
-            if (!username) {
-              Alert.alert("알림", "로그인이 필요합니다.");
+            if (onPressRegionSearch) {
+              onPressRegionSearch();
               return;
             }
-            setVisible(true)
+            setVisible(true);
           }}
 
           style={{
@@ -145,11 +154,7 @@ export default function BottomBar({ onToggleMapSearch }: Props) {
             color: "white",
             marginTop: selectedProvince === "전체" ? 0 : -8,
           }}>
-            {selectedProvince === "전체"
-              ? "지역검색"
-              : selectedCity === "전체"
-                ? convertRegionName(selectedProvince)
-                : `${convertRegionName(selectedProvince)} ${selectedCity}`}
+            {regionButtonLabel}
           </Text>
         </Pressable>
 
@@ -184,7 +189,13 @@ export default function BottomBar({ onToggleMapSearch }: Props) {
         </Pressable>
 
         <Pressable
-          onPress={() => { router.push("/like") }}
+          onPress={() => {
+            if (!username) {
+              Alert.alert("알림", "로그인이 필요합니다.");
+              return;
+            }
+            router.push("/textsearch");
+          }}
           style={{
             flex: 1,
             alignItems: "center",
@@ -195,14 +206,14 @@ export default function BottomBar({ onToggleMapSearch }: Props) {
         >
           <View style={{ height: TAB_ICON_BOX_HEIGHT, justifyContent: "center" }}>
             <Ionicons
-              name="heart"
+              name="search"
               size={TAB_ICON_SIZE}
               color="white"
               style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE }}
             />
           </View>
           <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
-            관심현장
+            제목검색
           </Text>
         </Pressable>
 
@@ -239,13 +250,37 @@ export default function BottomBar({ onToggleMapSearch }: Props) {
             맞춤현장
           </Text>
         </Pressable>
+
+        <Pressable
+          onPress={() => { router.push("/like") }}
+          style={{
+            flex: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            paddingVertical: 10,
+            marginTop: -16,
+          }}
+        >
+          <View style={{ height: TAB_ICON_BOX_HEIGHT, justifyContent: "center" }}>
+            <Ionicons
+              name="heart"
+              size={TAB_ICON_SIZE}
+              color="white"
+              style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE }}
+            />
+          </View>
+          <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
+            관심현장
+          </Text>
+        </Pressable>
       </Appbar.Header>
 
       {/* 모달류는 Header children에서 분리해서 수평 간격(space-around) 계산을 방해하지 않게 처리 */}
-      <RegionSelectModal
+      <CustomRegionMultiSelectModal
         visible={visible}
         onClose={onClose}
-        onSelect={handleRegionSelect}
+        selectedRegions={selectedRegionsForModal}
+        onApply={handleApplyRegions}
       />
     </SafeAreaView>
 
