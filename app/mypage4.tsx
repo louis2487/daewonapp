@@ -12,6 +12,7 @@ import {
 } from "react-native";
 import AdminUsers from "../components/AdminUsers";
 import { Post, Posts, StatusType } from "../lib/api";
+import { getSession } from "../utils/session";
 
 const STATUS_TABS: (StatusType | "all")[] = ["all", "published", "closed"];
 
@@ -25,7 +26,6 @@ export default function MyPage4() {
     link: "blue",
   };
 
-  const [token, setToken] = useState<string | null>(null);
   const [me, setMe] = useState<string | null>(null);
   const [tab, setTab] = useState<(StatusType | "all")>("all");
   const [items, setItems] = useState<Post[]>([]);
@@ -36,12 +36,13 @@ export default function MyPage4() {
 
   useEffect(() => {
     (async () => {
-      const [u, t] = await Promise.all([
-        SecureStore.getItemAsync("username"),
-        SecureStore.getItemAsync("token"), 
-      ]);
-      setMe(u);
-      setToken(t);
+      const s = await getSession();
+      if (!s.isLogin || !s.username) {
+        Alert.alert("알림", "로그인이 필요합니다.");
+        router.replace("/login");
+        return;
+      }
+      setMe(s.username);
     })();
   }, []);
 
@@ -100,7 +101,7 @@ const fetchList = useCallback(
           const prev = items;
           setItems(prev.filter((i) => i.id !== post.id));
           try {
-            await Posts.remove(post.id, token!);
+            await Posts.remove(post.id);
           } catch {
             Alert.alert("오류", "삭제에 실패했습니다.");
             setItems(prev);
@@ -115,7 +116,7 @@ const fetchList = useCallback(
     const next = prev.map((p) => (p.id === post.id ? { ...p, status: "closed" } : p));
     setItems(next);
     try {
-      await Posts.changeStatus(post.id, "closed", token!);
+      await Posts.changeStatus(post.id, "closed");
     } catch {
       Alert.alert("오류", "마감 처리에 실패했습니다.");
       setItems(prev);
@@ -127,7 +128,7 @@ const fetchList = useCallback(
     const next = prev.map((p) => (p.id === post.id ? { ...p, status: "published" } : p));
     setItems(next);
     try {
-      await Posts.changeStatus(post.id, "published", token!);
+      await Posts.changeStatus(post.id, "published");
     } catch {
       Alert.alert("오류", "게시 처리에 실패했습니다.");
       setItems(prev);

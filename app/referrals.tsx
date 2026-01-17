@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, Text, View } from "react-native";
-import { Referral, type ReferralListItem } from "../lib/api";
+import { Auth, Referral, type ReferralListItem } from "../lib/api";
 
 export default function ReferralsScreen() {
   const { username } = useLocalSearchParams<{ username?: string }>();
@@ -21,6 +21,7 @@ export default function ReferralsScreen() {
 
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<ReferralListItem[]>([]);
+  const [referralCount, setReferralCount] = useState(0);
 
   const bonusRows = useMemo(
     () => [
@@ -43,12 +44,28 @@ export default function ReferralsScreen() {
     (async () => {
       try {
         setLoading(true);
-        const res = await Referral.listByReferrer(String(username));
-        if (res.status === 0) {
-          setItems(res.items || []);
-        } else {
-          setItems([]);
-        }
+        // "추천인 수" 기준을 referralranking.tsx와 동일하게: 서버 집계 referral_count 우선 사용
+        const [listRes, summaryRes] = await Promise.allSettled([
+          Referral.listByReferrer(String(username)),
+          Auth.getMyPageSummary(String(username)),
+        ]);
+
+        const nextItems =
+          listRes.status === "fulfilled" && listRes.value.status === 0 ? (listRes.value.items ?? []) : [];
+        setItems(nextItems);
+
+        const countFromList = nextItems.length;
+        const countFromSummary =
+          summaryRes.status === "fulfilled" && summaryRes.value.status === 0
+            ? (typeof (summaryRes.value as any).referral_count === "number"
+                ? (summaryRes.value as any).referral_count
+                : typeof (summaryRes.value as any).referralCount === "number"
+                  ? (summaryRes.value as any).referralCount
+                  : null)
+            : null;
+
+        // 요약에 값이 없으면(undefined) 목록 길이로 폴백
+        setReferralCount(countFromSummary ?? countFromList);
       } catch (e) {
         console.warn(e);
         Alert.alert("오류", "추천 회원 목록을 불러오지 못했습니다.");
@@ -84,7 +101,7 @@ export default function ReferralsScreen() {
             }}
           >
             <Text style={{ color: colors.primary, fontWeight: "800", fontSize: 14 }}>
-              총 {items.length}명
+              총 {referralCount}명
             </Text>
           </View>
         </View>
@@ -193,19 +210,44 @@ export default function ReferralsScreen() {
               overflow: "hidden",
             }}
           >
+            {/* 표 헤더 */}
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                paddingVertical: 12,
+                paddingHorizontal: 14,
+                backgroundColor: "#f8f9fa",
+                borderBottomWidth: 1,
+                borderBottomColor: colors.divider,
+              }}
+            >
+              <Text style={{ flex: 1, color: colors.primary, fontSize: 14, fontWeight: "600" }}>
+                닉네임
+              </Text>
+              <Text style={{ width: 110, textAlign: "right", color: colors.primary, fontSize: 14, fontWeight: "600" }}>
+                추천가입일
+              </Text>
+            </View>
+
             {items.map((it, idx) => (
               <View
                 key={String(it.id)}
                 style={{
                   paddingVertical: 12,
                   paddingHorizontal: 14,
-                  borderTopWidth: idx === 0 ? 0 : 1,
+                  borderTopWidth: 1,
                   borderTopColor: colors.divider,
                 }}
               >
-                <Text style={{ color: colors.text, fontSize: 15, fontWeight: "600" }}>
-                  닉네임 : {it.referred_username}   추천가입일 : {it.created_at ? it.created_at.slice(0, 10) : ""}
-                </Text>
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <Text style={{ flex: 1, color: colors.text, fontSize: 15, fontWeight: "600" }}>
+                    {it.referred_username}
+                  </Text>
+                  <Text style={{ width: 110, textAlign: "right", color: colors.text, fontSize: 15, fontWeight: "600" }}>
+                    {it.created_at ? it.created_at.slice(0, 10) : ""}
+                  </Text>
+                </View>
               </View>
             ))}
           </View>

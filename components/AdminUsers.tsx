@@ -1,9 +1,7 @@
 import * as FileSystem from "expo-file-system";
 import * as Sharing from "expo-sharing";
 import { Alert, Platform, Text, TouchableOpacity } from "react-native";
-import { useSelector } from "react-redux";
 import { API_URL } from "../lib/api";
-import { RootState } from "../store";
 
 async function saveToAndroidDownloads(localUri: string, filename: string) {
 
@@ -28,8 +26,6 @@ async function saveToAndroidDownloads(localUri: string, filename: string) {
 }
 
 export default function AndroidDownloadButton() {
-  const token = useSelector((s: RootState) => s.auth.token);
-
   const onPress = async () => {
     try {
       const url = `${API_URL}/community/users/export`;
@@ -39,7 +35,7 @@ export default function AndroidDownloadButton() {
       const { uri } = await FileSystem.downloadAsync(
         url,
         localUri,
-        { headers: { Authorization: `Bearer ${token}` } }
+        {}
       );
 
       if (Platform.OS === "android") {

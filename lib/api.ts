@@ -7,9 +7,6 @@ import axios, {
 } from "axios";
 import Constants from "expo-constants";
 import * as SecureStore from "expo-secure-store";
-import { store } from "../store";
-import { clearToken, setToken } from "../store/authSlice";
-import type { RootState } from "../store/index";
 
 const extra: any =
   (Constants.expoConfig as any)?.extra ??
@@ -22,78 +19,11 @@ export const api: AxiosInstance = axios.create({
   baseURL: API_URL,
   timeout: 10000,
 });
-api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
-  const token = (store.getState() as RootState).auth.token;
-
-  if (!config.headers) {
-    config.headers = new AxiosHeaders();
-  } else if (!(config.headers instanceof AxiosHeaders)) {
-    config.headers = new AxiosHeaders(config.headers);
-  }
-
-  if (token) {
-    (config.headers as AxiosHeaders).set("Authorization", `Bearer ${token}`);
-  }
-  return config;
-});
 
 api.interceptors.response.use(
   (res: AxiosResponse): AxiosResponse => res,
   async (error: AxiosError): Promise<never> => {
-    if (error?.response?.status === 401) {
-      // 401이 "진짜 로그아웃"을 의미하지 않을 때가 있어(앱 초기 로딩/헤더 미첨부 타이밍 등)
-      // - Authorization 헤더가 없으면: SecureStore에서 세션을 복원해 1회 재시도
-      // - Authorization 헤더가 있거나, 앱이 로그인 상태라고 믿는 경우에만: 세션 정리
-      const originalConfig = error.config as (InternalAxiosRequestConfig & { _retry?: boolean }) | undefined;
-
-      // 원본 요청이 없으면 그대로 던짐
-      if (!originalConfig) return Promise.reject(error);
-
-      const hdrs =
-        originalConfig.headers instanceof AxiosHeaders
-          ? originalConfig.headers
-          : new AxiosHeaders(originalConfig.headers);
-      const authHeader = hdrs.get("Authorization") || hdrs.get("authorization");
-      const hasAuthHeader = Boolean(authHeader);
-
-      // 헤더가 없고 아직 재시도 전이면 SecureStore 세션 복원 후 재시도
-      if (!hasAuthHeader && !originalConfig._retry) {
-        originalConfig._retry = true;
-        try {
-          const [isLoginStr, username, token] = await Promise.all([
-            SecureStore.getItemAsync("isLogin"),
-            SecureStore.getItemAsync("username"),
-            SecureStore.getItemAsync("token"),
-          ]);
-          const isLogin = isLoginStr === "true";
-          if (isLogin && username && token) {
-            // store 세션도 함께 복원
-            store.dispatch(setToken({ token, username }));
-            const nextHeaders =
-              originalConfig.headers instanceof AxiosHeaders
-                ? originalConfig.headers
-                : new AxiosHeaders(originalConfig.headers);
-            nextHeaders.set("Authorization", `Bearer ${token}`);
-            originalConfig.headers = nextHeaders;
-            return api(originalConfig);
-          }
-        } catch {
-          // 복원 실패 시 아래에서 처리
-        }
-      }
-
-      const stateToken = (store.getState() as RootState).auth.token;
-      const shouldClearSession = hasAuthHeader || Boolean(stateToken);
-      if (shouldClearSession) {
-        // 토큰 만료/불일치로 판단될 때만: redux + SecureStore 모두 정리
-        Promise.all([
-          SecureStore.deleteItemAsync("isLogin"),
-          SecureStore.deleteItemAsync("username"),
-          SecureStore.deleteItemAsync("token"),
-        ]).catch(() => {});
-        store.dispatch(clearToken());
-      }
-    }
+    // 로그인 유지 정책: isLogin 기반으로만 유지, 네트워크 401 등으로 자동 로그아웃/토큰 복원하지 않음.
     return Promise.reject(error);
   }
 );
@@ -196,6 +126,7 @@ export type MyPageSummaryResponse = {
   cash_balance?: number;
   admin_acknowledged?: boolean;
   referral_code?: string | null;
+  referral_count?: number; // 내가 추천한 회원 수
 };
 
 export type Post = {
@@ -341,7 +272,12 @@ export const Auth = {
   },
 
   logOut: async () => {
-    store.dispatch(clearToken());
+    // 토큰/Redux 기반 로그아웃은 사용하지 않음. isLogin 플래그만 false로 설정.
+    try {
+      await SecureStore.setItemAsync("isLogin", "false");
+    } catch {
+      // ignore
+    }
   },
 
   getUser: async (username: string): Promise<UserResponse> => {
@@ -388,6 +324,7 @@ export const Auth = {
           cash_balance: 0,
           admin_acknowledged: false,
           referral_code: null,
+          referral_count: 0,
         };
       }
       // 기본값 보장
@@ -399,6 +336,7 @@ export const Auth = {
         cash_balance: data.cash_balance ?? 0,
         admin_acknowledged: data.admin_acknowledged ?? false,
         referral_code: data.referral_code ?? null,
+        referral_count: data.referral_count ?? 0,
       };
     } catch (error: any) {
       console.error("getMyPageSummary error:", error?.response?.data || error?.message || error);
@@ -413,6 +351,7 @@ export const Auth = {
         cash_balance: 0,
         admin_acknowledged: false,
         referral_code: null,
+        referral_count: 0,
       };
     }
   },
@@ -635,19 +574,14 @@ export const Posts = {
     return data;
   },
 
-  changeStatus: async (id: number, status: StatusType, token: string): Promise<Post> => {
-    const { data } = await api.put(
-      `/community/posts/${id}`,
-      { status },
-      { headers: { Authorization: `Bearer ${token}` } }
-    );
+  // 토큰 기반 인증/헤더를 사용하지 않습니다.
+  changeStatus: async (id: number, status: StatusType): Promise<Post> => {
+    const { data } = await api.put(`/community/posts/${id}`, { status });
     return data;
   },
 
-  remove: async (id: number, token: string): Promise<{ ok: boolean; message: string }> => {
-    const { data } = await api.delete(`/community/posts/${id}`, {
-      headers: { Authorization: `Bearer ${token}` },
-    });
+  remove: async (id: number): Promise<{ ok: boolean; message: string }> => {
+    const { data } = await api.delete(`/community/posts/${id}`);
     return data;
   },
 

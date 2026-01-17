@@ -5,14 +5,14 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Animated, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, Animated, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, Text, TextInput, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 import BusinessPicker from "../components/BusinessMapPicker";
 import ScrollNavigator from "../components/ScrollNavigator";
 import NaverMap from "../components/ui/navermap";
 import WorkPicker from "../components/WorkMapPicker";
-import { Auth, Posts } from "../lib/api";
+import { Posts } from "../lib/api";
 import { RootState } from "../store";
 import { setBusinessLocation, setWorkLocation } from "../store/LocationSlice";
 import { buildKakaoMapUrl } from "../utils/map";
@@ -50,10 +50,7 @@ export default function PostWrite() {
   const [content, setContent] = useState("");
   const [imageUri, setImageUri] = useState<string | null>(null);
   const [title, setTitle] = useState("");
-  const [cardTypeSheetVisible, setCardTypeSheetVisible] = useState(false);
   const [selectedCardType, setSelectedCardType] = useState<1 | 2 | 3>(1);
-  const [cashBalance, setCashBalance] = useState<number | null>(null);
-  const [cashLoading, setCashLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const [contractFee, setContractFee] = useState<string | undefined>(undefined);
@@ -346,30 +343,6 @@ export default function PostWrite() {
     }
   }, [id]);
 
-  useEffect(() => {
-    if (!cardTypeSheetVisible) return;
-    (async () => {
-      try {
-        setCashLoading(true);
-        const username = await SecureStore.getItemAsync("username");
-        if (!username) {
-          setCashBalance(null);
-          return;
-        }
-        const summary = await Auth.getMyPageSummary(String(username));
-        if (summary?.status === 0) {
-          setCashBalance(summary.cash_balance ?? 0);
-        } else {
-          setCashBalance(null);
-        }
-      } catch {
-        setCashBalance(null);
-      } finally {
-        setCashLoading(false);
-      }
-    })();
-  }, [cardTypeSheetVisible]);
-
   const pickImage = async () => {
     const res = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: ['images'],
@@ -381,13 +354,17 @@ export default function PostWrite() {
   const submit = async (cardType: 1 | 2 | 3) => {
     if (submitting) return;
     setSubmitting(true);
-    const [isLogin, username] = await Promise.all([
+    const [isLoginStr, username] = await Promise.all([
       SecureStore.getItemAsync("isLogin"),
       SecureStore.getItemAsync("username"),
     ]);
 
     try {
-      if (!isLogin) {
+      if (isLoginStr !== "true") {
+        Alert.alert("로그인이 필요합니다");
+        return;
+      }
+      if (!username) {
         Alert.alert("로그인이 필요합니다");
         return;
       }
@@ -492,7 +469,7 @@ export default function PostWrite() {
       if (id) {
         await Posts.update(Number(id), payload);
       } else {
-        await Posts.create(payload, username ?? "");
+        await Posts.create(payload, username);
       }
       // 알림은 "등록/수정 성공" 이후에만 노출
       if (id) {
@@ -535,25 +512,17 @@ export default function PostWrite() {
       Alert.alert("확인", "상세 내용을 입력해주세요.");
       return;
     }
-    const isLogin = await SecureStore.getItemAsync("isLogin");
-    if (!isLogin) {
+    const isLoginStr = await SecureStore.getItemAsync("isLogin");
+    if (isLoginStr !== "true") {
       Alert.alert("로그인이 필요합니다");
       return;
     }
-    // 수정 모드에서는 결제 선택 없이 기존 card_type으로 업데이트만 수행
+    // 구인글 등록은 캐시/결제 로직 없이 바로 등록
     if (id) {
       void submit(selectedCardType);
       return;
     }
-    // 신규 등록: 캐시 차감 없이, 무조건 1유형으로 등록
     setSelectedCardType(1);
-    void submit(1);
-  };
-
-  const confirmAndSubmit = (_cardType: 1 | 2 | 3) => {
-    // 요구사항: 구인글 등록은 캐시 차감 없이 "1유형"으로 고정, 확인 알림은 등록 성공 후에만
-    setSelectedCardType(1);
-    setCardTypeSheetVisible(false);
     void submit(1);
   };
 
@@ -967,7 +936,7 @@ export default function PostWrite() {
                   <View key={role} style={{ marginBottom: 12 }}>
                     <Text style={[label, { marginBottom: 6 }]}>기타 (직접입력)</Text>
                     <TextInput
-                      placeholder="예) 알바, 용역"
+                      placeholder="예) 인포, 알바"
                       placeholderTextColor={placeholder}
                       value={otherRoleName}
                       onChangeText={setOtherRoleName}
@@ -1288,115 +1257,6 @@ export default function PostWrite() {
           thumbOpacity={1.0}
           barWidth={4}
         />
-
-        <Modal
-          transparent
-          visible={cardTypeSheetVisible}
-          animationType="fade"
-          onRequestClose={() => {
-            if (!submitting) setCardTypeSheetVisible(false);
-          }}
-        >
-          <Pressable
-            style={{
-              flex: 1,
-              backgroundColor: "rgba(0,0,0,0.4)",
-              justifyContent: "center",
-              alignItems: "flex-end",
-            }}
-            onPress={() => {
-              if (!submitting) setCardTypeSheetVisible(false);
-            }}
-          >
-            <Pressable
-              style={{
-                width: "82%",
-                height: "100%",
-                backgroundColor: colors.card,
-                padding: 16,
-                borderTopLeftRadius: 18,
-                borderBottomLeftRadius: 18,
-                borderLeftWidth: 1,
-                borderLeftColor: colors.border,
-              }}
-              onPress={(e) => e.stopPropagation()}
-            >
-              <View style={{ marginTop: 40 }}>
-                <Text style={{ fontSize: 18, fontWeight: "800", color: colors.text }}>
-                  등록 유형 선택
-                </Text>
-                <View style={{ marginTop: 8 }}>
-                  {cashLoading ? (
-                    <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                      <ActivityIndicator />
-                      <Text style={{ color: colors.subText }}>캐시 확인 중...</Text>
-                    </View>
-                  ) : (
-                    <Text style={{ color: colors.subText }}>
-                      현재 캐시: {cashBalance === null ? "-" : `${cashBalance.toLocaleString()}원`}
-                    </Text>
-                  )}
-                </View>
-
-                <View style={{ marginTop: 16, gap: 10 }}>
-                  {(
-                    [
-                      { ct: 1 as const, title: "유료 1유형", desc: "상단 노출/강조", price: 80000 },
-                      { ct: 2 as const, title: "유료 2유형", desc: "중간 노출/강조", price: 30000 },
-                      { ct: 3 as const, title: "무료 3유형", desc: "일반 등록", price: 0 },
-                    ] as const
-                  ).map((it) => {
-                    const active = selectedCardType === it.ct;
-                    return (
-                      <TouchableOpacity
-                        key={String(it.ct)}
-                        onPress={() => confirmAndSubmit(it.ct)}
-                        disabled={submitting}
-                        style={{
-                          borderWidth: 1,
-                          borderColor: active ? colors.primary : colors.border,
-                          backgroundColor: active ? "#EEF4FF" : colors.card,
-                          borderRadius: 14,
-                          padding: 14,
-                          opacity: submitting ? 0.6 : 1,
-                        }}
-                      >
-                        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-                          <Text style={{ color: colors.text, fontSize: 16, fontWeight: "800" }}>
-                            {it.title}
-                          </Text>
-                          <Text style={{ color: colors.primary, fontWeight: "900" }}>
-                            {it.price === 0 ? "무료" : `${it.price.toLocaleString()}원`}
-                          </Text>
-                        </View>
-                        <Text style={{ marginTop: 6, color: colors.subText, fontSize: 13 }}>
-                          {it.desc}
-                        </Text>
-                      </TouchableOpacity>
-                    );
-                  })}
-                </View>
-
-                <TouchableOpacity
-                  onPress={() => {
-                    if (!submitting) setCardTypeSheetVisible(false);
-                  }}
-                  style={{
-                    marginTop: 14,
-                    borderRadius: 14,
-                    paddingVertical: 12,
-                    alignItems: "center",
-                    borderWidth: 1,
-                    borderColor: colors.border,
-                  }}
-                  disabled={submitting}
-                >
-                  <Text style={{ color: colors.text, fontWeight: "800" }}>닫기</Text>
-                </TouchableOpacity>
-              </View>
-            </Pressable>
-          </Pressable>
-        </Modal>
 
         <WorkPicker
           visible={showWorkModal}

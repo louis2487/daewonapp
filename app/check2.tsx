@@ -330,7 +330,12 @@ const styles = StyleSheet.create({
   progressText: { fontSize: 14, color: "#000000" },
 
   actionBox: { paddingHorizontal: 12, paddingBottom: 18, gap: 6 },
-  checkRow: { flexDirection: "row", alignItems: "center", gap: 10, paddingHorizontal: 2 },
+  checkRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6, // 요청: 체크박스-텍스트 간격을 더 붙임
+    paddingHorizontal: 2,
+  },
   checkbox: {
     width: 20,
     height: 20,
@@ -343,8 +348,22 @@ const styles = StyleSheet.create({
   },
   checkboxDisabled: { backgroundColor: "#F3F4F6" },
   checkboxOn: { borderColor: "#4A6CF7", backgroundColor: "#4A6CF7" },
-  checkLabel: { fontSize: 15, color: "#000000", marginTop: 2 },
-  checkLabelTight: { fontSize: 15, color: "#000000", marginTop: 0 },
+  checkLabel: {
+    fontSize: 15,
+    lineHeight: 20,
+    color: "#000000",
+    marginTop: 0, // 요청: 네모박스/텍스트 세로 중앙 정렬 깨는 여백 제거
+    includeFontPadding: false, // Android: 폰트 상하 패딩 제거로 중앙 정렬 개선
+    textAlignVertical: "center",
+  },
+  checkLabelTight: {
+    fontSize: 15,
+    lineHeight: 20,
+    color: "#000000",
+    marginTop: 0,
+    includeFontPadding: false,
+    textAlignVertical: "center",
+  },
 
   primaryBtn: {
     height: 48,

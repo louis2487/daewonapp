@@ -1,5 +1,3 @@
-// app/notice-list.tsx
-import type { RootState } from "@/store";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
@@ -11,14 +9,13 @@ import {
   Text,
   View,
 } from "react-native";
-import { useSelector } from "react-redux";
 import type { Post } from "../lib/api";
 import { Auth, Posts } from "../lib/api";
+import { getSession } from "../utils/session";
 
 export default function NoticeList() {
-  const username = useSelector((s: RootState) => (s as RootState).auth.username);
-  const token = useSelector((s: RootState) => (s as RootState).auth.token);
-  const isLoggedIn = !!username && !!token;
+  const [username, setUsername] = useState<string | null>(null);
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
   const [adminLoading, setAdminLoading] = useState(false);
 
@@ -41,6 +38,12 @@ export default function NoticeList() {
   const paginatedItems = items.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   useEffect(() => {
+    (async () => {
+      const s = await getSession();
+      setIsLoggedIn(s.isLogin);
+      setUsername(s.username);
+    })();
+
     (async () => {
       try {
         setLoading(true);

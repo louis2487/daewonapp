@@ -1,15 +1,14 @@
-// components/NewsPreviewSection.tsx
-import type { RootState } from "@/store";
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Pressable, Text, View } from "react-native";
 import { Card } from "react-native-paper";
-import { useSelector } from "react-redux";
 import type { Post } from "../../lib/api";
 import { Posts } from "../../lib/api";
+import { getSession } from "../../utils/session";
 export default function NewsPreviewSection() {
-  const username = useSelector((s: RootState) => (s as RootState).auth.username)
+  const [isLogin, setIsLogin] = useState(false);
+  const [username, setUsername] = useState<string | null>(null);
 
   const colors = {
     background: "#fff",
@@ -37,6 +36,14 @@ export default function NewsPreviewSection() {
     })();
   }, []);
 
+  useEffect(() => {
+    (async () => {
+      const s = await getSession();
+      setIsLogin(s.isLogin);
+      setUsername(s.username);
+    })();
+  }, []);
+
   if (loading && items.length === 0) {
     return (
       <View style={{ paddingVertical: 0 }}>
@@ -52,7 +59,7 @@ export default function NewsPreviewSection() {
   return (
     <Pressable
       onPress={() => {
-        if (!username) {
+        if (!isLogin || !username) {
           Alert.alert("알림", "로그인이 필요합니다.");
           return;
         }

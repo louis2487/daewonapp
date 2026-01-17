@@ -17,7 +17,7 @@ import PostCard from "../components/ui/postcard";
 import PostCard2 from "../components/ui/postcard2";
 import PostCard3 from "../components/ui/postcard3";
 import { Auth, Points, Popup, Posts, type Post } from "../lib/api";
-import { setToken } from "../store/authSlice";
+import { getSession } from "../utils/session";
 
 const PAGE_SIZE = 100;
 const MAP_PAGE_SIZE = 500;
@@ -99,10 +99,8 @@ export default function Postlist() {
   const [exitConfirmVisible, setExitConfirmVisible] = useState(false);
   const [contentHeight, setContentHeight] = useState(1);
   const [layoutHeight, setLayoutHeight] = useState(1);
-  const authUsername = useSelector((s: RootState) => (s as RootState).auth.username);
-  const authToken = useSelector((s: RootState) => (s as RootState).auth.token);
-  const storedIsLogin = Boolean(authToken && authUsername);
-  const username = authUsername ?? undefined;
+  const [storedIsLogin, setStoredIsLogin] = useState(false);
+  const [username, setUsername] = useState<string | undefined>(undefined);
   const [items, setItems] = useState<Post[]>([]);
   // 지도검색(오버레이)은 지역검색 필터와 무관하게 항상 "전국" 데이터로 렌더링
   const [mapItems, setMapItems] = useState<Post[]>([]);
@@ -219,6 +217,15 @@ export default function Postlist() {
   }, [tickerLines.length, tickerY, TICKER_HEIGHT, TICKER_TRANSITION_MS, TICKER_DWELL_MS]);
   useFocusEffect(
     useCallback(() => {
+      // 로그인 상태는 isLogin 기준으로만 유지 (토큰/Redux 기반 판정 X)
+      let alive = true;
+      (async () => {
+        const s = await getSession();
+        if (!alive) return;
+        setStoredIsLogin(s.isLogin);
+        setUsername(s.username ?? undefined);
+      })();
+
       const sub = BackHandler.addEventListener("hardwareBackPress", () => {
         const now = Date.now();
 
@@ -247,7 +254,10 @@ export default function Postlist() {
         return true; // 기본 뒤로가기 막기
       });
 
-      return () => sub.remove();
+      return () => {
+        alive = false;
+        sub.remove();
+      };
     }, [mapSearchOpen])
   );
   const colors = {
@@ -258,26 +268,7 @@ export default function Postlist() {
     primary: "#4A6CF7",
     link: "blue",
   };
-  // 첫 화면 진입 시: SecureStore -> redux(auth) 세션 복원(전역 자동로그인)
-  // (RootLayout에서도 복원하지만, 첫화면 단독 진입/리로드에도 안전하게 한 번 더 보정)
-  useEffect(() => {
-    if (authToken && authUsername) return;
-    (async () => {
-      try {
-        const [isLoginStr, storedUsername, token] = await Promise.all([
-          SecureStore.getItemAsync("isLogin"),
-          SecureStore.getItemAsync("username"),
-          SecureStore.getItemAsync("token"),
-        ]);
-        const isLogin = isLoginStr === "true";
-        if (isLogin && storedUsername && token) {
-          dispatch(setToken({ token, username: storedUsername }));
-        }
-      } catch {
-        // ignore
-      }
-    })();
-  }, [authToken, authUsername, dispatch]);
+  // 세션 복원(자동로그인)은 isLogin/username 기준으로만 동작합니다.
 
   // 외부 화면(맞춤현장/관심현장 등)에서 "지도검색" 버튼으로 진입 시
   // /list?openMap=1 형태로 들어오면 지도검색 오버레이를 자동으로 엽니다.

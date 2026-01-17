@@ -2,6 +2,7 @@ import type { RootState } from "@/store";
 import { Province, setRegions } from "@/store/regionSlice";
 import { Ionicons } from '@expo/vector-icons';
 import { router } from "expo-router";
+import * as SecureStore from "expo-secure-store";
 
 import React, { useMemo, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
@@ -44,12 +45,32 @@ const convertShortToFullProvince = (short: string): Province => {
 
 
 export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, openRegionOnMount }: Props) {
-  const username = useSelector((s: RootState) => (s as RootState).auth.username)
   const dispatch = useDispatch();
   const [visible, setVisible] = useState(false);
   const didAutoOpenRegionRef = React.useRef(false);
-  const TAB_ICON_SIZE = 24;
+  const [isLogin, setIsLogin] = useState(false);
+  const [storedUsername, setStoredUsername] = useState<string | null>(null);
+  // 하단바 탭(아이콘/라벨) 크기 통일: 기존(24/13)에서 -1
+  const TAB_ICON_SIZE = 23;
   const TAB_ICON_BOX_HEIGHT = 26;
+  const TAB_LABEL_FONT_SIZE = 12;
+
+  // 로그인 판정은 SecureStore의 isLogin("true")만 사용 (토큰/Redux 기반 판정 X)
+  React.useEffect(() => {
+    (async () => {
+      try {
+        const [isLoginStr, u] = await Promise.all([
+          SecureStore.getItemAsync("isLogin"),
+          SecureStore.getItemAsync("username"),
+        ]);
+        setIsLogin(isLoginStr === "true");
+        setStoredUsername(u ?? null);
+      } catch {
+        setIsLogin(false);
+        setStoredUsername(null);
+      }
+    })();
+  }, []);
 
   const onClose = () => {
     setVisible(false);
@@ -105,10 +126,10 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, open
   React.useEffect(() => {
     if (!openRegionOnMount) return;
     if (didAutoOpenRegionRef.current) return;
-    if (!username) return;
+    if (!isLogin) return;
     didAutoOpenRegionRef.current = true;
     setVisible(true);
-  }, [openRegionOnMount, username]);
+  }, [openRegionOnMount, isLogin]);
 
   return (
     <SafeAreaView style={{ paddingBottom: 0 }} edges={['bottom']}>
@@ -119,7 +140,7 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, open
       }}>
         <Pressable
           onPress={() => {
-            if (!username) {
+            if (!isLogin) {
               Alert.alert("알림", "로그인이 필요합니다.");
               return;
             }
@@ -149,7 +170,7 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, open
             </View>
           )}
           <Text style={{ 
-            fontSize: 13, 
+            fontSize: TAB_LABEL_FONT_SIZE, 
             fontWeight: "bold", 
             color: "white",
             marginTop: selectedProvince === "전체" ? 0 : -8,
@@ -161,7 +182,7 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, open
 
         <Pressable
           onPress={() => {
-            if (!username) {
+            if (!isLogin) {
               Alert.alert("알림", "로그인이 필요합니다.");
               return;
             }
@@ -183,14 +204,14 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, open
               style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE }}
             />
           </View>
-          <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
+          <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
             지도검색
           </Text>
         </Pressable>
 
         <Pressable
           onPress={() => {
-            if (!username) {
+            if (!isLogin) {
               Alert.alert("알림", "로그인이 필요합니다.");
               return;
             }
@@ -212,14 +233,14 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, open
               style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE }}
             />
           </View>
-          <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
+          <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
             제목검색
           </Text>
         </Pressable>
 
         <Pressable
           onPress={() => {
-            if (!username) {
+            if (!isLogin) {
               Alert.alert("알림", "로그인이 필요합니다.");
               return;
             }
@@ -246,7 +267,7 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, open
               style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE,marginTop: 0 }}
             />
           </View>
-          <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
+          <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
             맞춤현장
           </Text>
         </Pressable>
@@ -269,7 +290,7 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, open
               style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE }}
             />
           </View>
-          <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
+          <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
             관심현장
           </Text>
         </Pressable>

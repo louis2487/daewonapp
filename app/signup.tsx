@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useRef, useState } from "react";
@@ -16,6 +17,8 @@ const mobile = (value: string) => {
 export default function SignupScreen() {
   const [password, setPassword] = useState("");
   const [password_confirm, setPassword_confirm] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
   const [username, setUserName] = useState("");
   const [name, setName] = useState("");
   const [phoneNumber, setPhoneNumber] = useState("");
@@ -379,30 +382,58 @@ export default function SignupScreen() {
 
         <View>
           <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>비밀번호</Text>
-          <TextInput
-            placeholder="password"
-            placeholderTextColor="#666"
-            value={password}
-            onChangeText={setPassword}
-            style={inputStyle}
-          />
+          <View style={inputRowStyle}>
+            <TextInput
+              placeholder="password"
+              placeholderTextColor="#666"
+              value={password}
+              onChangeText={setPassword}
+              secureTextEntry={!showPassword}
+              style={{ flex: 1, padding: 12, color: colors.text }}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <TouchableOpacity
+              onPress={() => setShowPassword((v) => !v)}
+              accessibilityRole="button"
+              accessibilityLabel={showPassword ? "비밀번호 숨기기" : "비밀번호 표시"}
+              style={{ paddingHorizontal: 12, paddingVertical: 10 }}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons name={showPassword ? "eye-off" : "eye"} size={20} color="#111" />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View>
           <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>비밀번호 확인</Text>
-          <TextInput
-            placeholder="password confirm"
-            placeholderTextColor="#666"
-            value={password_confirm}
-            onChangeText={setPassword_confirm}
-            style={inputStyle}
-          />
+          <View style={inputRowStyle}>
+            <TextInput
+              placeholder="password confirm"
+              placeholderTextColor="#666"
+              value={password_confirm}
+              onChangeText={setPassword_confirm}
+              secureTextEntry={!showPasswordConfirm}
+              style={{ flex: 1, padding: 12, color: colors.text }}
+              autoCapitalize="none"
+              autoCorrect={false}
+            />
+            <TouchableOpacity
+              onPress={() => setShowPasswordConfirm((v) => !v)}
+              accessibilityRole="button"
+              accessibilityLabel={showPasswordConfirm ? "비밀번호 확인 숨기기" : "비밀번호 확인 표시"}
+              style={{ paddingHorizontal: 12, paddingVertical: 10 }}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Ionicons name={showPasswordConfirm ? "eye-off" : "eye"} size={20} color="#111" />
+            </TouchableOpacity>
+          </View>
         </View>
 
         <View>
           <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>성함</Text>
           <TextInput
-            placeholder="김대원"
+            placeholder="홍길동"
             placeholderTextColor="#666"
             value={name}
             onChangeText={setName}

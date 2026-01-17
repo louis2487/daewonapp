@@ -3,6 +3,27 @@ import React, { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Alert, ScrollView, Text, View } from "react-native";
 import { Cash, type CashLedgerItem } from "../lib/api";
 
+const pad2 = (n: number) => String(n).padStart(2, "0");
+
+/**
+ * ISO8601(UTC/Z 또는 offset 포함) 시간을 KST(UTC+9) 기준 "YYYY-MM-DD HH:mm:ss" 로 표시.
+ * - 기기 로컬 타임존과 무관하게 항상 KST 기준으로 표기됩니다.
+ */
+const formatKstDatetime = (iso?: string | null) => {
+  if (!iso) return "";
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) return String(iso).slice(0, 19).replace("T", " ");
+
+  const kst = new Date(ms + 9 * 60 * 60 * 1000);
+  const y = kst.getUTCFullYear();
+  const m = pad2(kst.getUTCMonth() + 1);
+  const d = pad2(kst.getUTCDate());
+  const hh = pad2(kst.getUTCHours());
+  const mm = pad2(kst.getUTCMinutes());
+  const ss = pad2(kst.getUTCSeconds());
+  return `${y}-${m}-${d} ${hh}:${mm}:${ss}`;
+};
+
 const formatAmount = (n: number) => {
   const v = Number(n || 0);
   const sign = v > 0 ? "+" : "";
@@ -137,7 +158,7 @@ export default function CashScreen() {
                       {displayReason(it.reason)}
                     </Text>
                     <Text style={{ color: colors.subText, fontSize: 12, marginTop: 2 }}>
-                      {it.created_at ? it.created_at.slice(0, 19).replace("T", " ") : ""}
+                      {formatKstDatetime(it.created_at)}
                     </Text>
                   </View>
                   <Text

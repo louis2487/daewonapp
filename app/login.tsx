@@ -1,14 +1,11 @@
 import { Auth } from "@/lib/api";
-import { setToken } from "@/store/authSlice";
 import * as Notifications from "expo-notifications";
 import { Link, router } from "expo-router";
 import * as SecureStore from 'expo-secure-store';
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Platform, Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
-import { useDispatch } from "react-redux";
 
 export default function LoginScreen() {
-  const dispatch = useDispatch();
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [pushToken, setPushToken] = useState<string | null>(null);
@@ -31,20 +28,17 @@ export default function LoginScreen() {
     try {
       const res = await Auth.logIn(username, password, pushToken ?? undefined);
 
-      if (!res?.token) throw new Error("NO_TOKEN");
       Alert.alert("알림", "로그인 성공!");
       await Promise.all([
         SecureStore.setItemAsync('isLogin', 'true'),
         SecureStore.setItemAsync('username', username),
-        SecureStore.setItemAsync("token", res.token),
       ]);
-      dispatch(setToken({ token: res.token, username: username }));
       router.replace("/list");
     } catch (e: any) {
       Alert.alert("푸시 토큰 확인", `pushToken: ${pushToken}`);
       Alert.alert("로그인 실패", e?.response?.data?.detail ?? "아이디 또는 비밀번호를 확인하세요");
     }
-  }, [username, password, dispatch, router]);
+  }, [username, password, router]);
 
   return (
     <View style={{ padding: 20, gap: 16, backgroundColor: colors.background, flex: 1 }}>

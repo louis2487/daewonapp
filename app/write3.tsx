@@ -8,6 +8,7 @@ import {
     KeyboardAvoidingView,
     Platform,
     SafeAreaView,
+    ScrollView,
     Text,
     TextInput,
     TouchableOpacity,
@@ -154,11 +155,17 @@ export default function SimplePostCreate() {
     return (
         <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
             <KeyboardAvoidingView
-                behavior={Platform.OS === "ios" ? "padding" : undefined}
-                keyboardVerticalOffset={insets.bottom + 20}
+                behavior={Platform.OS === "ios" ? "padding" : "height"}
+                // ✅ idpostcard3.tsx 와 동일한 키보드 오프셋 로직 적용
+                keyboardVerticalOffset={Platform.OS === "ios" ? 20 : 90}
                 style={{ flex: 1 }}
             >
-                <View style={{ flex: 1, padding: 16 }}>
+                <ScrollView
+                    style={{ flex: 1 }}
+                    contentContainerStyle={{ flexGrow: 1, padding: 16, paddingBottom: 120 }}
+                    keyboardShouldPersistTaps="handled"
+                    keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+                >
                     <Text style={{ color: colors.text, marginBottom: 8, fontSize: 16 }}>
                         제목
                     </Text>
@@ -242,7 +249,17 @@ export default function SimplePostCreate() {
                         value={content}
                         onChangeText={setContent}
                         multiline
-                        style={[inputStyle, { minHeight: 200, textAlignVertical: "top", fontSize: 15, }]}
+                        // 입력이 길어져도 박스 높이는 고정 + 내부 스크롤
+                        scrollEnabled
+                        numberOfLines={10}
+                        style={[
+                            inputStyle,
+                            {
+                                height: 220,
+                                textAlignVertical: "top",
+                                fontSize: 15,
+                            },
+                        ]}
                     />
 
                     {/* 등록 or 수정 버튼 */}
@@ -263,7 +280,7 @@ export default function SimplePostCreate() {
                             </Text>
                         </TouchableOpacity>
                     </View>
-                </View>
+                </ScrollView>
             </KeyboardAvoidingView>
         </SafeAreaView>
     );

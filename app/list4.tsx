@@ -1,5 +1,4 @@
 // app/list4.tsx
-import type { RootState } from "@/store";
 import { router } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
@@ -16,9 +15,9 @@ import {
 } from "react-native";
 import { PanGestureHandler, State, type PanGestureHandlerStateChangeEvent } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useSelector } from "react-redux";
 import ScrollNavigator from "../components/ScrollNavigator";
 import { Posts, type Post } from "../lib/api";
+import { getSession } from "../utils/session";
 
 const { width } = Dimensions.get("window");
 
@@ -37,7 +36,8 @@ function mapJobToCategory(job?: string | null): MainCategory {
   return "광고";
 }
 export default function AdScreen() {
-  const username = useSelector((s: RootState) => (s as RootState).auth.username)
+  const [isLogin, setIsLogin] = useState(false);
+  const [username, setUsername] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<MainCategory>("광고");
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
@@ -52,6 +52,12 @@ export default function AdScreen() {
   );
 
   useEffect(() => {
+    (async () => {
+      const s = await getSession();
+      setIsLogin(s.isLogin);
+      setUsername(s.username);
+    })();
+
     (async () => {
       try {
         setLoading(true);
@@ -77,7 +83,7 @@ export default function AdScreen() {
   );
   const handleChangeCategory = (c: Category) => {
     if (c === "광고하기") {
-      if (!username) {
+      if (!isLogin || !username) {
         Alert.alert("알림", "로그인이 필요합니다.");
         return;
       }

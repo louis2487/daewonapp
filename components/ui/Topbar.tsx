@@ -1,15 +1,14 @@
-import type { RootState } from "@/store";
 import { Ionicons } from '@expo/vector-icons';
 import * as Notifications from "expo-notifications";
-import { router } from "expo-router";
+import { router, usePathname } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { Appbar, Portal } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useSelector } from "react-redux";
 import { useModalBackHandler } from "../../hooks/useModalBackHandler";
 import { Notify } from "../../lib/api";
+import { getSession } from "../../utils/session";
 type NotificationItem = {
   id: number;
   title: string;
@@ -24,11 +23,16 @@ type NotificationItem = {
 };
 
 export default function TopBar() {
-  const username = useSelector((s: RootState) => (s as RootState).auth.username)
+  const [isLogin, setIsLogin] = useState(false);
+  const [username, setUsername] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
+  const pathname = usePathname();
   const [list, setList] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  // 상단바 탭(아이콘/라벨) 크기 통일: 기존(대부분 24/13)에서 -1
+  const TAB_ICON_SIZE = 23;
+  const TAB_LABEL_FONT_SIZE = 12;
 
   useModalBackHandler(open, () => setOpen(false));
 
@@ -40,13 +44,29 @@ export default function TopBar() {
     return `${y}-${m}-${day}`; // local timezone 기준
   };
 
+  const reloadSession = useCallback(async () => {
+    const s = await getSession();
+    setIsLogin(s.isLogin);
+    // 렌더 분기 기준을 isLogin으로 통일하기 위해, 비로그인일 땐 username을 로컬에서 확실히 비움
+    setUsername(s.isLogin ? s.username : null);
+    if (!s.isLogin) {
+      setOpen(false);
+      setList([]);
+      setUnreadCount(0);
+    }
+  }, []);
+
+  useEffect(() => {
+    reloadSession();
+  }, [pathname, reloadSession]);
+
   useEffect(() => {
     if (open) {
       loadNotifications();
     }
   }, [open]);
   useEffect(() => {
-    if (!username) return;
+    if (!isLogin || !username) return;
 
     const fetchBadge = async () => {
       try {
@@ -58,9 +78,9 @@ export default function TopBar() {
     };
 
     fetchBadge();
-  }, [username]);
+  }, [isLogin, username]);
   const loadNotifications = async () => {
-    if (!username) return;
+    if (!isLogin || !username) return;
     try {
       const data = await Notify.getUnreadNotifications(username);
       setList(data);
@@ -70,9 +90,14 @@ export default function TopBar() {
   };
 
   const onPressNotification = async (item: NotificationItem) => {
+    if (!isLogin || !username) {
+      Alert.alert("알림", "로그인이 필요합니다.");
+      setOpen(false);
+      return;
+    }
     await Notify.markNotificationRead(item.id);
 
-    const count = await Notify.getUnreadCount(username??"");
+    const count = await Notify.getUnreadCount(username);
     await Notifications.setBadgeCountAsync(count);
 
     if (item.data?.post_id) {
@@ -87,10 +112,10 @@ export default function TopBar() {
   };
 
   useEffect(() => {
-    if (username) {
+    if (isLogin && username) {
       loadUnreadCount();
     }
-  }, [username, open]);
+  }, [isLogin, username, open]);
 
   const loadUnreadCount = async () => {
     try {
@@ -114,7 +139,7 @@ export default function TopBar() {
 
         <Pressable
           onPress={async () => {
-            if (!username) {
+            if (!isLogin || !username) {
               Alert.alert("알림", "로그인이 필요합니다.");
               return;
             }
@@ -141,8 +166,8 @@ export default function TopBar() {
             marginTop: -16,
           }}
         >
-          <Ionicons name="create" size={26} color="white" />
-          <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
+          <Ionicons name="create" size={TAB_ICON_SIZE} color="white" />
+          <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
             구인등록
           </Text>
         </Pressable>
@@ -157,8 +182,8 @@ export default function TopBar() {
             marginTop: -16,
           }}
         >
-          <Ionicons name="megaphone" size={24} color="white" />
-          <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
+          <Ionicons name="megaphone" size={TAB_ICON_SIZE} color="white" />
+          <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
             광고
           </Text>
         </Pressable>
@@ -173,15 +198,19 @@ export default function TopBar() {
             marginTop: -16,
           }}
         >
-          <Ionicons name="home" size={24} color="white" />
-          <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
+          <Ionicons name="home" size={TAB_ICON_SIZE} color="white" />
+          <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
             첫화면
           </Text>
         </Pressable>
 
-        {username ? (
+        {isLogin ? (
           <Pressable
             onPress={() => {
+              if (!username) {
+                Alert.alert("알림", "로그인이 필요합니다.");
+                return;
+              }
               setOpen((v) => !v);
             }}
             style={{
@@ -193,7 +222,7 @@ export default function TopBar() {
             }}
           >
             <View style={{ position: "relative", width: 26, height: 26, alignItems: "center", justifyContent: "center" }}>
-              <Ionicons name="notifications" size={26} color="white" />
+              <Ionicons name="notifications" size={TAB_ICON_SIZE} color="white" />
               {unreadCount > 0 && (
                 <View
                   style={{
@@ -211,13 +240,13 @@ export default function TopBar() {
                     borderColor: "#4B5A2A",
                   }}
                 >
-                  <Text style={{ color: "white", fontSize: 11, fontWeight: "bold" }}>
+                  <Text style={{ color: "white", fontSize: 10, fontWeight: "bold" }}>
                     {unreadCount}
                   </Text>
                 </View>
               )}
             </View>
-            <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
+            <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
               알림
             </Text>
           </Pressable>
@@ -232,8 +261,8 @@ export default function TopBar() {
               marginTop: -16,
             }}
           >
-            <Ionicons name="log-in" size={24} color="white" />
-            <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
+            <Ionicons name="log-in" size={TAB_ICON_SIZE} color="white" />
+            <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
               로그인
             </Text>
           </Pressable>
@@ -241,10 +270,8 @@ export default function TopBar() {
 
         <Pressable
           onPress={() => {
-            if (username)
-              router.push("/myboard");
-            else
-              router.push("/check2");
+            if (isLogin) router.push("/myboard");
+            else router.push("/check2");
           }}
           style={{
             flex: 1,
@@ -254,9 +281,9 @@ export default function TopBar() {
             paddingVertical: 10,
           }}
         >
-          <Ionicons name="person" size={24} color="white" />
-          <Text style={{ fontSize: 13, fontWeight: "bold", color: "white" }}>
-            {username ? "내 페이지" : "회원가입"}
+          <Ionicons name="person" size={TAB_ICON_SIZE} color="white" />
+          <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
+            {isLogin ? "내정보" : "회원가입"}
           </Text>
         </Pressable>
 

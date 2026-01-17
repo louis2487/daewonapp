@@ -188,8 +188,7 @@ export default function SimplePostDetail({ post }: Props) {
         style: "destructive",
         onPress: async () => {
           try {
-            const token = await SecureStore.getItemAsync("token");
-            await Posts.remove(post.id, token ?? "");
+            await Posts.remove(post.id);
 
             Alert.alert("완료", "게시글이 삭제되었습니다.");
 

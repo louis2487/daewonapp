@@ -40,10 +40,10 @@ export default function WorkMapPicker({
   }, [visible, onClose]);
 
   const html = useMemo(() => {
-    const initLat = work_lat;
-    const initLng = work_lng;
-    const initZoom = work_zoom;
-    const initAddr = work_address ?? "";
+    const initLat = initial?.lat ?? work_lat ?? 37.5665;
+    const initLng = initial?.lng ?? work_lng ?? 126.9780;
+    const initZoom = initial?.zoom ?? work_zoom ?? 16;
+    const initAddr = initial?.address ?? work_address ?? "";
 
 
     return `<!doctype html><html><head>
@@ -87,12 +87,32 @@ export default function WorkMapPicker({
       marker.setMap(map);
 
       var ps = new kakao.maps.services.Places();
+      var geocoder = new kakao.maps.services.Geocoder();
 
       function moveTo(lat, lng, zoom){
         var coord = new kakao.maps.LatLng(lat, lng);
         marker.setPosition(coord);
         map.setCenter(coord);
         if (typeof zoom === 'number') map.setLevel(levelFromZoom(zoom));
+      }
+
+      function reverseGeocode(lat, lng, fallback){
+        try{
+          geocoder.coord2Address(lng, lat, function(result, status){
+            if(status !== kakao.maps.services.Status.OK || !result || !result.length){
+              send('pick',{ address: fallback || '', lat: lat, lng: lng });
+              return;
+            }
+            var r0 = result[0] || {};
+            var road = r0.road_address && r0.road_address.address_name;
+            var addr = (road || (r0.address && r0.address.address_name) || fallback || '');
+            // 입력창에 반영
+            try{ document.getElementById('q').value = addr; }catch(e){}
+            send('pick',{ address: addr, lat: lat, lng: lng });
+          });
+        }catch(e){
+          send('pick',{ address: fallback || '', lat: lat, lng: lng });
+        }
       }
 
       function runSearch(){
@@ -117,7 +137,8 @@ export default function WorkMapPicker({
           moveTo(lat, lng, 17);
 
           var addr = p.road_address_name || p.address_name || query;
-          send('pick',{ address: addr, lat: lat, lng: lng });
+          // 검색 결과도 좌표 기준으로 역지오코딩을 한 번 더 수행(도로명 우선)
+          reverseGeocode(lat, lng, addr);
         });
       }
 
@@ -125,11 +146,21 @@ export default function WorkMapPicker({
       document.getElementById('q').addEventListener('keydown', function(e){
         if(e.key==='Enter') runSearch();
       });
+
+      // ✅ 지도 탭으로 위치 선택
+      kakao.maps.event.addListener(map, 'click', function(mouseEvent){
+        if(!mouseEvent || !mouseEvent.latLng) return;
+        var lat = mouseEvent.latLng.getLat();
+        var lng = mouseEvent.latLng.getLng();
+        if(!isFinite(lat) || !isFinite(lng)) return;
+        moveTo(lat, lng, 17);
+        reverseGeocode(lat, lng, '');
+      });
     });
   })();
   </script>
   </body></html>`;
-  }, [clientId, initial]);
+  }, [clientId, initial, work_address, work_lat, work_lng, work_zoom]);
 
   const handleMessage = (e: any) => {
     try {

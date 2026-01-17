@@ -14,9 +14,8 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { RootState } from "@/store";
-import { useSelector } from "react-redux";
 import { Auth, Posts } from "../lib/api";
+import { getSession } from "../utils/session";
 
 export default function NoticeWrite() {
   const insets = useSafeAreaInsets();
@@ -25,9 +24,8 @@ export default function NoticeWrite() {
   const { id } = useLocalSearchParams<{ id?: string }>();
   const isEditMode = Boolean(id);
 
-  const token = useSelector((s: RootState) => (s as RootState).auth.token);
-  const reduxUsername = useSelector((s: RootState) => (s as RootState).auth.username);
-  const isLoggedIn = !!token && !!reduxUsername;
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [sessionUsername, setSessionUsername] = useState<string | null>(null);
   const [adminLoading, setAdminLoading] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
 
@@ -64,16 +62,24 @@ export default function NoticeWrite() {
     }
   };
 
+  useEffect(() => {
+    (async () => {
+      const s = await getSession();
+      setIsLoggedIn(s.isLogin);
+      setSessionUsername(s.username);
+    })();
+  }, []);
+
   // 관리자만 작성 가능: 우회 진입(딥링크/직접 라우팅)도 차단
   useEffect(() => {
     (async () => {
-      if (!isLoggedIn || !reduxUsername) {
+      if (!isLoggedIn || !sessionUsername) {
         setIsAdmin(false);
         return;
       }
       try {
         setAdminLoading(true);
-        const res = await Auth.getMyPageSummary(reduxUsername);
+        const res = await Auth.getMyPageSummary(sessionUsername);
         const ok = res.status === 0 && !!res.admin_acknowledged;
         setIsAdmin(ok);
         if (!ok) {
@@ -86,7 +92,7 @@ export default function NoticeWrite() {
         setAdminLoading(false);
       }
     })();
-  }, [isLoggedIn, reduxUsername, router]);
+  }, [isLoggedIn, sessionUsername, router]);
 
   useEffect(() => {
     if (!id) return;

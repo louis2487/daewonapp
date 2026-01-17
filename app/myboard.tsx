@@ -1,4 +1,3 @@
-import { clearToken } from "@/store/authSlice";
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
 import * as FileSystem from "expo-file-system";
 import { router } from "expo-router";
@@ -7,11 +6,10 @@ import * as Sharing from "expo-sharing";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Animated, Linking, Modal, Platform, Pressable, Share, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import ScrollNavigator from "../components/ScrollNavigator";
 import UserGradeBadge from "../components/ui/UserGradeBadge";
 import { API_URL, Auth, type MyPageSummaryResponse } from "../lib/api";
-import { RootState } from "../store";
 import { getUserGradeLabel } from "../utils/userGrade";
 
 async function saveToAndroidDownloads(localUri: string, filename: string) {
@@ -36,14 +34,15 @@ async function saveToAndroidDownloads(localUri: string, filename: string) {
 }
 export default function MyPagePreview() {
     const dispatch = useDispatch();
-    const token = useSelector((s: RootState) => s.auth.token);
     const insets = useSafeAreaInsets();
     const BOTTOM_BAR_HEIGHT = 61;
 
     const [username, setUsername] = useState<string | null>(null);
+    const [isLogin, setIsLogin] = useState(false);
 
     const [summary, setSummary] = useState<MyPageSummaryResponse | null>(null);
     const [referralModalVisible, setReferralModalVisible] = useState(false);
+    const referralCount = summary?.referral_count ?? 0;
 
     const scrollRef = useRef<any>(null);
     const scrollY = useRef(new Animated.Value(0)).current;
@@ -68,6 +67,7 @@ export default function MyPagePreview() {
         talks: summary?.posts.type3 ?? 0,
         ads: summary?.posts.type4 ?? 0,
     };
+    // 서버 집계값(referral_count) 기준으로 추천 인원수 표시 (referralranking.tsx와 동일 기준)
 
     const canSeeAdminMenu = !!summary && (summary.admin_acknowledged ?? false);
     const canSeeOwnerMenu =
@@ -76,9 +76,20 @@ export default function MyPagePreview() {
     useEffect(() => {
         (async () => {
             try {
-                const stored = await SecureStore.getItemAsync("username");
+                const [isLoginStr, stored] = await Promise.all([
+                    SecureStore.getItemAsync("isLogin"),
+                    SecureStore.getItemAsync("username"),
+                ]);
+                const ok = isLoginStr === "true";
+                setIsLogin(ok);
+                if (!ok) {
+                    Alert.alert("알림", "로그인이 필요합니다.");
+                    router.replace("/login");
+                    return;
+                }
                 if (!stored) {
-                    console.warn("myboard: username not found in SecureStore");
+                    Alert.alert("알림", "로그인이 필요합니다.");
+                    router.replace("/login");
                     return;
                 }
 
@@ -89,6 +100,12 @@ export default function MyPagePreview() {
                 console.log("myboard: getMyPageSummary response:", res);
                 
                 if (res.status === 0) {
+                    const referralCountFromSummary =
+                        typeof (res as any).referral_count === "number"
+                            ? (res as any).referral_count
+                            : typeof (res as any).referralCount === "number"
+                                ? (res as any).referralCount
+                                : 0;
                     setSummary({
                         status: res.status,
                         signup_date: res.signup_date,
@@ -99,6 +116,7 @@ export default function MyPagePreview() {
                         cash_balance: res.cash_balance ?? 0,
                         admin_acknowledged: res.admin_acknowledged ?? false,
                         referral_code: res.referral_code ?? null,
+                        referral_count: referralCountFromSummary,
                     });
                 } else {
                     console.error("myboard: getMyPageSummary failed with status:", res.status);
@@ -118,12 +136,9 @@ export default function MyPagePreview() {
                 text: "로그아웃",
                 style: "destructive",
                 onPress: async () => {
-                    await Promise.all([
-                        SecureStore.deleteItemAsync("isLogin"),
-                        SecureStore.deleteItemAsync("username"),
-                        SecureStore.deleteItemAsync("token"),
-                    ]);
-                    dispatch(clearToken());
+                    // 로그아웃 시에만 isLogin을 false로 저장 (삭제 X)
+                    await SecureStore.setItemAsync("isLogin", "false");
+                    setIsLogin(false);
                     router.replace("/list");
                 },
             },
@@ -149,10 +164,12 @@ export default function MyPagePreview() {
                             const res = await Auth.deleteUser(username);
 
                             if (res.status === 0) {
-                                await SecureStore.deleteItemAsync("username");
-                                await SecureStore.deleteItemAsync("token");
-                                await SecureStore.deleteItemAsync("isLogin");
-                                dispatch(clearToken());
+                                await Promise.all([
+                                    SecureStore.setItemAsync("isLogin", "false"),
+                                    SecureStore.deleteItemAsync("username"),
+                                    SecureStore.deleteItemAsync("token"),
+                                ]);
+                                setIsLogin(false);
 
                                 Alert.alert("탈퇴 완료", "회원 탈퇴가 정상적으로 처리되었습니다.");
 
@@ -220,11 +237,9 @@ export default function MyPagePreview() {
             const url = `${API_URL}/community/users/export`;
             const filename = `users_${Date.now()}.xlsx`;
             const localUri = FileSystem.documentDirectory + filename;
-            const authToken = token ?? (await SecureStore.getItemAsync("token"));
 
             const downloadRes = await FileSystem.downloadAsync(url, localUri, {
                 headers: {
-                    ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
                     Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                 },
             });
@@ -539,7 +554,7 @@ export default function MyPagePreview() {
                     />
                     <View style={{ flex: 1 }}>
                         <Text style={{ fontSize: 15, color: colors.text }}>
-                            내가 추천한 회원
+                            내가 추천한 회원 ({referralCount}명)
                         </Text>
                     </View>
                     <Ionicons

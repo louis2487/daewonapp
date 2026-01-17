@@ -17,7 +17,6 @@ import ForceUpdateModal from "../components/ui/ForceUpdateModal";
 import TopBar from "../components/ui/Topbar";
 import { AppMeta, Notify } from "../lib/api";
 import { store } from "../store";
-import { setToken } from "../store/authSlice";
 import { compareVersions } from "../utils/compareVersions";
 
 Notifications.setNotificationHandler({
@@ -83,18 +82,7 @@ export default function RootLayout() {
     })();
 
     // 자동로그인(세션 복원): SecureStore -> redux(auth)
-    (async () => {
-      const [isLoginStr, username, token] = await Promise.all([
-        SecureStore.getItemAsync("isLogin"),
-        SecureStore.getItemAsync("username"),
-        SecureStore.getItemAsync("token"),
-      ]);
-
-      const isLogin = isLoginStr === "true";
-      if (isLogin && username && token) {
-        store.dispatch(setToken({ token, username }));
-      }
-    })();
+    // 로그인 세션은 isLogin/username 기반으로만 유지합니다(토큰 기반 복원 X).
 
     (async () => {
       const lastResponse =

@@ -39,10 +39,10 @@ export default function BusinessMapPicker({
   }, [visible, onClose]);
 
   const html = useMemo(() => {
-    const initLat = business_lat;
-    const initLng = business_lng;
-    const initZoom = business_zoom;
-    const initAddr = business_address ?? "";
+    const initLat = initial?.lat ?? business_lat ?? 37.5665;
+    const initLng = initial?.lng ?? business_lng ?? 126.9780;
+    const initZoom = initial?.zoom ?? business_zoom ?? 16;
+    const initAddr = initial?.address ?? business_address ?? "";
 
     return `<!doctype html><html><head>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -85,12 +85,31 @@ export default function BusinessMapPicker({
       marker.setMap(map);
 
       var ps = new kakao.maps.services.Places();
+      var geocoder = new kakao.maps.services.Geocoder();
 
       function moveTo(lat, lng, zoom){
         var coord = new kakao.maps.LatLng(lat, lng);
         marker.setPosition(coord);
         map.setCenter(coord);
         if (typeof zoom === 'number') map.setLevel(levelFromZoom(zoom));
+      }
+
+      function reverseGeocode(lat, lng, fallback){
+        try{
+          geocoder.coord2Address(lng, lat, function(result, status){
+            if(status !== kakao.maps.services.Status.OK || !result || !result.length){
+              send('pick',{ address: fallback || '', lat: lat, lng: lng });
+              return;
+            }
+            var r0 = result[0] || {};
+            var road = r0.road_address && r0.road_address.address_name;
+            var addr = (road || (r0.address && r0.address.address_name) || fallback || '');
+            try{ document.getElementById('q').value = addr; }catch(e){}
+            send('pick',{ address: addr, lat: lat, lng: lng });
+          });
+        }catch(e){
+          send('pick',{ address: fallback || '', lat: lat, lng: lng });
+        }
       }
 
       function runSearch(){
@@ -115,7 +134,7 @@ export default function BusinessMapPicker({
           moveTo(lat, lng, 17);
 
           var addr = p.road_address_name || p.address_name || query;
-          send('pick',{ address: addr, lat: lat, lng: lng });
+          reverseGeocode(lat, lng, addr);
         });
       }
 
@@ -123,11 +142,21 @@ export default function BusinessMapPicker({
       document.getElementById('q').addEventListener('keydown', function(e){
         if(e.key==='Enter') runSearch();
       });
+
+      // ✅ 지도 탭으로 위치 선택
+      kakao.maps.event.addListener(map, 'click', function(mouseEvent){
+        if(!mouseEvent || !mouseEvent.latLng) return;
+        var lat = mouseEvent.latLng.getLat();
+        var lng = mouseEvent.latLng.getLng();
+        if(!isFinite(lat) || !isFinite(lng)) return;
+        moveTo(lat, lng, 17);
+        reverseGeocode(lat, lng, '');
+      });
     });
   })();
   </script>
   </body></html>`;
-  }, [clientId, initial]);
+  }, [clientId, initial, business_address, business_lat, business_lng, business_zoom]);
 
   const handleMessage = (e: any) => {
     try {
