@@ -3,6 +3,8 @@ import { Province, setRegions } from "@/store/regionSlice";
 import { Ionicons } from '@expo/vector-icons';
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
+import { Auth } from "@/lib/api";
+import { getSession } from "@/utils/session";
 
 import React, { useMemo, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
@@ -70,6 +72,36 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, open
         setStoredUsername(null);
       }
     })();
+  }, []);
+
+  const ensureLoginOrRedirect = React.useCallback(async (): Promise<boolean> => {
+    try {
+      const isLoginStr = await SecureStore.getItemAsync("isLogin");
+      const ok = isLoginStr === "true";
+      if (!ok) {
+        Alert.alert("알림", "로그인이 필요합니다.");
+        router.push("/login");
+      }
+      return ok;
+    } catch {
+      Alert.alert("알림", "로그인이 필요합니다.");
+      router.push("/login");
+      return false;
+    }
+  }, []);
+
+  const hasCustomSiteConfig = React.useCallback(async (username: string): Promise<boolean> => {
+    try {
+      const res = await Auth.getUser(username);
+      const inds = (res as any)?.user?.custom_industry_codes ?? [];
+      const regs = (res as any)?.user?.custom_region_codes ?? [];
+      const hasIndustry = Array.isArray(inds) && inds.map((s: any) => String(s ?? "").trim()).filter(Boolean).length > 0;
+      const hasRegion = Array.isArray(regs) && regs.map((s: any) => String(s ?? "").trim()).filter(Boolean).length > 0;
+      return hasIndustry || hasRegion;
+    } catch {
+      // 네트워크 등으로 확인 불가하면 "설정 화면"으로 보내 안전하게 처리
+      return false;
+    }
   }, []);
 
   const onClose = () => {
@@ -240,11 +272,19 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, open
 
         <Pressable
           onPress={() => {
-            if (!isLogin) {
-              Alert.alert("알림", "로그인이 필요합니다.");
-              return;
-            }
-            router.push("/customlike");
+            (async () => {
+              const ok = await ensureLoginOrRedirect();
+              if (!ok) return;
+              const s = await getSession();
+              const u = s.username;
+              if (!s.isLogin || !u) {
+                Alert.alert("알림", "로그인이 필요합니다.");
+                router.push("/login");
+                return;
+              }
+              const hasConfig = await hasCustomSiteConfig(u);
+              router.push(hasConfig ? "/customlike" : "/customsite");
+            })();
           }}
           style={{
             flex: 1,
@@ -273,7 +313,13 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, open
         </Pressable>
 
         <Pressable
-          onPress={() => { router.push("/like") }}
+          onPress={() => {
+            (async () => {
+              const ok = await ensureLoginOrRedirect();
+              if (!ok) return;
+              router.push("/like");
+            })();
+          }}
           style={{
             flex: 1,
             alignItems: "center",

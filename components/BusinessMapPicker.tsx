@@ -173,7 +173,7 @@ export default function BusinessMapPicker({
     <Modal visible={visible} animationType="slide" onRequestClose={onClose}>
       <SafeAreaView style={{ flex: 1 }}>
         <View style={{ height: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12 }}>
-          <Text style={{ fontSize: 16, fontWeight: "600" }}>주소 검색 & 위치 선택</Text>
+          <Text style={{ fontSize: 16, fontWeight: "600" }}>화면 터치시 자동 입력.</Text>
           <Pressable onPress={onClose}><Text style={{ color: "#007aff" }}>닫기</Text></Pressable>
         </View>
         <WebView

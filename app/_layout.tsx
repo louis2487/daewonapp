@@ -15,9 +15,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Provider } from 'react-redux';
 import ForceUpdateModal from "../components/ui/ForceUpdateModal";
 import TopBar from "../components/ui/Topbar";
-import { AppMeta, Notify } from "../lib/api";
+import { Notify } from "../lib/api";
 import { store } from "../store";
-import { compareVersions } from "../utils/compareVersions";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
@@ -41,46 +40,6 @@ export default function RootLayout() {
   const didShowReferralUnreadAlertsRef = useRef(false);
 
   useEffect(() => {
-    // 앱 시작 시 최신 버전 체크 → 필요 시 강제 업데이트 모달
-    (async () => {
-      // 개발 중에는 강제 업데이트로 막히지 않게 스킵
-      if (__DEV__) return;
-
-      try {
-        const os = Platform.OS;
-        if (os !== "android" && os !== "ios") return;
-
-        const currentVersion: string =
-          ((Constants.expoConfig as any)?.version as string) ??
-          ((Constants as any)?.manifest?.version as string) ??
-          "0.0.0";
-
-        const res = await AppMeta.checkVersion(os, currentVersion);
-        const latest = res?.latest_version ?? res?.min_supported_version;
-
-        const pkg = ((Constants.expoConfig as any)?.android?.package as string) ?? "com.smartgauge.bunyangpro";
-        const fallbackStoreUrl =
-          os === "android" ? `market://details?id=${encodeURIComponent(pkg)}` : null;
-
-        const storeUrl = res?.store_url ?? fallbackStoreUrl;
-        const needUpdate =
-          !!res?.force_update ||
-          (!!latest && compareVersions(currentVersion, latest) < 0);
-
-        if (needUpdate) {
-          setForceUpdateInfo({
-            currentVersion,
-            latestVersion: latest ?? null,
-            storeUrl,
-            message: res?.message ?? null,
-          });
-          setForceUpdateVisible(true);
-        }
-      } catch {
-        // 네트워크 실패 등은 업데이트 강제하지 않음
-      }
-    })();
-
     // 자동로그인(세션 복원): SecureStore -> redux(auth)
     // 로그인 세션은 isLogin/username 기반으로만 유지합니다(토큰 기반 복원 X).
 

@@ -1,18 +1,19 @@
-import type { RootState } from "@/store";
 import { useFocusEffect } from "@react-navigation/native";
 import { router } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Animated, FlatList, RefreshControl, Text, View } from "react-native";
-import { useSelector } from "react-redux";
+import { ActivityIndicator, Alert, Animated, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import ScrollNavigator from "../components/ScrollNavigator";
 import BottomBar from "../components/ui/BottomBar";
 import PostCard from "../components/ui/postcard";
-import type { Post } from "../lib/api";
-import { Posts } from "../lib/api";
+import { Auth, Posts, type Post } from "../lib/api";
+import { getSession } from "../utils/session";
 
 export default function CustomLikeScreen() {
-  const { username, token } = useSelector((state: RootState) => state.auth);
-  const isLogin = Boolean(username && token);
+  const [storedIsLogin, setStoredIsLogin] = useState(false);
+  const [storedUsername, setStoredUsername] = useState<string | null>(null);
+  const [hasCustomConditions, setHasCustomConditions] = useState(false);
+  const [conditionsLoading, setConditionsLoading] = useState(false);
+  const [conditionsChecked, setConditionsChecked] = useState(false);
   const [items, setItems] = useState<Post[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -31,12 +32,11 @@ export default function CustomLikeScreen() {
   const HEADER_FONT_SIZE = 14;
   const HEADER_FONT_WEIGHT = "600" as const;
 
-  const fetchCustomPosts = async (next?: string) => {
-    if (!isLogin) return;
+  const fetchCustomPosts = useCallback(async (username: string, next?: string) => {
     setLoading(true);
     try {
       const { items: fetched = [], next_cursor } = await Posts.listCustom({
-        username: username ?? undefined,
+        username,
         cursor: next,
         limit: 10,
         status: "published",
@@ -61,26 +61,71 @@ export default function CustomLikeScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  const checkConditions = useCallback(async (username: string): Promise<boolean> => {
+    try {
+      const res = await Auth.getUser(username);
+      const inds = (res as any)?.user?.custom_industry_codes ?? [];
+      const regs = (res as any)?.user?.custom_region_codes ?? [];
+      const hasIndustry = Array.isArray(inds) && inds.map((s: any) => String(s ?? "").trim()).filter(Boolean).length > 0;
+      const hasRegion = Array.isArray(regs) && regs.map((s: any) => String(s ?? "").trim()).filter(Boolean).length > 0;
+      return hasIndustry || hasRegion;
+    } catch {
+      return false;
+    }
+  }, []);
+
+  const reloadAll = useCallback(async () => {
+    const s = await getSession();
+    setStoredIsLogin(s.isLogin);
+    setStoredUsername(s.username);
+    setItems([]);
+    setCursor(null);
+
+    if (!s.isLogin || !s.username) {
+      setHasCustomConditions(false);
+      setConditionsChecked(true);
+      return;
+    }
+
+    setConditionsLoading(true);
+    try {
+      const has = await checkConditions(s.username);
+      setHasCustomConditions(has);
+      setConditionsChecked(true);
+      if (!has) return;
+      await fetchCustomPosts(s.username);
+    } finally {
+      setConditionsLoading(false);
+    }
+  }, [checkConditions, fetchCustomPosts]);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await fetchCustomPosts();
+    await reloadAll();
     setRefreshing(false);
   };
 
   useFocusEffect(
     useCallback(() => {
-      setItems([]);
-      setCursor(null);
-      fetchCustomPosts();
-    }, [isLogin, username])
+      let alive = true;
+      (async () => {
+        if (!alive) return;
+        await reloadAll();
+      })();
+      return () => {
+        alive = false;
+      };
+    }, [reloadAll])
   );
 
   const loadMore = async () => {
-    if (!loading && cursor) {
-      await fetchCustomPosts(cursor);
-    }
+    if (loading) return;
+    if (!cursor) return;
+    if (!storedIsLogin || !storedUsername) return;
+    if (!hasCustomConditions) return;
+    await fetchCustomPosts(storedUsername, cursor);
   };
 
   const getMetrics = useCallback(
@@ -91,7 +136,7 @@ export default function CustomLikeScreen() {
     [contentHeight, layoutHeight]
   );
 
-  if (!isLogin) {
+  if (!storedIsLogin) {
     return (
       <View style={{ flex: 1, backgroundColor: "#E5C196" }}>
         <View
@@ -137,7 +182,29 @@ export default function CustomLikeScreen() {
       </View>
 
       <View style={{ flex: 1 }}>
-        {loading && items.length === 0 ? (
+        {conditionsLoading && !conditionsChecked ? (
+          <ActivityIndicator size="large" style={{ marginTop: 40 }} />
+        ) : !hasCustomConditions ? (
+          <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 18, gap: 12 }}>
+            <Text style={{ textAlign: "center", color: "#555", fontWeight: "900", fontSize: 16, lineHeight: 22 }}>
+              맞춤현장 조건이 없습니다.
+              {"\n"}먼저 “맞춤현장 설정”에서 업종/지역을 선택해주세요.
+            </Text>
+            <Pressable
+              onPress={() => router.push("/customsite")}
+              style={{
+                paddingHorizontal: 16,
+                paddingVertical: 12,
+                borderRadius: 12,
+                backgroundColor: "#2F6BFF",
+                borderWidth: 1,
+                borderColor: "#000",
+              }}
+            >
+              <Text style={{ color: "#fff", fontWeight: "900" }}>맞춤현장 설정하러 가기</Text>
+            </Pressable>
+          </View>
+        ) : loading && items.length === 0 ? (
           <ActivityIndicator size="large" style={{ marginTop: 40 }} />
         ) : (
           <FlatList

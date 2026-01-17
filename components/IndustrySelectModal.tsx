@@ -54,8 +54,8 @@ export default function IndustrySelectModal({
         text: "#000",
         border: "#ddd",
         subText: "#666",
-        // 지역모달 느낌(올리브)로 가려면 이 색 유지
-        active: "#4B5A2A",
+        // 선택(활성) 색상: 파란색(맞춤현장 설정 UI와 통일)
+        active: "#4A6CF7",
     };
 
     const isCustomSelected = useMemo(() => {

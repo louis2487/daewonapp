@@ -1,18 +1,17 @@
-import type { RootState } from "@/store";
 import { useFocusEffect } from "@react-navigation/native";
 import { router } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Animated, FlatList, RefreshControl, Text, View } from "react-native";
-import { useSelector } from "react-redux";
 import ScrollNavigator from "../components/ScrollNavigator";
 import BottomBar from "../components/ui/BottomBar";
 import PostCard from "../components/ui/postcard";
 import type { Post } from "../lib/api";
 import { Posts } from "../lib/api";
+import { getSession } from "../utils/session";
 
 export default function LikedPostsScreen() {
-  const { username, token } = useSelector((state: RootState) => state.auth);
-  const isLogin = Boolean(username && token);
+  const [storedIsLogin, setStoredIsLogin] = useState(false);
+  const [storedUsername, setStoredUsername] = useState<string | null>(null);
   const [items, setItems] = useState<Post[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -31,15 +30,11 @@ export default function LikedPostsScreen() {
   const HEADER_FONT_SIZE = 14;
   const HEADER_FONT_WEIGHT = "600" as const;
 
-  const fetchLikedPosts = async (next?: string) => {
-    if (!isLogin) return;
+  const fetchLikedPosts = useCallback(async (username: string, next?: string) => {
+    if (!username) return;
     setLoading(true);
     try {
-      const { items: fetched = [], next_cursor } = await Posts.listLiked({
-        username: username!,
-        cursor: next,
-        limit: 10,
-      });
+      const { items: fetched = [], next_cursor } = await Posts.listLiked({ username, cursor: next, limit: 10 });
 
       const withLikedFlag = fetched.map((p: Post) => ({
         ...p,
@@ -67,26 +62,41 @@ export default function LikedPostsScreen() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   const onRefresh = async () => {
     setRefreshing(true);
-    await fetchLikedPosts();
+    if (storedIsLogin && storedUsername) {
+      await fetchLikedPosts(storedUsername);
+    }
     setRefreshing(false);
   };
 
   useFocusEffect(
     useCallback(() => {
-      setItems([]);
-      setCursor(null);
-      fetchLikedPosts();
-    }, [isLogin, username])
+      let alive = true;
+      (async () => {
+        const s = await getSession();
+        if (!alive) return;
+        setStoredIsLogin(s.isLogin);
+        setStoredUsername(s.isLogin ? s.username : null);
+        setItems([]);
+        setCursor(null);
+        if (s.isLogin && s.username) {
+          await fetchLikedPosts(s.username);
+        }
+      })();
+      return () => {
+        alive = false;
+      };
+    }, [fetchLikedPosts])
   );
 
   const loadMore = async () => {
-    if (!loading && cursor) {
-      await fetchLikedPosts(cursor);
-    }
+    if (loading) return;
+    if (!cursor) return;
+    if (!storedIsLogin || !storedUsername) return;
+    await fetchLikedPosts(storedUsername, cursor);
   };
 
   const getMetrics = useCallback(() => ({
@@ -94,7 +104,7 @@ export default function LikedPostsScreen() {
     layoutHeight,
   }), [contentHeight, layoutHeight]);
 
-  if (!isLogin) {
+  if (!storedIsLogin || !storedUsername) {
     return (
       <View style={{ flex: 1, backgroundColor: "#E5C196" }}>
         <View

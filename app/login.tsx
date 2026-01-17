@@ -35,10 +35,9 @@ export default function LoginScreen() {
       ]);
       router.replace("/list");
     } catch (e: any) {
-      Alert.alert("푸시 토큰 확인", `pushToken: ${pushToken}`);
       Alert.alert("로그인 실패", e?.response?.data?.detail ?? "아이디 또는 비밀번호를 확인하세요");
     }
-  }, [username, password, router]);
+  }, [username, password, pushToken, router]);
 
   return (
     <View style={{ padding: 20, gap: 16, backgroundColor: colors.background, flex: 1 }}>

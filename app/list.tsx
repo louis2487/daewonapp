@@ -3,6 +3,7 @@ import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 import type { RootState } from "@/store";
 import { setRegions } from "@/store/regionSlice";
 import { useFocusEffect } from "@react-navigation/native";
+import Constants from "expo-constants";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -11,13 +12,15 @@ import { useDispatch, useSelector } from "react-redux";
 import MapMaker from "../components/MapMaker";
 import ScrollNavigator from "../components/ScrollNavigator";
 import BottomBar from "../components/ui/BottomBar";
+import ForceUpdateModal from "../components/ui/ForceUpdateModal";
 import NewsPreviewSection from "../components/ui/newspreview";
 import PointEventModal from "../components/ui/PointEventModal";
 import PostCard from "../components/ui/postcard";
 import PostCard2 from "../components/ui/postcard2";
 import PostCard3 from "../components/ui/postcard3";
-import { Auth, Points, Popup, Posts, type Post } from "../lib/api";
+import { AppMeta, Auth, Points, Popup, Posts, type Post } from "../lib/api";
 import { getSession } from "../utils/session";
+import { compareVersions } from "../utils/compareVersions";
 
 const PAGE_SIZE = 100;
 const MAP_PAGE_SIZE = 500;
@@ -96,6 +99,14 @@ export default function Postlist() {
   const dispatch = useDispatch();
   const { openMap, openRegion } = useLocalSearchParams<{ openMap?: string; openRegion?: string }>();
   const didInitMapFromParamRef = useRef(false);
+  const didCheckForceUpdateRef = useRef(false);
+  const [forceUpdateVisible, setForceUpdateVisible] = useState(false);
+  const [forceUpdateInfo, setForceUpdateInfo] = useState<{
+    currentVersion?: string | null;
+    latestVersion?: string | null;
+    storeUrl?: string | null;
+    message?: string | null;
+  }>({});
   const [exitConfirmVisible, setExitConfirmVisible] = useState(false);
   const [contentHeight, setContentHeight] = useState(1);
   const [layoutHeight, setLayoutHeight] = useState(1);
@@ -217,6 +228,52 @@ export default function Postlist() {
   }, [tickerLines.length, tickerY, TICKER_HEIGHT, TICKER_TRANSITION_MS, TICKER_DWELL_MS]);
   useFocusEffect(
     useCallback(() => {
+      // 첫 화면 진입 시 최신 버전 체크 → 필요 시 강제 업데이트 모달
+      if (!didCheckForceUpdateRef.current) {
+        didCheckForceUpdateRef.current = true;
+        (async () => {
+          // 개발 중에는 강제 업데이트로 막히지 않게 스킵
+          if (__DEV__) return;
+          try {
+            const os = Platform.OS;
+            if (os !== "android" && os !== "ios") return;
+
+            const currentVersion: string =
+              ((Constants.expoConfig as any)?.version as string) ??
+              ((Constants as any)?.manifest?.version as string) ??
+              "0.0.0";
+
+            const res = await AppMeta.checkVersion(os, currentVersion);
+            const latest = res?.latest_version ?? res?.min_supported_version;
+
+            const pkg =
+              ((Constants.expoConfig as any)?.android?.package as string) ??
+              "com.smartgauge.bunyangpro";
+            const fallbackStoreUrl =
+              os === "android"
+                ? `market://details?id=${encodeURIComponent(pkg)}`
+                : null;
+
+            const storeUrl = res?.store_url ?? fallbackStoreUrl;
+            const needUpdate =
+              !!res?.force_update ||
+              (!!latest && compareVersions(currentVersion, latest) < 0);
+
+            if (needUpdate) {
+              setForceUpdateInfo({
+                currentVersion,
+                latestVersion: latest ?? null,
+                storeUrl,
+                message: res?.message ?? null,
+              });
+              setForceUpdateVisible(true);
+            }
+          } catch {
+            // 네트워크 실패 등은 업데이트 강제하지 않음
+          }
+        })();
+      }
+
       // 로그인 상태는 isLogin 기준으로만 유지 (토큰/Redux 기반 판정 X)
       let alive = true;
       (async () => {
@@ -427,14 +484,16 @@ export default function Postlist() {
 
   const syncAttendanceCta = useCallback(async () => {
     // 로그인 상태가 아니면 버튼을 숨김 (오늘 미출석 여부를 안정적으로 판별 불가)
-    if (!storedIsLogin || !username) {
+    // - storedIsLogin이 stale일 수 있어, SecureStore 세션을 한 번 더 확인합니다.
+    const s = await getSession();
+    if (!s.isLogin || !s.username) {
       setAttendanceCtaVisible(false);
       return;
     }
 
     try {
       setAttendanceLoading(true);
-      const res = await Points.attendanceStatus(String(username));
+      const res = await Points.attendanceStatus(String(s.username));
 
       if (res?.status === 0) {
         const claimed = Boolean(res.claimed);
@@ -596,7 +655,9 @@ export default function Postlist() {
 
   const onPressAttendanceCta = useCallback(async () => {
     if (!attendanceSupported) return;
-    if (!storedIsLogin || !username) {
+    // 버튼 클릭 시점 기준으로 SecureStore 세션을 다시 확인(최신 로그인 상태 보장)
+    const s = await getSession();
+    if (!s.isLogin || !s.username) {
       Alert.alert("알림", "로그인이 필요합니다.");
       router.push("/login");
       return;
@@ -623,7 +684,7 @@ export default function Postlist() {
 
     try {
       setAttendanceLoading(true);
-      const res = await Points.attendanceClaim(String(username));
+      const res = await Points.attendanceClaim(String(s.username));
       if (res?.status === 0) {
         const amount = res.amount ?? 200;
         setAttendanceCtaVisible(false);
@@ -879,6 +940,13 @@ export default function Postlist() {
 
   return (
     <View style={{ flex: 1 }}>
+      <ForceUpdateModal
+        visible={forceUpdateVisible}
+        currentVersion={forceUpdateInfo.currentVersion}
+        latestVersion={forceUpdateInfo.latestVersion}
+        storeUrl={forceUpdateInfo.storeUrl}
+        message={forceUpdateInfo.message}
+      />
 
       {/* 지역검색: 기존 파란 띠 유지 */}
       {!isNationwide && (
