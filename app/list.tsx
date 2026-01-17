@@ -135,7 +135,8 @@ export default function Postlist() {
   const BOTTOM_BAR_HEIGHT = 61;
   const [mapSearchOpen, setMapSearchOpen] = useState(false);
   const [mapSelectedPostId, setMapSelectedPostId] = useState<string | null>(null);
-  const [mapMarkerMode, setMapMarkerMode] = useState<"business" | "workplace">("business");
+  // 지도검색 진입 시 디폴트는 "근무지 기준"
+  const [mapMarkerMode, setMapMarkerMode] = useState<"business" | "workplace">("workplace");
   const mapViewRef = useRef<{ lat: number; lng: number; level: number } | null>(null);
   const getRestoreViewState = useCallback(() => mapViewRef.current, []);
   const onMapStateChange = useCallback((s: { lat: number; lng: number; level: number }) => {
