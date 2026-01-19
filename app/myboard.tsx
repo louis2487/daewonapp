@@ -199,7 +199,7 @@ export default function MyPagePreview() {
 
     const buildReferralMessage = () => {
         const codeText = referralCode ? referralCode : "없음";
-        return `분양프로 설치 링크\n${installLink}\n\n내 추천인코드: ${codeText}`;
+        return `분양프로 설치 링크\n${installLink}\n\n내 추천인코드: ${codeText}\n\n안녕하세요!\n\n분양현장 구인구직을 손쉽게 할 수 있는 어플이 출시 되었습니다.\n\n무료 구인등록 및 다양한 포인트 이벤트가 진행중 입니다.\n\n지금 다운받으셔서 다양한 혜택을 받으시고, 많은 공유 부탁드려요^^`;
     };
 
     const handleRecommendKakao = async () => {

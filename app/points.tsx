@@ -36,6 +36,14 @@ const displayReason = (reason: string) => {
   if (r.includes("referral")) return "추천인 가입";
   if (r.includes("attendance")) return "출석체크";
   if (r.includes("recruit_post")) return "구인글 등록";
+  if (r.startsWith("user_grade_reward_")) {
+    const g = Number(String(r).split("_").pop());
+    if (g === 1) return "등업 달성(세미프로)";
+    if (g === 2) return "등업 달성(프로)";
+    if (g === 3) return "등업 달성(마스터)";
+    if (g === 4) return "등업 달성(레전드)";
+    return "등업 달성";
+  }
   return reason;
 };
 

@@ -1117,7 +1117,7 @@ export default function PostWrite() {
                 <Text style={[label, { marginBottom: 6 }]}>숙소 지원</Text>
 
                 <TextInput
-                  placeholder="예) 지원비 2만"
+                  placeholder="예) 지원비 30만"
                   placeholderTextColor="#888"
                   value={House.숙소}
                   onChangeText={(text) => setHouse({ 숙소: text })} // ✅ 상태 업데이트
@@ -1142,7 +1142,7 @@ export default function PostWrite() {
                         keyboardType="default"
                       />
                       <TextInput
-                        placeholder="금액 [예) 20,000]"
+                        placeholder="금액 [예) 200,000]"
                         placeholderTextColor={placeholder}
                         value={extraSupport[role].amount}
                         onChangeText={v => onChangeExtraAmount(role, v)}
@@ -1195,18 +1195,6 @@ export default function PostWrite() {
             />
           </View>
 
-          <View>
-            <NaverMap
-              title="사업지 주소"
-              placeholder="도로명 주소"
-              address={business_address}
-              lat={business_lat}
-              lng={business_lng}
-              under={10}
-              onOpenModal={() => setShowBizModal(true)}
-            />
-          </View>
-
           <View style={{ marginTop: 15, marginBottom: 6 }}>
             <NaverMap
               title="근무지 주소"
@@ -1216,6 +1204,18 @@ export default function PostWrite() {
               lng={work_lng}
               under={10}
               onOpenModal={() => setShowWorkModal(true)}
+            />
+          </View>
+
+          <View>
+            <NaverMap
+              title="사업지 주소"
+              placeholder="도로명 주소"
+              address={business_address}
+              lat={business_lat}
+              lng={business_lng}
+              under={10}
+              onOpenModal={() => setShowBizModal(true)}
             />
           </View>
 
