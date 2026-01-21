@@ -42,9 +42,9 @@ export default function LoginScreen() {
   return (
     <View style={{ padding: 20, gap: 16, backgroundColor: colors.background, flex: 1 }}>
       <View>
-        <Text style={{ paddingStart: 6, fontSize: 15, marginBottom: 10, color: colors.text }}>닉네임</Text>
+        <Text style={{ paddingStart: 6, fontSize: 15, marginBottom: 10, color: colors.text }}>※ 닉네임</Text>
         <TextInput
-          placeholder="username"
+          placeholder="닉네임을 입력해 주세요."
           placeholderTextColor="#888"
           autoCapitalize="none"
           value={username}
@@ -61,9 +61,9 @@ export default function LoginScreen() {
       </View>
 
       <View style={{ marginBottom: 10 }}>
-        <Text style={{ paddingStart: 6, fontSize: 15, marginBottom: 10, color: colors.text }}>비밀번호</Text>
+        <Text style={{ paddingStart: 6, fontSize: 15, marginBottom: 10, color: colors.text }}>※ 비밀번호</Text>
         <TextInput
-          placeholder="password"
+          placeholder="비밀번호를 입력해 주세요."
           placeholderTextColor="#888"
           secureTextEntry
           value={password}

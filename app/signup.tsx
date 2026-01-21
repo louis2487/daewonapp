@@ -83,7 +83,7 @@ export default function SignupScreen() {
   const sendPhoneCode = async () => {
     if (isEditMode) return;
     if (!phoneNumber.trim()) {
-      Alert.alert("알림", "전화번호를 입력해주세요.");
+      Alert.alert("알림", "전화번호를 입력해 주세요.");
       return;
     }
     try {
@@ -113,7 +113,7 @@ export default function SignupScreen() {
       return;
     }
     if (!phoneCode.trim()) {
-      Alert.alert("알림", "인증번호를 입력해주세요.");
+      Alert.alert("알림", "인증번호를 입력해 주세요.");
       return;
     }
     try {
@@ -149,7 +149,7 @@ export default function SignupScreen() {
     // 입력 검증
     if (!isEditMode) {
       if (!username.trim()) {
-        Alert.alert("알림", "닉네임을 입력해주세요.");
+        Alert.alert("알림", "닉네임을 입력해 주세요.");
         return;
       }
       if (username.trim().length < 2) {
@@ -188,7 +188,7 @@ export default function SignupScreen() {
 
         if (password || password_confirm) {
           if (!password || !password_confirm) {
-            Alert.alert("알림", "비밀번호 변경 시 비밀번호와 확인을 모두 입력해주세요.");
+            Alert.alert("알림", "비밀번호 변경 시 비밀번호와 확인을 모두 입력해 주세요.");
             return;
           }
           if (password.length < 2) {
@@ -263,17 +263,17 @@ export default function SignupScreen() {
         }
 
         if (res.status === 3) {
-          Alert.alert("알림", "성함을 입력해주세요!");
+          Alert.alert("알림", "성함을 입력해 주세요!");
           return;
         }
 
         if (res.status === 4) {
-          Alert.alert("알림", "전화번호를 입력해주세요!");
+          Alert.alert("알림", "전화번호를 입력해 주세요!");
           return;
         }
 
         if (res.status === 5) {
-          Alert.alert("알림", "거주지역을 입력해주세요!");
+          Alert.alert("알림", "거주지역을 입력해 주세요!");
           return;
         }
 
@@ -370,9 +370,9 @@ export default function SignupScreen() {
       >
 
         <View>
-          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>닉네임 (한글가능)</Text>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>※ 닉네임 (한글가능)</Text>
           <TextInput
-            placeholder="username"
+            placeholder="닉네임을 입력해 주세요."
             placeholderTextColor="#666"
             value={username}
             onChangeText={setUserName}
@@ -381,10 +381,10 @@ export default function SignupScreen() {
         </View>
 
         <View>
-          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>비밀번호</Text>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>※ 비밀번호</Text>
           <View style={inputRowStyle}>
             <TextInput
-              placeholder="password"
+              placeholder="비밀번호를 입력해 주세요."
               placeholderTextColor="#666"
               value={password}
               onChangeText={setPassword}
@@ -406,10 +406,10 @@ export default function SignupScreen() {
         </View>
 
         <View>
-          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>비밀번호 확인</Text>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>※ 비밀번호 확인</Text>
           <View style={inputRowStyle}>
             <TextInput
-              placeholder="password confirm"
+              placeholder="비밀번호를 한번 더 입력해 주세요."
               placeholderTextColor="#666"
               value={password_confirm}
               onChangeText={setPassword_confirm}
@@ -431,9 +431,9 @@ export default function SignupScreen() {
         </View>
 
         <View>
-          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>성함</Text>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>※ 성함</Text>
           <TextInput
-            placeholder="홍길동"
+            placeholder="성함을 입력해 주세요."
             placeholderTextColor="#666"
             value={name}
             onChangeText={setName}
@@ -442,10 +442,10 @@ export default function SignupScreen() {
         </View>
 
         <View>
-          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>핸드폰</Text>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>※ 핸드폰</Text>
           <View style={inputRowStyle}>
             <TextInput
-              placeholder="010-1234-5678"
+              placeholder="예) 010-1234-5678"
               placeholderTextColor="#666"
               value={phoneNumber}
               onChangeText={(v) => {
@@ -481,7 +481,7 @@ export default function SignupScreen() {
 
         {!isEditMode && phoneSent && !phoneVerified && (
           <View>
-            <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>인증번호</Text>
+            <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>※ 인증번호</Text>
             <View style={inputRowStyle}>
               <TextInput
                 placeholder="인증번호 6자리"
@@ -510,7 +510,7 @@ export default function SignupScreen() {
         )}
 
         <View>
-          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>지역</Text>
+          <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>※ 지역</Text>
           <Pressable onPress={() => setRegionModalOpen(true)}>
             <TextInput
               value={region}
@@ -525,9 +525,9 @@ export default function SignupScreen() {
 
         {!isEditMode && (
           <View>
-            <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>추천인코드 (선택)</Text>
+            <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>※ 추천인코드 (선택)</Text>
             <TextInput
-              placeholder="예) 12340"
+              placeholder="코드번호 입력 (5자리)"
               placeholderTextColor="#666"
               value={referralCode}
               onChangeText={setReferralCode}

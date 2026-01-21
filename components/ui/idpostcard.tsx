@@ -490,6 +490,39 @@ export default function Postcard_detail({ post }: { post: Post }) {
               </Card.Content>
             </Card>
 
+            {/* 근무지 주소 */}
+            <View
+              style={{
+                marginBottom: 5,
+                borderRadius: 8,
+                backgroundColor: colors.card,
+                borderWidth: 1,
+                borderColor: "#000",
+              }}
+            >
+              <Text
+                style={{
+                  marginBottom: -10,
+                  fontWeight: "bold",
+                  fontSize: 18,
+                  paddingHorizontal: 16,
+                  marginTop: 16,
+                  color: colors.text,
+                }}
+              >
+                근무지 주소
+              </Text>
+
+              <NaverMap
+                title=""
+                placeholder="근무지 주소"
+                address={post.workplace_address}
+                lat={post.workplace_lat}
+                lng={post.workplace_lng}
+                onOpenModal={() => setShowWorkModal(true)}
+              />
+            </View>
+
             {/* 사업지 주소 */}
             <View
               style={{
@@ -521,39 +554,6 @@ export default function Postcard_detail({ post }: { post: Post }) {
                 lng={post.business_lng}
                 under={2}
                 onOpenModal={() => setShowBizModal(true)}
-              />
-            </View>
-
-            {/* 근무지 주소 */}
-            <View
-              style={{
-                marginBottom: 5,
-                borderRadius: 8,
-                backgroundColor: colors.card,
-                borderWidth: 1,
-                borderColor: "#000",
-              }}
-            >
-              <Text
-                style={{
-                  paddingTop: 16,
-                  marginBottom: -10,
-                  fontWeight: "bold",
-                  fontSize: 18,
-                  paddingHorizontal: 16,
-                  color: colors.text,
-                }}
-              >
-                근무지 주소
-              </Text>
-
-              <NaverMap
-                title=""
-                placeholder="근무지 주소"
-                address={post.workplace_address}
-                lat={post.workplace_lat}
-                lng={post.workplace_lng}
-                onOpenModal={() => setShowWorkModal(true)}
               />
             </View>
           </Pressable>

@@ -25,11 +25,12 @@ export default function ReferralsScreen() {
 
   const bonusRows = useMemo(
     () => [
-      { grade: "레전드", count: "100명", bonus: "100,000p" },
-      { grade: "마스터", count: "60명", bonus: "60,000p" },
-      { grade: "프로", count: "30명", bonus: "30,000p" },
-      { grade: "세미프로", count: "10명", bonus: "10,000p" },
-      { grade: "아마추어", count: "-", bonus: "-" },
+      { grade: "레전드", count: "100명", bonus: "1,000,000p" },
+      { grade: "마스터", count: "50명", bonus: "500,000p" },
+      { grade: "프로", count: "20명", bonus: "200,000p" },
+      { grade: "세미프로", count: "10명", bonus: "100,000p" },
+      { grade: "아마추어", count: "5명", bonus: "50,000p" },
+      { grade: "일반회원", count: "-", bonus: "-" },
     ],
     []
   );
@@ -167,7 +168,9 @@ export default function ReferralsScreen() {
                             ? colors.primary // blue
                             : row.grade === "아마추어"
                               ? "#1B8A3A" // green
-                              : colors.text,
+                              : row.grade === "일반회원"
+                                ? colors.subText // gray
+                                : colors.text,
                   fontSize: 14,
                   fontWeight: "700",
                 }}
@@ -184,6 +187,18 @@ export default function ReferralsScreen() {
           ))}
         </View>
       </View>
+
+      <Text
+        style={{
+          marginTop: 8,
+          textAlign: "center",
+          color: colors.text,
+          fontSize: 14,
+          fontWeight: "700",
+        }}
+      >
+        ※ 포인트는 유료전환시 현금처럼 사용됩니다.
+      </Text>
 
       <View style={{ marginTop: 10 }}>
         {loading ? (

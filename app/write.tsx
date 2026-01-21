@@ -53,6 +53,15 @@ export default function PostWrite() {
   const [selectedCardType, setSelectedCardType] = useState<1 | 2 | 3>(1);
   const [submitting, setSubmitting] = useState(false);
 
+  // -------------------- 임시저장(휘발성) --------------------
+  // - 글 작성 중 화면을 잠시 나가도(최대 5분) 입력 내용 복원
+  // - 5분이 지나면 자동 폐기(삭제)
+  // - 신규 작성(id 없음)에서만 동작
+  const DRAFT_TTL_MS = 5 * 60 * 1000;
+  const draftKeyRef = useRef<string | null>(null);
+  const draftLoadedRef = useRef(false);
+  const draftSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
   const [contractFee, setContractFee] = useState<string | undefined>(undefined);
   const [onetoking, setOneToking] = useState<string | undefined>(undefined);
   const [textColor, setTextColor] = useState("#111111");
@@ -189,6 +198,109 @@ export default function PostWrite() {
     const day = String(d.getDate()).padStart(2, "0");
     return `${y}-${m}-${day}`; // local timezone 기준
   };
+
+  const ensureDraftKey = useCallback(async () => {
+    if (draftKeyRef.current) return draftKeyRef.current;
+    try {
+      const u = await SecureStore.getItemAsync("username");
+      draftKeyRef.current = `draft:write:${u ?? "anon"}`;
+      return draftKeyRef.current;
+    } catch {
+      draftKeyRef.current = `draft:write:anon`;
+      return draftKeyRef.current;
+    }
+  }, []);
+
+  const clearDraft = useCallback(async () => {
+    if (!draftKeyRef.current) return;
+    try {
+      await SecureStore.deleteItemAsync(draftKeyRef.current);
+    } catch {
+      // ignore
+    }
+  }, []);
+
+  const saveDraftNow = useCallback(async () => {
+    if (id) return; // 수정 화면은 임시저장 미사용
+    const key = await ensureDraftKey();
+
+    // 입력이 거의 없으면 저장하지 않음(불필요한 복원 방지)
+    const hasAnyText = Boolean(title?.trim()) || Boolean(content?.trim()) || Boolean(onetoking?.trim());
+    if (!hasAnyText) {
+      await clearDraft();
+      return;
+    }
+
+    const payload = {
+      savedAt: Date.now(),
+      title: title ?? "",
+      content: content ?? "",
+      onetoking: onetoking ?? "",
+      textColor: textColor ?? "#111111",
+    };
+
+    try {
+      await SecureStore.setItemAsync(key, JSON.stringify(payload));
+    } catch {
+      // ignore
+    }
+  }, [clearDraft, content, ensureDraftKey, id, onetoking, textColor, title]);
+
+  // 최초 진입 시: 5분 이내 임시저장 복원
+  useEffect(() => {
+    if (id) return; // 수정 화면은 서버 데이터만 사용
+    if (draftLoadedRef.current) return;
+    draftLoadedRef.current = true;
+
+    (async () => {
+      try {
+        const u = await SecureStore.getItemAsync("username");
+        draftKeyRef.current = `draft:write:${u ?? "anon"}`;
+
+        const raw = await SecureStore.getItemAsync(draftKeyRef.current);
+        if (!raw) return;
+        const parsed = JSON.parse(raw) as any;
+        const savedAt = Number(parsed?.savedAt ?? 0);
+        if (!savedAt || Date.now() - savedAt > DRAFT_TTL_MS) {
+          await clearDraft();
+          return;
+        }
+
+        // 사용자가 이미 입력한 값이 있으면 덮어쓰지 않음(초기 진입 보호)
+        if (!title && !content && !onetoking) {
+          setTitle(String(parsed?.title ?? ""));
+          setContent(String(parsed?.content ?? ""));
+          setOneToking(String(parsed?.onetoking ?? ""));
+          setTextColor(String(parsed?.textColor ?? "#111111"));
+        }
+      } catch {
+        // ignore
+      }
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id]);
+
+  // 입력 변경 시: 디바운스 저장(500ms)
+  useEffect(() => {
+    if (id) return;
+    if (draftSaveTimerRef.current) clearTimeout(draftSaveTimerRef.current);
+    draftSaveTimerRef.current = setTimeout(() => {
+      void saveDraftNow();
+    }, 500);
+    return () => {
+      if (draftSaveTimerRef.current) clearTimeout(draftSaveTimerRef.current);
+      draftSaveTimerRef.current = null;
+    };
+  }, [id, title, content, onetoking, textColor, saveDraftNow]);
+
+  // 화면 이탈(언마운트) 시: 즉시 저장
+  useEffect(() => {
+    return () => {
+      if (id) return;
+      // cleanup은 async 불가 → fire-and-forget
+      void saveDraftNow();
+    };
+  }, [id, saveDraftNow]);
 
   useEffect(() => {
     if (id) {
@@ -470,6 +582,10 @@ export default function PostWrite() {
         await Posts.update(Number(id), payload);
       } else {
         await Posts.create(payload, username);
+      }
+      // 임시저장 제거(성공 시에만)
+      if (!id) {
+        await clearDraft();
       }
       // 알림은 "등록/수정 성공" 이후에만 노출
       if (id) {

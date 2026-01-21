@@ -6,9 +6,10 @@ import { getUserGradeIconMeta } from "../../utils/userGrade";
 type Props = {
   grade?: number | null;
   size?: number; // 뱃지 지름
+  bgColor?: string; // 뱃지 배경색 오버라이드(필요 시)
 };
 
-export default function UserGradeBadge({ grade, size = 18 }: Props) {
+export default function UserGradeBadge({ grade, size = 18, bgColor }: Props) {
   const meta = useMemo(() => getUserGradeIconMeta(grade), [grade]);
 
   const badgeStyle = useMemo(
@@ -18,18 +19,19 @@ export default function UserGradeBadge({ grade, size = 18 }: Props) {
       borderRadius: size / 2,
       borderWidth: 2,
       borderColor: "#111",
-      backgroundColor: "#D9D9D9", // 실버
+      backgroundColor: bgColor ?? (meta as any)?.badgeBgColor ?? "#D9D9D9", // 기본 실버
       justifyContent: "center" as const,
       alignItems: "center" as const,
       overflow: "hidden" as const,
     }),
-    [size]
+    [size, meta, bgColor]
   );
 
   if (meta.type === "ion") {
     // 뱃지 원 안에서 아이콘이 더 큰 비율을 차지하도록 스케일 업
+    const scale = (meta as any)?.iconScale ?? 0.68;
     const iconSize = Math.min(
-      Math.floor(size * 0.68),
+      Math.floor(size * scale),
       size - 10 // 테두리(2) + 아웃라인(+2) 고려
     );
     const dy = meta.offsetY ?? 0;

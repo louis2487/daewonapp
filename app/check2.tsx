@@ -21,7 +21,7 @@ export default function ServiceTermsScreen({
   const [contentH, setContentH] = useState(0);
   const [scrollH, setScrollH] = useState(0);
 
-  const canContinue = hasReachedEnd && checked;
+  const canContinue = checked;
   // 요청: 약관 화면은 항상 "검은색 글씨"로 보이도록 고정
 
   const onContentSizeChange = useCallback((_: number, h: number) => setContentH(h), []);
@@ -63,12 +63,11 @@ export default function ServiceTermsScreen({
       <View style={styles.actionBox}>
         <Pressable
           onPress={() => setChecked((v) => !v)}
-          disabled={!hasReachedEnd}
           style={styles.checkRow}
           accessibilityRole="checkbox"
-          accessibilityState={{ checked, disabled: !hasReachedEnd }}
+          accessibilityState={{ checked }}
         >
-          <View style={[styles.checkbox, !hasReachedEnd && styles.checkboxDisabled, checked && styles.checkboxOn]}>
+          <View style={[styles.checkbox, checked && styles.checkboxOn]}>
             {checked ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
           </View>
           <Text style={styles.checkLabel}>약관 및 방침을 모두 확인했고 동의합니다.(필수)</Text>
@@ -76,12 +75,11 @@ export default function ServiceTermsScreen({
 
         <Pressable
           onPress={() => setMarketingAgree((v) => !v)}
-          disabled={!hasReachedEnd}
           style={styles.checkRow}
           accessibilityRole="checkbox"
-          accessibilityState={{ checked: marketingAgree, disabled: !hasReachedEnd }}
+          accessibilityState={{ checked: marketingAgree }}
         >
-          <View style={[styles.checkbox, !hasReachedEnd && styles.checkboxDisabled, marketingAgree && styles.checkboxOn]}>
+          <View style={[styles.checkbox, marketingAgree && styles.checkboxOn]}>
             {marketingAgree ? <Ionicons name="checkmark" size={16} color="#fff" /> : null}
           </View>
           <Text style={styles.checkLabelTight}>분양 구인광고 문자수신에 동의합니다.(선택)</Text>

@@ -1,5 +1,5 @@
 import { Ionicons } from "@expo/vector-icons";
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useModalBackHandler } from "../../hooks/useModalBackHandler";
 
@@ -15,19 +15,10 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
 
   useModalBackHandler(visible, onClose);
 
-  const iconBadgeStyle = useMemo(
-    () => ({
-      width: 28,
-      height: 28,
-      borderRadius: 14,
-      borderWidth: 2,
-      borderColor: "#111",
-      backgroundColor: "#D9D9D9", // 실버 톤
-      justifyContent: "center" as const,
-      alignItems: "center" as const,
-    }),
-    []
-  );
+  // 모달을 다시 열 때 체크 상태 초기화(이전 상태 잔존 방지)
+  useEffect(() => {
+    if (visible) setDontShowToday(false);
+  }, [visible]);
 
   const colors = useMemo(
     () => ({
@@ -46,57 +37,26 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
     []
   );
 
-  const tiers = useMemo(
+  const bonusRows = useMemo(
     () => [
-      {
-        key: "legend",
-        name: "레전드",
-        nameColor: "#FFD600",
-        icon: { type: "ion" as const, name: "trophy", color: "#FFD600", size: 20 }, // 왕관 대신 트로피(확실히 표시)
-        condition: "추천인 가입 100명 이상",
-        rewards: ["달성 시 100,000P", "매달 1일 10,000P"],
-      },
-      {
-        key: "master",
-        name: "마스터",
-        nameColor: "#111",
-        icon: { type: "text" as const, text: "♠", color: "#111" }, // 검은색 스페이드
-        condition: "추천인 가입 60명 이상",
-        rewards: ["달성 시 60,000P", "매달 1일 6,000P"],
-      },
-      {
-        key: "pro",
-        name: "프로",
-        nameColor: "#E53935",
-        icon: { type: "ion" as const, name: "heart", color: "#E53935", size: 22}, // 하트 아이콘을 더 크게
-        condition: "추천인 가입 30명 이상",
-        rewards: ["달성 30,000P", "매달 1일 3,000P"],
-      },
-      {
-        key: "gosu",
-        name: "세미프로",
-        nameColor: "#50B6FF",
-        icon: { type: "ion" as const, name: "diamond", color: "#50B6FF", size: 20 },
-        condition: "추천인 가입 10명 이상",
-        rewards: ["달성 시 10,000P", "매달 1일 1,000P"],
-      },
-      {
-        key: "amateur",
-        name: "아마추어",
-        nameColor: "#00B200", // 클로바 초록색
-        // 클로버 느낌 대체: leaf(잎사귀)
-        icon: { type: "ion" as const, name: "leaf", color: "#00B200", size: 20, noOutline: true },
-        condition: "기본",
-        rewards: ["매달 1일 100P"],
-      },
+      { grade: "레전드", count: "100명", bonus: "1,000,000p" },
+      { grade: "마스터", count: "50명", bonus: "500,000p" },
+      { grade: "프로", count: "20명", bonus: "200,000p" },
+      { grade: "세미프로", count: "10명", bonus: "100,000p" },
+      { grade: "아마추어", count: "5명", bonus: "50,000p" },
+      { grade: "일반회원", count: "-", bonus: "-" },
     ],
     []
   );
 
   const handleClose = () => {
-    if (dontShowToday) {
-      onDontShowToday();
-    }
+    onClose();
+  };
+
+  const handleDontShowAndClose = () => {
+    // 즉시 닫히도록: 체크 → 오늘 숨김 저장 → close
+    setDontShowToday(true);
+    onDontShowToday();
     onClose();
   };
 
@@ -143,7 +103,6 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                 gap: 6,
               }}
             >
-              <Text style={{ fontSize: 18, fontWeight: "900" }}>🎉</Text>
               <Text
                 style={{
                   fontSize: 18,
@@ -153,10 +112,8 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                   letterSpacing: 0.2,
                 }}
               >
-                추천인 가입 포인트 지급{" "}
-                <Text style={{ color: "#E53935" }}>이벤트</Text>
+                추천인 포인트 보너스 지급
               </Text>
-              <Text style={{ fontSize: 18, fontWeight: "900" }}>🎉</Text>
             </View>
 
             {/* 구분선 */}
@@ -169,79 +126,95 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
               }}
             />
 
-            {/* 등급(박스 없이 텍스트만) */}
-            <View style={{ gap: 10 }}>
-              {tiers.map((t) => (
-                <View key={t.key}>
-                  <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                    <View style={iconBadgeStyle}>
-                      {t.icon.type === "ion" ? (
-                        <View
-                          style={{
-                            width: "100%",
-                            height: "100%",
-                            justifyContent: "center",
-                            alignItems: "center",
-                          }}
-                        >
-                          {!((t as any)?.icon?.noOutline ?? false) && (
-                            <Ionicons
-                              name={t.icon.name as any}
-                              size={((t as any)?.icon?.size ?? 18) + 2}
-                              color={"#111"}
-                              style={{ position: "absolute" }}
-                            />
-                          )}
-                          <Ionicons
-                            name={t.icon.name as any}
-                            size={(t as any)?.icon?.size ?? 18}
-                            color={t.icon.color}
-                          />
-                        </View>
-                      ) : (
-                        <Text
-                          style={{
-                            fontSize: (t as any)?.icon?.fontSize ?? 18,
-                            lineHeight: (t as any)?.icon?.fontSize ?? 18,
-                            fontWeight: "900",
-                            color: t.icon.color,
-                            textAlign: "center",
-                            textAlignVertical: "center",
-                            includeFontPadding: false,
-                            ...( (t as any)?.icon?.noOutline
-                              ? null
-                              : {
-                                  textShadowColor: "#111",
-                                  textShadowOffset: { width: 0, height: 0 },
-                                  textShadowRadius: 1,
-                                }),
-                            transform: [{ translateY: (t as any)?.icon?.offsetY ?? 0 }],
-                          }}
-                        >
-                          {t.icon.text}
-                        </Text>
-                      )}
-                    </View>
-                    <Text style={{ fontSize: 15, fontWeight: "900", color: (t as any).nameColor }}>
-                      {t.name}
-                    </Text>
-                    <Text style={{ fontSize: 12, color: colors.subText }}>· {t.condition}</Text>
-                  </View>
-                  <Text style={{ marginTop: 4, fontSize: 13, color: colors.text, lineHeight: 18 }}>
-                    {t.rewards.join("  /  ")}
+            {/* 추천인 포인트 보너스 지급(Referrals 화면 카드 내용) */}
+            <View style={{ gap: 8 }}>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  paddingBottom: 8,
+                  borderBottomWidth: 1,
+                  borderBottomColor: colors.borderSoft,
+                }}
+              >
+                <Text style={{ width: 18, color: colors.subText, fontSize: 13, fontWeight: "700" }} />
+                <Text style={{ width: 72, color: colors.action, fontSize: 13, fontWeight: "900" }}>등급</Text>
+                <Text
+                  style={{
+                    width: 108,
+                    marginLeft: -8,
+                    textAlign: "right",
+                    color: colors.action,
+                    fontSize: 13,
+                    fontWeight: "900",
+                  }}
+                >
+                  추천인 명수
+                </Text>
+                <Text style={{ flex: 1.6, textAlign: "right", color: colors.action, fontSize: 13, fontWeight: "900" }}>
+                  포인트 추가지급
+                </Text>
+              </View>
+
+              {bonusRows.map((row) => (
+                <View key={row.grade} style={{ flexDirection: "row", alignItems: "center" }}>
+                  <Text style={{ width: 18, color: colors.text, fontSize: 13, fontWeight: "900" }}>※</Text>
+                  <Text
+                    style={{
+                      width: 72,
+                      color:
+                        row.grade === "레전드"
+                          ? "#A67C00" // gold
+                          : row.grade === "마스터"
+                            ? "#36454F" // charcoal
+                            : row.grade === "프로"
+                              ? "#E11D48" // red
+                              : row.grade === "세미프로"
+                                ? colors.action // blue
+                                : row.grade === "아마추어"
+                                  ? "#1B8A3A" // green
+                                  : row.grade === "일반회원"
+                                    ? colors.subText // gray
+                                    : colors.text,
+                      fontSize: 14,
+                      fontWeight: "700",
+                    }}
+                  >
+                    {row.grade}
+                  </Text>
+                  <Text
+                    style={{
+                      width: 108,
+                      marginLeft: -8,
+                      textAlign: "right",
+                      color: colors.text,
+                      fontSize: 14,
+                      fontWeight: "700",
+                    }}
+                  >
+                    {row.count}
+                  </Text>
+                  <Text style={{ flex: 1.6, textAlign: "right", color: colors.text, fontSize: 14, fontWeight: "700" }}>
+                    {row.bonus}
                   </Text>
                 </View>
               ))}
             </View>
 
-            {/* 오늘 다시 보이지 않기 */}
+            <Text style={{ marginTop: 10, fontSize: 13, color: colors.text, lineHeight: 18, fontWeight: "700" }}>
+              등급은 내 정보에서 확인하세요.
+              {"\n"}포인트는 유료전환 시 현금처럼 사용됩니다.
+            </Text>
+
+            {/* 하단: 체크박스 + 오늘 다시보지않기 (누르면 즉시 닫힘) */}
             <Pressable
-              onPress={() => setDontShowToday(!dontShowToday)}
+              onPress={handleDontShowAndClose}
               style={{
                 flexDirection: "row",
                 alignItems: "center",
-                marginTop: 12,
-                marginBottom: 0,
+                justifyContent: "center",
+                width: "100%",
+                marginTop: 14,
               }}
             >
               <View
@@ -249,33 +222,19 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                   width: 28,
                   height: 28,
                   borderWidth: 2,
-                  borderColor: dontShowToday ? colors.action : colors.borderSoft,
+                  borderColor: "#111",
                   borderRadius: 6,
-                  marginRight: 10,
+                  marginRight: 6,
                   justifyContent: "center",
                   alignItems: "center",
-                  backgroundColor: dontShowToday ? "#E8F0FE" : "transparent",
+                  backgroundColor: "transparent",
                 }}
               >
-                {dontShowToday && (
-                  <Ionicons name="checkmark" size={20} color={colors.action} />
-                )}
+                <Ionicons name="checkmark" size={20} color={"#111"} />
               </View>
-              <Text style={{ fontSize: 14, color: colors.text }}>오늘 다시 보이지 않기</Text>
-            </Pressable>
-
-            {/* 닫기 */}
-            <Pressable
-              onPress={handleClose}
-              style={{
-                marginTop: 12,
-                backgroundColor: colors.action,
-                borderRadius: 12,
-                paddingVertical: 12,
-                alignItems: "center",
-              }}
-            >
-              <Text style={{ fontSize: 16, fontWeight: "900", color: "white" }}>닫기</Text>
+              <Text style={{ fontSize: 14, color: colors.text, fontWeight: "900" }}>
+                오늘 다시보지않기
+              </Text>
             </Pressable>
           </ScrollView>
         </Pressable>

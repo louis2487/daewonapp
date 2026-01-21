@@ -24,7 +24,7 @@ const MAP_PAGE_SIZE = 500;
 const MAP_CHUNK_SIZE = 100;
 // 이벤트 팝업(PointEventModal) 자동 노출 여부
 // 나중에 다시 사용하려면 true로 변경하세요.
-const ENABLE_POINT_EVENT_POPUP = false;
+const ENABLE_POINT_EVENT_POPUP = true;
 
 const normalizeCity = (v?: string) =>
   v?.replace(/시|군|구/g, "");

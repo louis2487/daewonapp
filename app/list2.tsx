@@ -22,6 +22,14 @@ export default function NewsList() {
     subText: "#666",
   };
 
+  const listCardStyle = {
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.text,
+    overflow: "hidden" as const,
+  };
+
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -207,7 +215,7 @@ export default function NewsList() {
             등록된 분양 뉴스가 없습니다.
           </Text>
         ) : (
-          paginatedItems.map(renderNewsCard)
+          <View style={listCardStyle}>{paginatedItems.map(renderNewsCard)}</View>
         )}
 
         {/* 🔥 페이지네이션 바 */}

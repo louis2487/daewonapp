@@ -22,6 +22,14 @@ export default function NewBoard() {
     subText: "#666",
   };
 
+  const listCardStyle = {
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.text,
+    overflow: "hidden" as const,
+  };
+
   const [news, setNews] = useState<Post[]>([]);
   const [community, setCommunity] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
@@ -53,8 +61,8 @@ export default function NewBoard() {
         style={{
           borderTopWidth: 1,
           borderTopColor: colors.border,
-          borderBottomWidth: 1,              
-          borderBottomColor: colors.border,  
+          borderBottomWidth: 1,
+          borderBottomColor: colors.border,
           height: 32,
           justifyContent: "center",
         }}
@@ -86,9 +94,8 @@ export default function NewBoard() {
         style={{
           borderTopWidth: 1,
           borderTopColor: colors.border,
-
-          borderBottomWidth: 1,             
-          borderBottomColor: colors.border,  
+          borderBottomWidth: 1,
+          borderBottomColor: colors.border,
           height: 32,
           justifyContent: "center",
         }}
@@ -170,7 +177,7 @@ export default function NewBoard() {
               아직 등록된 분양 뉴스가 없습니다.
             </Text>
           ) : (
-            news.map(renderNewsCard)
+            <View style={listCardStyle}>{news.map(renderNewsCard)}</View>
           )}
         </View>
 
@@ -227,7 +234,7 @@ export default function NewBoard() {
               아직 등록된 커뮤니티 글이 없습니다.
             </Text>
           ) : (
-            community.map(renderPostCard)
+            <View style={listCardStyle}>{community.map(renderPostCard)}</View>
           )}
         </View>
       </ScrollView>

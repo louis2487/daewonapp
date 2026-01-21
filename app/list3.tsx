@@ -22,6 +22,14 @@ export default function CommunityList() {
     subText: "#666",
   };
 
+  const listCardStyle = {
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.text,
+    overflow: "hidden" as const,
+  };
+
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -168,7 +176,7 @@ export default function CommunityList() {
             등록된 커뮤니티 글이 없습니다.
           </Text>
         ) : (
-          paginatedItems.map(renderPostCard)
+          <View style={listCardStyle}>{paginatedItems.map(renderPostCard)}</View>
         )}
 
         {/* 🔥 페이지네이션 바 */}

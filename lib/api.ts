@@ -81,6 +81,21 @@ export type ReferralRankingResponse = {
   items: ReferralRankingItem[];
 };
 
+export type ReferralNetworkItem = {
+  nickname: string;
+  depth: number; // 1=1단계, 2=2단계 ...
+  signup_date?: string | null;
+  created_at?: string | null;
+};
+
+export type ReferralNetworkResponse = {
+  status: number;
+  total_count: number;
+  items: ReferralNetworkItem[];
+  next_cursor: string | null;
+  reward?: { granted: boolean } | null;
+};
+
 export type PointLedgerItem = {
   id: number;
   reason: string;
@@ -115,7 +130,7 @@ export type CashLedgerResponse = {
 export type MyPageSummaryResponse = {
   status: number;
   signup_date: string | null;
-  user_grade?: number; // 0-아마추어 / 1-세미프로 / 2-프로 / 3-마스터 / 4-레전드
+  user_grade?: number; // -1-일반회원 / 0-아마추어 / 1-세미프로 / 2-프로 / 3-마스터 / 4-레전드
   is_owner?: boolean;
   posts: {
     type1: number;
@@ -317,7 +332,7 @@ export const Auth = {
         return {
           status: 1,
           signup_date: null,
-          user_grade: 0,
+          user_grade: -1,
           is_owner: false,
           posts: { type1: 0, type3: 0, type4: 0 },
           point_balance: 0,
@@ -330,7 +345,7 @@ export const Auth = {
       // 기본값 보장
       return {
         ...data,
-        user_grade: data.user_grade ?? 0,
+        user_grade: data.user_grade ?? -1,
         is_owner: data.is_owner ?? false,
         point_balance: data.point_balance ?? 0,
         cash_balance: data.cash_balance ?? 0,
@@ -344,7 +359,7 @@ export const Auth = {
       return {
         status: 1,
         signup_date: null,
-        user_grade: 0,
+        user_grade: -1,
         is_owner: false,
         posts: { type1: 0, type3: 0, type4: 0 },
         point_balance: 0,
@@ -363,6 +378,38 @@ export const Referral = {
       `/community/referrals/by-referrer/${encodeURIComponent(username)}`
     );
     return data ?? { status: 1, items: [] };
+  },
+
+  // 추천인 인맥 "총 인원수"만 필요할 때 사용 (items는 최소로 가져옴)
+  networkCount: async (username: string, opts?: { max_depth?: number }): Promise<number> => {
+    const res = await Referral.network(username, { limit: 1, cursor: null, max_depth: opts?.max_depth ?? 20 });
+    if (res?.status !== 0) return 0;
+    return Number(res.total_count ?? 0);
+  },
+
+  network: async (
+    username: string,
+    opts?: { limit?: number; cursor?: string | null; max_depth?: number }
+  ): Promise<ReferralNetworkResponse> => {
+    const { data } = await api.get(
+      `/community/referrals/network/${encodeURIComponent(username)}`,
+      {
+        params: {
+          limit: opts?.limit ?? 50,
+          cursor: opts?.cursor ?? undefined,
+          max_depth: opts?.max_depth ?? 20,
+        },
+      }
+    );
+    return (
+      data ?? {
+        status: 1,
+        total_count: 0,
+        items: [],
+        next_cursor: null,
+        reward: null,
+      }
+    );
   },
 
   ranking: async (): Promise<ReferralRankingResponse> => {
