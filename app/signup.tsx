@@ -14,6 +14,8 @@ const mobile = (value: string) => {
   return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7, 11)}`;
 };
 
+const phoneDigits = (value: string) => (value || "").replace(/[^0-9]/g, "");
+
 export default function SignupScreen() {
   const [password, setPassword] = useState("");
   const [password_confirm, setPassword_confirm] = useState("");
@@ -26,6 +28,7 @@ export default function SignupScreen() {
   const [phoneCode, setPhoneCode] = useState("");
   const [phoneSent, setPhoneSent] = useState(false);
   const [phoneVerified, setPhoneVerified] = useState(false);
+  const [originalPhoneNumber, setOriginalPhoneNumber] = useState("");
   const [sendingSms, setSendingSms] = useState(false);
   const [verifyingCode, setVerifyingCode] = useState(false);
   const [region, setRegion] = useState("");
@@ -38,6 +41,11 @@ export default function SignupScreen() {
   const [loading, setLoading] = useState(false);
   const today = new Date();
   const signup_date = today.toISOString().slice(0, 10);
+
+  const phoneChanged =
+    isEditMode &&
+    phoneDigits(phoneNumber) !== phoneDigits(originalPhoneNumber);
+  const canPhoneVerify = !isEditMode || phoneChanged;
 
   const scrollY = useRef(new Animated.Value(0)).current;
   const scrollRef = useRef<any>(null);
@@ -62,7 +70,8 @@ export default function SignupScreen() {
         if (res.status === 0 && res.user) {
           setUserName(res.user.username);
           setName(res.user.name || "");
-          setPhoneNumber(res.user.phone_number || "");
+          setOriginalPhoneNumber(res.user.phone_number || "");
+          setPhoneNumber(mobile(res.user.phone_number || ""));
           // 수정모드에서는 기존 번호를 "검증 완료"로 취급하지 않음(회원가입만 인증 강제)
           setPhoneVerificationId(null);
           setPhoneCode("");
@@ -81,7 +90,7 @@ export default function SignupScreen() {
   }, [isEditMode, originalUsername]);
 
   const sendPhoneCode = async () => {
-    if (isEditMode) return;
+    if (!canPhoneVerify) return;
     if (!phoneNumber.trim()) {
       Alert.alert("알림", "전화번호를 입력해 주세요.");
       return;
@@ -107,7 +116,7 @@ export default function SignupScreen() {
   };
 
   const verifyPhoneCode = async () => {
-    if (isEditMode) return;
+    if (!canPhoneVerify) return;
     if (!phoneVerificationId) {
       Alert.alert("알림", "먼저 인증번호를 발송해주세요.");
       return;
@@ -178,13 +187,20 @@ export default function SignupScreen() {
           password_confirm?: string;
           name?: string;
           phone_number?: string;
+          phone_verification_id?: string;
           region?: string;
         } = {
           username: username.trim() || undefined,
           name: name.trim() || undefined,
           phone_number: phoneNumber.trim() || undefined,
+          phone_verification_id: phoneChanged ? (phoneVerificationId ?? undefined) : undefined,
           region: region.trim() || undefined,
         };
+
+        if (phoneChanged && !phoneVerified) {
+          Alert.alert("알림", "전화번호 변경 시 휴대폰 인증을 완료해주세요.");
+          return;
+        }
 
         if (password || password_confirm) {
           if (!password || !password_confirm) {
@@ -218,6 +234,10 @@ export default function SignupScreen() {
         }
         if (res.status === 4) {
           Alert.alert("알림", "비밀번호와 비밀번호 확인이 일치하지 않습니다.");
+          return;
+        }
+        if (res.status === 9) {
+          Alert.alert("알림", res.detail || "휴대폰 인증이 필요합니다.");
           return;
         }
 
@@ -459,7 +479,7 @@ export default function SignupScreen() {
               style={{ flex: 1, padding: 12, color: colors.text }}
               keyboardType="phone-pad"
             />
-            {!isEditMode && (
+            {canPhoneVerify && (
               <TouchableOpacity
                 onPress={sendPhoneCode}
                 disabled={sendingSms || !phoneNumber.trim()}
@@ -479,7 +499,7 @@ export default function SignupScreen() {
           </View>
         </View>
 
-        {!isEditMode && phoneSent && !phoneVerified && (
+        {canPhoneVerify && phoneSent && !phoneVerified && (
           <View>
             <Text style={{ color: colors.text, fontSize: 15, marginBottom: 6 }}>※ 인증번호</Text>
             <View style={inputRowStyle}>

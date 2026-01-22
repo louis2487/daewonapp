@@ -71,8 +71,7 @@ export default function MyPagePreview() {
     // 서버 집계값(referral_count) 기준으로 추천 인원수 표시 (referralranking.tsx와 동일 기준)
 
     const canSeeAdminMenu = !!summary && (summary.admin_acknowledged ?? false);
-    const canSeeOwnerMenu =
-        !!summary && ((summary.is_owner ?? false) || (summary.user_grade ?? 0) >= 3);
+    const canSeeOwnerMenu = !!summary && (summary.is_owner ?? false);
 
     useEffect(() => {
         (async () => {
@@ -342,12 +341,12 @@ export default function MyPagePreview() {
                     <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 16 }}>
                         {/* 사람 아이콘 대신 회원등급 아이콘 */}
                         <View style={{ marginRight: 12 }}>
-                        <UserGradeBadge
-                            grade={summary?.user_grade ?? -1}
-                            size={56}
-                            // 아이콘 뱃지(0~4): 배경 #f8f9fa / 일반회원(-1): 기존 유지(흰 아이콘이라 배경 변경 시 가독성 저하)
-                            bgColor={(summary?.user_grade ?? -1) === -1 ? undefined : "#f8f9fa"}
-                        />
+                            <UserGradeBadge
+                                grade={summary?.user_grade ?? -1}
+                                size={56}
+                                // 아이콘 뱃지(0~4): 배경 #f8f9fa / 일반회원(-1): 기존 유지(흰 아이콘이라 배경 변경 시 가독성 저하)
+                                bgColor={(summary?.user_grade ?? -1) === -1 ? undefined : "#f8f9fa"}
+                            />
                         </View>
                         <View style={{ flex: 1 }}>
                             <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 4 }}>
@@ -1229,11 +1228,36 @@ export default function MyPagePreview() {
                         >
                             관리자 메뉴
                         </Text>
+
                         <Pressable
                             style={{
                                 flexDirection: "row",
                                 alignItems: "center",
                                 paddingVertical: 10,
+                                borderTopWidth: 1,
+                                borderTopColor: colors.border,
+                            }}
+                            onPress={() => router.push("/adminusers")}
+                        >
+                            <Ionicons
+                                name="people-outline"
+                                size={20}
+                                color={colors.primary}
+                                style={{ marginRight: 10 }}
+                            />
+                            <View style={{ flex: 1 }}>
+                                <Text style={{ fontSize: 14, color: colors.text }}>
+                                    회원 관리 (관리자용)
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                        </Pressable>
+
+                        <Pressable
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                paddingTop: 10,
                                 borderTopWidth: 1,
                                 borderTopColor: colors.border,
                             }}
@@ -1253,30 +1277,7 @@ export default function MyPagePreview() {
                             <Ionicons name="chevron-forward" size={18} color={colors.subText} />
                         </Pressable>
 
-                        <Pressable
-                            style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-                                // 문의 카드처럼 "마지막 항목"은 아래쪽이 두꺼워 보이지 않게 top padding만 적용
-                                paddingTop: 10,
-                                borderTopWidth: 1,
-                                borderTopColor: colors.border,
-                            }}
-                            onPress={() => router.push("/admin/banposts")}
-                        >
-                            <Ionicons
-                                name="remove-circle-outline"
-                                size={20}
-                                color={colors.primary}
-                                style={{ marginRight: 10 }}
-                            />
-                            <View style={{ flex: 1 }}>
-                                <Text style={{ fontSize: 14, color: colors.text }}>
-                                    회원 이용 관리
-                                </Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
-                        </Pressable>
+
                     </View>
                 )}
 
@@ -1311,41 +1312,17 @@ export default function MyPagePreview() {
                                 borderTopWidth: 1,
                                 borderTopColor: colors.border,
                             }}
-                            onPress={() => router.push("/admin/usersearch")}
+                            onPress={() => router.push("/adminusers")}
                         >
                             <Ionicons
-                                name="search-outline"
+                                name="people-outline"
                                 size={20}
                                 color={colors.primary}
                                 style={{ marginRight: 10 }}
                             />
                             <View style={{ flex: 1 }}>
                                 <Text style={{ fontSize: 14, color: colors.text }}>
-                                    회원 정보 검색
-                                </Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
-                        </Pressable>
-
-                        <Pressable
-                            style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-                                paddingVertical: 10,
-                                borderTopWidth: 1,
-                                borderTopColor: colors.border,
-                            }}
-                            onPress={() => router.push("/admin/point")}
-                        >
-                            <Ionicons
-                                name="gift-outline"
-                                size={20}
-                                color={colors.primary}
-                                style={{ marginRight: 10 }}
-                            />
-                            <View style={{ flex: 1 }}>
-                                <Text style={{ fontSize: 14, color: colors.text }}>
-                                    포인트 지급
+                                    회원 관리 (오너용)
                                 </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={18} color={colors.subText} />

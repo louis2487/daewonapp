@@ -1,5 +1,6 @@
 import RegionSelectModal from "@/components/RegionSelectModal";
 import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
+import { useFocusEffect } from "@react-navigation/native";
 import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
@@ -21,6 +22,46 @@ type LocationSel = {
   lng: number;
   address?: string;
 };
+
+function formatKstToMinute(iso: string | null | undefined): string {
+  if (!iso) return "-";
+  try {
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return String(iso);
+    const fmt = new Intl.DateTimeFormat("sv-SE", {
+      timeZone: "Asia/Seoul",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hour12: false,
+    });
+    return fmt.format(d).replace("T", " ");
+  } catch {
+    try {
+      const d = new Date(iso);
+      if (Number.isNaN(d.getTime())) return String(iso);
+      const k = new Date(d.getTime() + 9 * 60 * 60 * 1000);
+      const pad = (n: number) => String(n).padStart(2, "0");
+      return `${k.getUTCFullYear()}-${pad(k.getUTCMonth() + 1)}-${pad(k.getUTCDate())} ${pad(k.getUTCHours())}:${pad(k.getUTCMinutes())}`;
+    } catch {
+      return String(iso);
+    }
+  }
+}
+
+function normalizeRestrictionExpiryMessageToKstMinute(msg: string): string {
+  // 서버(_enforce_user_post_restriction) 에러 형식:
+  // "작성 제한 중입니다. post_type=1, 제한 만료: 2026-01-22T05:00:00+00:00"
+  if (!msg.includes("제한 만료")) return msg;
+  const m = msg.match(/제한 만료:\s*([0-9TZ:\-+.]+)\s*/);
+  if (!m) return msg;
+  const iso = m[1];
+  const kst = formatKstToMinute(iso);
+  // 보기 좋게 (UTC+9) 표기 + 초 제거(분까지만)
+  return msg.replace(iso, `${kst} (한국시간)`);
+}
 const mobile = (value: string) => {
   const digits = value.replace(/[^0-9]/g, "");
   if (digits.length < 4) return digits;
@@ -58,7 +99,7 @@ export default function PostWrite() {
   // - 5분이 지나면 자동 폐기(삭제)
   // - 신규 작성(id 없음)에서만 동작
   const DRAFT_TTL_MS = 5 * 60 * 1000;
-  const draftKeyRef = useRef<string | null>(null);
+  const draftKeyRef = useRef<string>("draft:write");
   const draftLoadedRef = useRef(false);
   const draftSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -199,20 +240,7 @@ export default function PostWrite() {
     return `${y}-${m}-${day}`; // local timezone 기준
   };
 
-  const ensureDraftKey = useCallback(async () => {
-    if (draftKeyRef.current) return draftKeyRef.current;
-    try {
-      const u = await SecureStore.getItemAsync("username");
-      draftKeyRef.current = `draft:write:${u ?? "anon"}`;
-      return draftKeyRef.current;
-    } catch {
-      draftKeyRef.current = `draft:write:anon`;
-      return draftKeyRef.current;
-    }
-  }, []);
-
   const clearDraft = useCallback(async () => {
-    if (!draftKeyRef.current) return;
     try {
       await SecureStore.deleteItemAsync(draftKeyRef.current);
     } catch {
@@ -222,7 +250,7 @@ export default function PostWrite() {
 
   const saveDraftNow = useCallback(async () => {
     if (id) return; // 수정 화면은 임시저장 미사용
-    const key = await ensureDraftKey();
+    const key = draftKeyRef.current;
 
     // 입력이 거의 없으면 저장하지 않음(불필요한 복원 방지)
     const hasAnyText = Boolean(title?.trim()) || Boolean(content?.trim()) || Boolean(onetoking?.trim());
@@ -231,8 +259,16 @@ export default function PostWrite() {
       return;
     }
 
+    let actor: string | null = null;
+    try {
+      actor = await SecureStore.getItemAsync("username");
+    } catch {
+      actor = null;
+    }
+
     const payload = {
       savedAt: Date.now(),
+      username: actor, // 다른 계정 로그인 시 복원 방지용
       title: title ?? "",
       content: content ?? "",
       onetoking: onetoking ?? "",
@@ -244,7 +280,7 @@ export default function PostWrite() {
     } catch {
       // ignore
     }
-  }, [clearDraft, content, ensureDraftKey, id, onetoking, textColor, title]);
+  }, [clearDraft, content, id, onetoking, textColor, title]);
 
   // 최초 진입 시: 5분 이내 임시저장 복원
   useEffect(() => {
@@ -254,14 +290,19 @@ export default function PostWrite() {
 
     (async () => {
       try {
-        const u = await SecureStore.getItemAsync("username");
-        draftKeyRef.current = `draft:write:${u ?? "anon"}`;
-
+        const currentUser = await SecureStore.getItemAsync("username");
         const raw = await SecureStore.getItemAsync(draftKeyRef.current);
         if (!raw) return;
         const parsed = JSON.parse(raw) as any;
         const savedAt = Number(parsed?.savedAt ?? 0);
         if (!savedAt || Date.now() - savedAt > DRAFT_TTL_MS) {
+          await clearDraft();
+          return;
+        }
+
+        // 다른 계정으로 저장된 드래프트면 폐기
+        const savedUser = parsed?.username ?? null;
+        if (currentUser && savedUser && String(currentUser) !== String(savedUser)) {
           await clearDraft();
           return;
         }
@@ -301,6 +342,16 @@ export default function PostWrite() {
       void saveDraftNow();
     };
   }, [id, saveDraftNow]);
+
+  // 화면 포커스가 이동(blur)해도 즉시 저장(언마운트 되지 않는 경우 대비)
+  useFocusEffect(
+    useCallback(() => {
+      return () => {
+        if (id) return;
+        void saveDraftNow();
+      };
+    }, [id, saveDraftNow])
+  );
 
   useEffect(() => {
     if (id) {
@@ -609,10 +660,15 @@ export default function PostWrite() {
         e?.response?.data?.message ??
         e?.message ??
         "잠시 후 다시 시도해주세요";
-      const normalized =
+      let normalized: string =
         typeof msg === "string" && msg.includes("하루") && msg.includes("등록")
           ? "하루에 한번 등록 가능합니다.\n자정 12시가 지나면 등록 가능합니다."
-          : msg;
+          : String(msg);
+
+      if (typeof msg === "string") {
+        normalized = normalizeRestrictionExpiryMessageToKstMinute(normalized);
+      }
+
       Alert.alert("업로드 실패", normalized);
     } finally {
       setSubmitting(false);

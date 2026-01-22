@@ -8,6 +8,12 @@ function formatDate(value?: string | null) {
   return String(value).slice(0, 10);
 }
 
+function maskNickname(value: string) {
+  const chars = Array.from(String(value ?? ""));
+  if (chars.length <= 2) return chars.join("");
+  return `${chars.slice(0, 2).join("")}${"*".repeat(chars.length - 2)}`;
+}
+
 export default function ReferralNetworkScreen() {
   const { username } = useLocalSearchParams<{ username?: string }>();
 
@@ -115,8 +121,17 @@ export default function ReferralNetworkScreen() {
           </View>
         </View>
 
-        <Text style={{ marginTop: 6, color: colors.primary, fontSize: 14, fontWeight: "800" }}>
-          인맥 100명 달성 시 1,000,000점 지급!
+        <Text
+          style={{
+            marginTop: 6,
+            color: colors.text,
+            fontSize: 14,
+            fontWeight: "800",
+            textAlign: "center",
+          }}
+        >
+          👥 인맥 <Text style={{ color: colors.primary, fontWeight: "900" }}>100명</Text> 달성 시{" "}
+          <Text style={{ color: "#DC2626", fontWeight: "900" }}>1,000,000p</Text> 지급 🎉
         </Text>
 
         {showReward && (
@@ -230,7 +245,7 @@ export default function ReferralNetworkScreen() {
                     ※
                   </Text>
                   <Text style={{ flex: 1, color: colors.text, fontSize: 15, fontWeight: "600" }}>
-                    {String(it.nickname ?? "")}
+                    {maskNickname(String(it.nickname ?? ""))}
                   </Text>
                   <Text style={{ width: 90, textAlign: "right", color: colors.text, fontSize: 15, fontWeight: "700" }}>
                     {Number(it.depth ?? 0)}단계

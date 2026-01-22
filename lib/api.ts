@@ -20,6 +20,21 @@ export const api: AxiosInstance = axios.create({
   timeout: 10000,
 });
 
+// 토큰 기반 인증(서버가 Authorization을 요구하는 일부 엔드포인트용)
+api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
+  try {
+    const token = await SecureStore.getItemAsync("token");
+    if (token && String(token).trim()) {
+      // AxiosHeaders/Plain object 둘 다 케어
+      if (!config.headers) config.headers = new AxiosHeaders();
+      (config.headers as any).Authorization = `Bearer ${token}`;
+    }
+  } catch {
+    // ignore
+  }
+  return config;
+});
+
 api.interceptors.response.use(
   (res: AxiosResponse): AxiosResponse => res,
   async (error: AxiosError): Promise<never> => {
@@ -308,13 +323,19 @@ export const Auth = {
       password_confirm?: string;
       name?: string;
       phone_number?: string;
+      phone_verification_id?: string;
       region?: string;
       marketing_consent?: boolean;
       custom_industry_codes?: string[];
       custom_region_codes?: string[];
     }
   ) => {
-    const { data } = await api.put(`/community/user/${encodeURIComponent(username)}`, payload);
+    const normalizedPayload = {
+      ...payload,
+      phone_number: payload.phone_number ? normalizePhoneDigits(payload.phone_number) : undefined,
+      phone_verification_id: payload.phone_verification_id || undefined,
+    };
+    const { data } = await api.put(`/community/user/${encodeURIComponent(username)}`, normalizedPayload);
     return data;
   },
 
@@ -450,6 +471,153 @@ export const Popup = {
   markSeenToday: async (): Promise<{ status: number; popup_last_seen_at?: string | null }> => {
     const { data } = await api.post("/community/popup/seen");
     return data;
+  },
+};
+
+// -------------------- Admin/Owner: 회원 관리 --------------------
+export type AdminUserListItem = {
+  nickname: string;
+  name?: string | null;
+  signup_date?: string | null;
+  admin_acknowledged?: boolean;
+};
+
+export type AdminUserListResponse = {
+  status: 0 | 1 | 3 | 8;
+  items: AdminUserListItem[];
+  next_cursor: string | null;
+};
+
+export type UserRestrictionItem = {
+  post_type: number;
+  restricted_until?: string | null;
+};
+
+export type AdminUserDetailResponse = {
+  status: 0 | 1 | 3 | 8;
+  user?: {
+    nickname: string;
+    name?: string | null;
+    phone_number?: string | null;
+    signup_date?: string | null;
+    point_balance?: number;
+    cash_balance?: number;
+    user_grade?: number;
+    is_owner?: boolean;
+    admin_acknowledged?: boolean;
+    referral_code?: string | null;
+    referral_count?: number;
+    posts?: { type1: number; type3: number; type4: number };
+  };
+  restrictions?: Array<{ post_type: number; restricted_until: string | null }>;
+  // (추가) 회원이 작성한 글 목록(읽기 전용)
+  post_items?: {
+    type1: Array<{ id: number; title: string; created_at: string | null; status?: string | null }>;
+    type3: Array<{ id: number; title: string; created_at: string | null; status?: string | null }>;
+    type4: Array<{ id: number; title: string; created_at: string | null; status?: string | null }>;
+  };
+};
+
+export type SetRestrictionsResponse = {
+  status: 0 | 1 | 3 | 8;
+  restrictions?: Array<{ post_type: number; restricted_until: string | null }>;
+};
+
+export type GrantPointsResponse = {
+  status: 0 | 1 | 3 | 8;
+  point_balance?: number;
+};
+
+export type SetAdminAcknowledgedResponse = {
+  status: 0 | 1 | 3 | 8;
+  admin_acknowledged?: boolean;
+};
+
+export const AdminUsers = {
+  list: async (cursor?: string | null, limit?: number): Promise<AdminUserListResponse> => {
+    try {
+      const actor_nickname = (await SecureStore.getItemAsync("username")) || "";
+      const { data } = await api.get("/community/admin/users", {
+        params: {
+          actor_nickname,
+          cursor: cursor ?? undefined,
+          limit: limit ?? 50,
+        },
+      });
+      return data ?? { status: 8, items: [], next_cursor: null };
+    } catch (e: any) {
+      console.error("AdminUsers.list error:", e?.response?.data || e?.message || e);
+      return { status: 8, items: [], next_cursor: null };
+    }
+  },
+
+  getDetail: async (targetNickname: string, actorNickname: string): Promise<AdminUserDetailResponse> => {
+    try {
+      const { data } = await api.get(`/community/admin/users/${encodeURIComponent(targetNickname)}`, {
+        params: { actor_nickname: actorNickname },
+      });
+      return data ?? { status: 8 };
+    } catch (e: any) {
+      console.error("AdminUsers.getDetail error:", e?.response?.data || e?.message || e);
+      return { status: 8 };
+    }
+  },
+
+  setRestrictions: async (
+    targetNickname: string,
+    actorNickname: string,
+    changes: Array<{ post_type: number; days: number }>,
+    reason?: string,
+  ): Promise<SetRestrictionsResponse> => {
+    try {
+      const { data } = await api.post(`/community/admin/users/${encodeURIComponent(targetNickname)}/restrictions`, {
+        actor_nickname: actorNickname,
+        changes,
+        reason: reason?.trim() || undefined,
+      });
+      return data ?? { status: 8 };
+    } catch (e: any) {
+      console.error("AdminUsers.setRestrictions error:", e?.response?.data || e?.message || e);
+      return { status: 8 };
+    }
+  },
+};
+
+export const OwnerUsers = {
+  grantPoints: async (
+    targetNickname: string,
+    actorNickname: string,
+    amount: number,
+    reason: string,
+  ): Promise<GrantPointsResponse> => {
+    try {
+      const { data } = await api.post(`/community/owner/users/${encodeURIComponent(targetNickname)}/points`, {
+        actor_nickname: actorNickname,
+        amount,
+        reason: (reason || "").trim(),
+      });
+      return data ?? { status: 8 };
+    } catch (e: any) {
+      console.error("OwnerUsers.grantPoints error:", e?.response?.data || e?.message || e);
+      return { status: 8 };
+    }
+  },
+
+  setAdminAcknowledged: async (
+    targetNickname: string,
+    actorNickname: string,
+    admin_acknowledged: boolean,
+  ): Promise<SetAdminAcknowledgedResponse> => {
+    try {
+      const { data } = await api.post(
+        `/community/owner/users/${encodeURIComponent(targetNickname)}/admin-acknowledged`,
+        { actor_nickname: actorNickname, admin_acknowledged }
+      );
+      return data ?? { status: 8, admin_acknowledged: false };
+    } catch (e: any) {
+      console.error("OwnerUsers.setAdminAcknowledged error:", e?.response?.data || e?.message || e);
+      return { status: 8, admin_acknowledged: false };
+    }
   },
 };
 

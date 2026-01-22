@@ -77,12 +77,25 @@ export default function NewsList() {
           borderBottomColor: colors.border,
           height: 32,
           justifyContent: "center",
+          flexDirection: "row",
+          alignItems: "center",
+          paddingHorizontal: 10,
         }}
       >
+        <View
+          style={{
+            width: 4,
+            height: 4,
+            borderRadius: 2,
+            backgroundColor: colors.text,
+            marginRight: 8,
+          }}
+        />
         <Text
           style={{
             fontSize: 15,
             color: colors.text,
+            flex: 1,
           }}
           numberOfLines={1}
         >

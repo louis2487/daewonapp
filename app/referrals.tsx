@@ -197,7 +197,7 @@ export default function ReferralsScreen() {
           fontWeight: "700",
         }}
       >
-        ※ 포인트는 유료전환시 현금처럼 사용됩니다.
+        ※ 포인트는 유료전환 시 캐시처럼 사용됩니다.
       </Text>
 
       <View style={{ marginTop: 10 }}>

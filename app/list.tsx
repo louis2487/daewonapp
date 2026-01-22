@@ -25,6 +25,10 @@ const MAP_CHUNK_SIZE = 100;
 // 이벤트 팝업(PointEventModal) 자동 노출 여부
 // 나중에 다시 사용하려면 true로 변경하세요.
 const ENABLE_POINT_EVENT_POPUP = true;
+// 추천인 보상(포인트 이벤트) 팝업을 "무조건" 띄우는 임시 스위치
+// - 오늘 다시보지않기/서버 popup_last_seen_at 체크를 무시합니다.
+// - 배포 전에는 false로 되돌리세요.
+const FORCE_POINT_EVENT_POPUP = false;
 
 const normalizeCity = (v?: string) =>
   v?.replace(/시|군|구/g, "");
@@ -167,8 +171,8 @@ export default function Postlist() {
   const tickerLoopRef = useRef<Animated.CompositeAnimation | null>(null);
   const tickerLines = useMemo(
     () => [
-      "추천인가입 이벤트 포인트 1000점 지급.",
-      "출석체크 포인트 매일 200점 지급.",
+      "포인트는 유료전환 시 캐시처럼 사용됩니다.",
+      "추천인 인맥 100명 달성 시 1,000,000p 지급.",
     ],
     []
   );
@@ -485,6 +489,12 @@ export default function Postlist() {
     useCallback(() => {
       // 첫 화면에서 팝업 자동 노출 비활성화(필요 시 ENABLE_POINT_EVENT_POPUP을 true로)
       if (!ENABLE_POINT_EVENT_POPUP) return;
+
+      // 임시 강제 노출 모드: 어떤 조건이든 무조건 띄움
+      if (FORCE_POINT_EVENT_POPUP) {
+        setPointEventModalVisible(true);
+        return;
+      }
 
       const checkAndShowPopup = async () => {
         try {

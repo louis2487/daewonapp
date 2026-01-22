@@ -19,18 +19,10 @@ export default function ReferralRankingScreen() {
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<ReferralRankingItem[]>([]);
 
-  const formatMaskedNickname = (value: string) => {
-    const s = String(value ?? "");
-    const firstStar = s.indexOf("*");
-    if (firstStar < 0) return s;
-
-    const prefix = s.slice(0, firstStar);
-    const starCount = (s.match(/\*/g) ?? []).length;
-    if (starCount <= 0) return prefix;
-
-    // '*' 대신 다른 특수문자 사용 + 기호 간 간격(공백) 부여
-    const mask = Array.from({ length: starCount }, () => "•").join(" ");
-    return `${prefix} ${mask}`;
+  const maskNickname = (value: string) => {
+    const chars = Array.from(String(value ?? ""));
+    if (chars.length <= 2) return chars.join("");
+    return `${chars.slice(0, 2).join("")}${"*".repeat(chars.length - 2)}`;
   };
 
   useEffect(() => {
@@ -145,7 +137,7 @@ export default function ReferralRankingScreen() {
                     {it.rank}등
                   </Text>
                   <Text style={{ flex: 1, color: colors.text, fontSize: 15, fontWeight: "600" }}>
-                    {formatMaskedNickname(it.nickname)}
+                    {maskNickname(it.nickname)}
                   </Text>
                   <Text style={{ width: 90, textAlign: "right", color: colors.text, fontSize: 15, fontWeight: "700" }}>
                     {Number(it.referral_count ?? 0)}명

@@ -83,7 +83,7 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
             maxWidth: 400,
             backgroundColor: colors.cardBg,
             borderRadius: 20,
-            padding: 16,
+            padding: 4,
             borderWidth: 2,
             borderColor: colors.frameOuter,
             shadowColor: "#000",
@@ -93,7 +93,15 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
             elevation: 8,
           }}
         >
-          <ScrollView showsVerticalScrollIndicator={false}>
+          <View
+            style={{
+              borderWidth: 2,
+              borderColor: colors.action,
+              borderRadius: 16,
+              padding: 12,
+            }}
+          >
+            <ScrollView showsVerticalScrollIndicator={false}>
             {/* 제목 */}
             <View
               style={{
@@ -103,6 +111,7 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                 gap: 6,
               }}
             >
+              <Ionicons name="sparkles" size={18} color={"#E11D48"} />
               <Text
                 style={{
                   fontSize: 18,
@@ -112,8 +121,9 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                   letterSpacing: 0.2,
                 }}
               >
-                추천인 포인트 보너스 지급
+                추천인 포인트 <Text style={{ color: "#E11D48" }}>보너스</Text> 지급
               </Text>
+              <Ionicons name="gift" size={18} color={"#E11D48"} />
             </View>
 
             {/* 구분선 */}
@@ -122,7 +132,7 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                 marginTop: 12,
                 marginBottom: 12,
                 height: 1,
-                backgroundColor: colors.borderSoft,
+                backgroundColor: "#111",
               }}
             />
 
@@ -157,8 +167,11 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
               </View>
 
               {bonusRows.map((row) => (
-                <View key={row.grade} style={{ flexDirection: "row", alignItems: "center" }}>
-                  <Text style={{ width: 18, color: colors.text, fontSize: 13, fontWeight: "900" }}>※</Text>
+                <View key={row.grade}>
+                  <View style={{ flexDirection: "row", alignItems: "center" }}>
+                    <View style={{ width: 18, alignItems: "center" }}>
+                      <Text style={{ color: colors.text, fontSize: 13, fontWeight: "900" }}>※</Text>
+                    </View>
                   <Text
                     style={{
                       width: 72,
@@ -197,13 +210,33 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                   <Text style={{ flex: 1.6, textAlign: "right", color: colors.text, fontSize: 14, fontWeight: "700" }}>
                     {row.bonus}
                   </Text>
+                  </View>
+
+                  {row.grade === "일반회원" ? (
+                    <View
+                      style={{
+                        marginTop: 10,
+                        height: 1,
+                        backgroundColor: "#111",
+                      }}
+                    />
+                  ) : null}
                 </View>
               ))}
             </View>
 
-            <Text style={{ marginTop: 10, fontSize: 13, color: colors.text, lineHeight: 18, fontWeight: "700" }}>
-              등급은 내 정보에서 확인하세요.
-              {"\n"}포인트는 유료전환 시 현금처럼 사용됩니다.
+            <Text
+              style={{
+                marginTop: 10,
+                fontSize: 13,
+                color: colors.text,
+                lineHeight: 18,
+                fontWeight: "700",
+                textAlign: "center",
+              }}
+            >
+              ✓ 회원 등급은 '내정보' 에서 확인 가능합니다.
+              {"\n"}✓ 포인트는 유료전환 시 캐시처럼 사용됩니다.
             </Text>
 
             {/* 하단: 체크박스 + 오늘 다시보지않기 (누르면 즉시 닫힘) */}
@@ -214,13 +247,13 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                 alignItems: "center",
                 justifyContent: "center",
                 width: "100%",
-                marginTop: 14,
+                marginTop: 10,
               }}
             >
               <View
                 style={{
-                  width: 28,
-                  height: 28,
+                  width: 24,
+                  height: 24,
                   borderWidth: 2,
                   borderColor: "#111",
                   borderRadius: 6,
@@ -228,15 +261,17 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                   justifyContent: "center",
                   alignItems: "center",
                   backgroundColor: "transparent",
+                  marginTop: 2.3,
                 }}
               >
                 <Ionicons name="checkmark" size={20} color={"#111"} />
               </View>
               <Text style={{ fontSize: 14, color: colors.text, fontWeight: "900" }}>
-                오늘 다시보지않기
+                오늘 다시 보이지 않기.
               </Text>
             </Pressable>
-          </ScrollView>
+            </ScrollView>
+          </View>
         </Pressable>
       </Pressable>
     </Modal>
