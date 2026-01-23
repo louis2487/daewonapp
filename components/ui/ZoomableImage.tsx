@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { Image, StyleSheet, View } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Animated, {
+  clamp,
   runOnJS,
   useAnimatedStyle,
   useSharedValue,
@@ -24,9 +25,12 @@ export default function ZoomableImage({
   uri,
   initialScale = 1,
   maxScale = 3,
-  enableDoubleTapReset = true,
+  // 요청사항: 더블탭(두번 터치)로 되돌리기(리셋) 기능 제거
+  // (호환성 유지를 위해 prop은 남기되, 내부 동작은 비활성화)
+  enableDoubleTapReset: _enableDoubleTapReset = true,
   onResetToDefault,
 }: Props) {
+  void _enableDoubleTapReset;
   const scale = useSharedValue(initialScale);
   const savedScale = useSharedValue(initialScale);
 
@@ -43,7 +47,8 @@ export default function ZoomableImage({
   const [intrinsic, setIntrinsic] = useState<{ w: number; h: number } | null>(null);
   const [containerSize, setContainerSize] = useState<{ w: number; h: number }>({ w: 0, h: 0 });
 
-  const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+  // JS thread에서만 쓸 clamp (worklet에서 호출 금지)
+  const clampJS = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
   const clampTranslate = (tx: number, ty: number, s: number) => {
     "worklet";
     const cw = containerW.value;
@@ -59,15 +64,21 @@ export default function ZoomableImage({
     };
   };
 
-  const reset = () => {
-    scale.value = withTiming(initialScale, { duration: 180 });
-    savedScale.value = initialScale;
-    translateX.value = withTiming(0, { duration: 180 });
-    translateY.value = withTiming(0, { duration: 180 });
-    savedX.value = 0;
-    savedY.value = 0;
-    if (onResetToDefault) runOnJS(onResetToDefault)();
-  };
+  // worklet-safe reset: sharedValue를 UI thread에서 직접 초기화
+  const resetAnimated = useMemo(() => {
+    return () => {
+      "worklet";
+      scale.value = withTiming(initialScale, { duration: 180 });
+      savedScale.value = initialScale;
+      translateX.value = withTiming(0, { duration: 180 });
+      translateY.value = withTiming(0, { duration: 180 });
+      savedX.value = 0;
+      savedY.value = 0;
+      // JS side-effect가 필요하면 worklet -> JS로만 넘김
+      if (onResetToDefault) runOnJS(onResetToDefault)();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialScale, onResetToDefault]);
 
   // 이미지 원본 크기 로드(contain 계산용)
   useEffect(() => {
@@ -94,8 +105,8 @@ export default function ZoomableImage({
     const maxX = Math.max((bw * s - cw) / 2, 0);
     const maxY = Math.max((bh * s - ch) / 2, 0);
     return {
-      x: clamp(tx, -maxX, maxX),
-      y: clamp(ty, -maxY, maxY),
+      x: clampJS(tx, -maxX, maxX),
+      y: clampJS(ty, -maxY, maxY),
     };
   };
 
@@ -148,7 +159,7 @@ export default function ZoomableImage({
       })
       .onEnd(() => {
         // 너무 작게 끝나면 원상복구(스냅은 최소화)
-        if (scale.value < 1) reset();
+        if (scale.value < 1) resetAnimated();
         if (scale.value > maxScale) {
           scale.value = withTiming(maxScale, { duration: 160 });
           savedScale.value = maxScale;
@@ -169,23 +180,12 @@ export default function ZoomableImage({
         translateY.value = savedY.value + e.translationY;
       })
       .onEnd(() => {
-        if (scale.value <= 1) {
-          translateX.value = withTiming(0, { duration: 120 });
-          translateY.value = withTiming(0, { duration: 120 });
-        }
+        // 자동으로 원위치(0,0)로 되돌리지 않음
+        // (요청사항: 줌/이동 중 손을 떼도 “돌아가지” 않게)
       });
   }, []);
 
-  const doubleTap = useMemo(() => {
-    return Gesture.Tap()
-      .numberOfTaps(2)
-      .enabled(enableDoubleTapReset)
-      .onEnd(() => {
-        reset();
-      });
-  }, [enableDoubleTapReset]);
-
-  const composed = useMemo(() => Gesture.Simultaneous(pinch, pan, doubleTap), [pinch, pan, doubleTap]);
+  const composed = useMemo(() => Gesture.Simultaneous(pinch, pan), [pinch, pan]);
 
   const animatedStyle = useAnimatedStyle(() => ({
     transform: [

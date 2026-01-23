@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch } from "react-redux";
 import ScrollNavigator from "../components/ScrollNavigator";
 import UserGradeBadge from "../components/ui/UserGradeBadge";
-import { API_URL, Auth, Referral, type MyPageSummaryResponse } from "../lib/api";
+import { API_URL, Auth, Referral, Stats, type MyPageSummaryResponse, type TodayStatusResponse } from "../lib/api";
 import { getUserGradeLabel } from "../utils/userGrade";
 
 async function saveToAndroidDownloads(localUri: string, filename: string) {
@@ -41,6 +41,7 @@ export default function MyPagePreview() {
     const [isLogin, setIsLogin] = useState(false);
 
     const [summary, setSummary] = useState<MyPageSummaryResponse | null>(null);
+    const [todayStatus, setTodayStatus] = useState<TodayStatusResponse | null>(null);
     const [referralModalVisible, setReferralModalVisible] = useState(false);
     const referralCount = summary?.referral_count ?? 0;
     const [referralNetworkCount, setReferralNetworkCount] = useState(0);
@@ -95,14 +96,19 @@ export default function MyPagePreview() {
 
                 setUsername(stored);
 
-                const [res, networkCount] = await Promise.all([
+                const [res, networkCount, statsRes] = await Promise.all([
                     Auth.getMyPageSummary(stored),
                     Referral.networkCount(stored, { max_depth: 20 }).catch((e) => {
                         console.warn("myboard: referral networkCount failed:", e);
                         return 0;
                     }),
+                    Stats.today().catch((e) => {
+                        console.warn("myboard: today stats failed:", e);
+                        return null;
+                    }),
                 ]);
                 setReferralNetworkCount(networkCount);
+                if (statsRes) setTodayStatus(statsRes);
 
                 console.log("myboard: getMyPageSummary response:", res);
 
@@ -134,6 +140,19 @@ export default function MyPagePreview() {
                 Alert.alert("오류", "회원 정보를 불러오는데 실패했습니다.");
             }
         })();
+    }, []);
+
+    // 실시간 방문자 수는 주기적으로 갱신(가벼운 집계 API)
+    useEffect(() => {
+        const t = setInterval(async () => {
+            try {
+                const res = await Stats.today();
+                setTodayStatus(res);
+            } catch {
+                // ignore
+            }
+        }, 60 * 1000);
+        return () => clearInterval(t);
     }, []);
 
     const handleLogout = () => {
@@ -201,12 +220,11 @@ export default function MyPagePreview() {
         }
     };
 
-    const installLink = "https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro";
     const referralCode = summary?.referral_code ?? null;
 
     const buildReferralMessage = () => {
         const codeText = referralCode ? referralCode : "없음";
-        return `분양프로 설치 링크\n${installLink}\n\n내 추천인코드: ${codeText}\n\n안녕하세요!\n\n분양현장 구인구직을 손쉽게 할 수 있는 어플이 출시 되었습니다.\n\n무료 구인등록 및 다양한 포인트 이벤트가 진행중 입니다.\n\n지금 다운받으셔서 다양한 혜택을 받으시고, 많은 공유 부탁드려요^^`;
+        return `분양프로 설치 링크\nhttps://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro\n\n내 추천인코드: ${codeText}\n\n\n안녕하세요! (__) (^.^)\n\n플레이스토어에 분양 구인구직 어플이 새롭게 출시 되었습니다!\n\n무료 구인등록 및 다양한 포인트 이벤트를 진행합니다!\n\n플레이스토어 에서 "분양프로"를 다운 받아주세요^^\n`;
     };
 
     const handleRecommendKakao = async () => {
@@ -1009,6 +1027,41 @@ export default function MyPagePreview() {
                         고객센터
                     </Text>
 
+                    {/*
+                    오늘의 현황 (현재 비활성화)
+                    <View
+                        style={{
+                            borderTopWidth: 1,
+                            borderTopColor: colors.border,
+                            paddingVertical: 10,
+                        }}
+                    >
+                        <View style={{ flexDirection: "row", alignItems: "center" }}>
+                            <Ionicons
+                                name="stats-chart-outline"
+                                size={20}
+                                color={colors.primary}
+                                style={{ marginRight: 10 }}
+                            />
+                            <View style={{ flex: 1 }}>
+                                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                                    <Text style={{ fontSize: 14, color: colors.text, fontWeight: "700" }}>
+                                        오늘의 현황
+                                    </Text>
+                                    <Text style={{ fontSize: 12, color: colors.subText }}>
+                                        {todayStatus?.date ? `(${todayStatus.date})` : ""}
+                                    </Text>
+                                </View>
+                                <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
+                                    <StatBox label="신규 현장" value={String(todayStatus?.new_sites ?? "-")} />
+                                    <StatBox label="방문자 수" value={String(todayStatus?.realtime_visitors ?? "-")} />
+                                    <StatBox label="신규 회원" value={String(todayStatus?.new_users ?? "-")} />
+                                </View>
+                            </View>
+                        </View>
+                    </View>
+                    */}
+
                     <Pressable
                         style={{
                             flexDirection: "row",
@@ -1452,6 +1505,29 @@ export default function MyPagePreview() {
                 thumbOpacity={1.0}
                 barWidth={4}
             />
+        </View>
+    );
+}
+
+function StatBox({ label, value }: { label: string; value: string }) {
+    return (
+        <View
+            style={{
+                flex: 1,
+                backgroundColor: "#f8f9fa",
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: "#ddd",
+                paddingVertical: 10,
+                paddingHorizontal: 10,
+            }}
+        >
+            <Text style={{ fontSize: 12, color: "#666", fontWeight: "700" }} numberOfLines={1}>
+                {label}
+            </Text>
+            <Text style={{ marginTop: 4, fontSize: 16, fontWeight: "900", color: "#111" }} numberOfLines={1}>
+                {value}
+            </Text>
         </View>
     );
 }

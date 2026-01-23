@@ -1,22 +1,27 @@
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
-    FlatList,
+    Animated,
     RefreshControl,
     Text,
     TouchableOpacity,
     View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import AdminUsers from "../components/AdminUsers";
+import ScrollNavigator from "../components/ScrollNavigator";
 import { Post, Posts, StatusType } from "../lib/api";
 import { getSession } from "../utils/session";
 
 const STATUS_TABS: (StatusType | "all")[] = ["all", "published", "closed"];
 
 export default function MyPage() {
+  const insets = useSafeAreaInsets();
+  const BOTTOM_BAR_HEIGHT = 61;
+
   const colors = {
     background: "#E5C196",
     card:  "#fff",
@@ -32,6 +37,15 @@ export default function MyPage() {
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+
+  const scrollRef = useRef<any>(null);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [contentHeight, setContentHeight] = useState(1);
+  const [layoutHeight, setLayoutHeight] = useState(1);
+  const getMetrics = useCallback(
+    () => ({ contentHeight, layoutHeight }),
+    [contentHeight, layoutHeight]
+  );
 
 
   useEffect(() => {
@@ -199,13 +213,21 @@ const fetchList = useCallback(
         {me === "Admin" && <AdminUsers />}
       </View>
 
-      <FlatList
+      <Animated.FlatList
+        ref={scrollRef}
         data={items}
         keyExtractor={(p) => String(p.id)}
         renderItem={renderItem}
-        contentContainerStyle={{ paddingBottom: 40 }}
+        contentContainerStyle={{ paddingBottom: BOTTOM_BAR_HEIGHT + insets.bottom + 40 }}
         onEndReachedThreshold={0.2}
         onEndReached={loadMore}
+        showsVerticalScrollIndicator={false}
+        onContentSizeChange={(_, h) => setContentHeight(h)}
+        onLayout={(e) => setLayoutHeight(e.nativeEvent.layout.height)}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+          useNativeDriver: false,
+        })}
+        scrollEventThrottle={16}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -222,6 +244,24 @@ const fetchList = useCallback(
             </Text>
           ) : null
         }
+      />
+
+      <ScrollNavigator
+        scrollY={scrollY}
+        getMetrics={getMetrics}
+        rightOffset={0}
+        onTop={() => scrollRef.current?.scrollToOffset?.({ offset: 0, animated: true })}
+        onBottom={() =>
+          scrollRef.current?.scrollToOffset?.({
+            offset: Math.max(contentHeight - layoutHeight, 0),
+            animated: true,
+          })
+        }
+        bottomOffset={BOTTOM_BAR_HEIGHT + insets.bottom}
+        topOffset={0}
+        trackOpacity={0.6}
+        thumbOpacity={1.0}
+        barWidth={4}
       />
     </View>
   );

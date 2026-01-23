@@ -1,6 +1,8 @@
 import { useLocalSearchParams } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Alert, Animated, Pressable, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import ScrollNavigator from "../components/ScrollNavigator";
 import { Referral, type ReferralNetworkItem } from "../lib/api";
 
 function formatDate(value?: string | null) {
@@ -16,6 +18,17 @@ function maskNickname(value: string) {
 
 export default function ReferralNetworkScreen() {
   const { username } = useLocalSearchParams<{ username?: string }>();
+  const insets = useSafeAreaInsets();
+  const BOTTOM_BAR_HEIGHT = 61;
+
+  const scrollRef = useRef<any>(null);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [contentHeight, setContentHeight] = useState(1);
+  const [layoutHeight, setLayoutHeight] = useState(1);
+  const getMetrics = useCallback(
+    () => ({ contentHeight, layoutHeight }),
+    [contentHeight, layoutHeight]
+  );
 
   const colors = useMemo(
     () => ({
@@ -91,7 +104,19 @@ export default function ReferralNetworkScreen() {
   const rewardText = rewardGranted ? "100만 포인트 지급 완료" : "100만 포인트 지급 대기";
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: 16 }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <Animated.ScrollView
+        ref={scrollRef}
+        style={{ flex: 1, backgroundColor: colors.background }}
+        contentContainerStyle={{ padding: 16, paddingBottom: BOTTOM_BAR_HEIGHT + insets.bottom + 16 }}
+        showsVerticalScrollIndicator={false}
+        onContentSizeChange={(_, h) => setContentHeight(h)}
+        onLayout={(e) => setLayoutHeight(e.nativeEvent.layout.height)}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+          useNativeDriver: false,
+        })}
+        scrollEventThrottle={16}
+      >
       <View
         style={{
           backgroundColor: colors.card,
@@ -285,7 +310,26 @@ export default function ReferralNetworkScreen() {
           )}
         </Pressable>
       )}
-    </ScrollView>
+      </Animated.ScrollView>
+
+      <ScrollNavigator
+        scrollY={scrollY}
+        getMetrics={getMetrics}
+        rightOffset={0}
+        onTop={() => scrollRef.current?.scrollTo?.({ y: 0, animated: true })}
+        onBottom={() =>
+          scrollRef.current?.scrollTo?.({
+            y: Math.max(contentHeight - layoutHeight, 0),
+            animated: true,
+          })
+        }
+        bottomOffset={BOTTOM_BAR_HEIGHT + insets.bottom}
+        topOffset={0}
+        trackOpacity={0.6}
+        thumbOpacity={1.0}
+        barWidth={4}
+      />
+    </View>
   );
 }
 

@@ -38,6 +38,7 @@ const displayReason = (reason: string) => {
   if (r.includes("recruit_post")) return "구인글 등록";
   if (r.startsWith("user_grade_reward_")) {
     const g = Number(String(r).split("_").pop());
+    if (g === 0) return "등업 달성(아마추어)";
     if (g === 1) return "등업 달성(세미프로)";
     if (g === 2) return "등업 달성(프로)";
     if (g === 3) return "등업 달성(마스터)";

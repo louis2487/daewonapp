@@ -474,6 +474,34 @@ export const Popup = {
   },
 };
 
+export type TodayStatusResponse = {
+  status: 0 | 1 | 3 | 8;
+  date: string | null;
+  new_sites: number;
+  realtime_visitors: number;
+  new_users: number;
+};
+
+export const Stats = {
+  today: async (): Promise<TodayStatusResponse> => {
+    try {
+      const { data } = await api.get("/community/stats/today");
+      return (
+        data ?? {
+          status: 8,
+          date: null,
+          new_sites: 0,
+          realtime_visitors: 0,
+          new_users: 0,
+        }
+      );
+    } catch (e: any) {
+      console.error("Stats.today error:", e?.response?.data || e?.message || e);
+      return { status: 8, date: null, new_sites: 0, realtime_visitors: 0, new_users: 0 };
+    }
+  },
+};
+
 // -------------------- Admin/Owner: 회원 관리 --------------------
 export type AdminUserListItem = {
   nickname: string;
@@ -523,6 +551,11 @@ export type SetRestrictionsResponse = {
   restrictions?: Array<{ post_type: number; restricted_until: string | null }>;
 };
 
+export type AdminNotifyUserResponse = {
+  status: 0 | 1 | 3 | 8;
+  notification_id?: number;
+};
+
 export type GrantPointsResponse = {
   status: 0 | 1 | 3 | 8;
   point_balance?: number;
@@ -534,7 +567,7 @@ export type SetAdminAcknowledgedResponse = {
 };
 
 export const AdminUsers = {
-  list: async (cursor?: string | null, limit?: number): Promise<AdminUserListResponse> => {
+  list: async (cursor?: string | null, limit?: number, q?: string | null): Promise<AdminUserListResponse> => {
     try {
       const actor_nickname = (await SecureStore.getItemAsync("username")) || "";
       const { data } = await api.get("/community/admin/users", {
@@ -542,12 +575,32 @@ export const AdminUsers = {
           actor_nickname,
           cursor: cursor ?? undefined,
           limit: limit ?? 50,
+          q: q && String(q).trim() ? String(q).trim() : undefined,
         },
       });
       return data ?? { status: 8, items: [], next_cursor: null };
     } catch (e: any) {
       console.error("AdminUsers.list error:", e?.response?.data || e?.message || e);
       return { status: 8, items: [], next_cursor: null };
+    }
+  },
+
+  notifyUser: async (
+    targetNickname: string,
+    actorNickname: string,
+    title: string,
+    body: string,
+  ): Promise<AdminNotifyUserResponse> => {
+    try {
+      const { data } = await api.post(`/community/admin/users/${encodeURIComponent(targetNickname)}/notify`, {
+        actor_nickname: actorNickname,
+        title: (title || "").trim(),
+        body: (body || "").trim(),
+      });
+      return data ?? { status: 8 };
+    } catch (e: any) {
+      console.error("AdminUsers.notifyUser error:", e?.response?.data || e?.message || e);
+      return { status: 8 };
     }
   },
 

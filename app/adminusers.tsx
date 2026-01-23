@@ -1,17 +1,20 @@
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  FlatList,
+  Animated,
   Modal,
   Pressable,
   RefreshControl,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import ScrollNavigator from "../components/ScrollNavigator";
 import { AdminUsers, Auth, OwnerUsers, type AdminUserListItem } from "../lib/api";
 
 type RestrictionDraft = {
@@ -26,6 +29,9 @@ type AdminUserListItemEx = AdminUserListItem & {
 };
 
 export default function AdminUserListScreen() {
+  const insets = useSafeAreaInsets();
+  const BOTTOM_BAR_HEIGHT = 61;
+
   const colors = useMemo(
     () => ({
       background: "#E5C196",
@@ -49,6 +55,9 @@ export default function AdminUserListScreen() {
   const [loadingMore, setLoadingMore] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
+  const [searchText, setSearchText] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+
   const [actionTarget, setActionTarget] = useState<string | null>(null);
   const [actionTargetUser, setActionTargetUser] = useState<AdminUserListItemEx | null>(null);
   const [actionSheetVisible, setActionSheetVisible] = useState(false);
@@ -62,11 +71,25 @@ export default function AdminUserListScreen() {
   });
   const [savingRestriction, setSavingRestriction] = useState(false);
 
+  const [notifyVisible, setNotifyVisible] = useState(false);
+  const [notifyTitle, setNotifyTitle] = useState("");
+  const [notifyBody, setNotifyBody] = useState("");
+  const [sendingNotify, setSendingNotify] = useState(false);
+
   const [grantVisible, setGrantVisible] = useState(false);
   const [grantAmount, setGrantAmount] = useState("");
   const [grantReason, setGrantReason] = useState("");
   const [granting, setGranting] = useState(false);
   const [settingAdmin, setSettingAdmin] = useState(false);
+
+  const scrollRef = useRef<any>(null);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [contentHeight, setContentHeight] = useState(1);
+  const [layoutHeight, setLayoutHeight] = useState(1);
+  const getMetrics = useCallback(
+    () => ({ contentHeight, layoutHeight }),
+    [contentHeight, layoutHeight]
+  );
 
   useEffect(() => {
     (async () => {
@@ -97,10 +120,16 @@ export default function AdminUserListScreen() {
     })();
   }, []);
 
+  // 검색 디바운스(입력 멈춘 뒤 검색)
+  useEffect(() => {
+    const t = setTimeout(() => setSearchQuery((searchText || "").trim()), 350);
+    return () => clearTimeout(t);
+  }, [searchText]);
+
   const fetchFirstPage = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await AdminUsers.list(null, 50);
+      const res = await AdminUsers.list(null, 50, searchQuery || null);
       if (res.status === 3) {
         Alert.alert("권한 없음", "권한이 없습니다.");
         router.back();
@@ -117,14 +146,14 @@ export default function AdminUserListScreen() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [searchQuery]);
 
   const fetchMore = useCallback(async () => {
     if (loadingMore) return;
     if (!nextCursor) return;
     setLoadingMore(true);
     try {
-      const res = await AdminUsers.list(nextCursor, 50);
+      const res = await AdminUsers.list(nextCursor, 50, searchQuery || null);
       if (res.status === 3) {
         Alert.alert("권한 없음", "권한이 없습니다.");
         router.back();
@@ -136,7 +165,7 @@ export default function AdminUserListScreen() {
     } finally {
       setLoadingMore(false);
     }
-  }, [loadingMore, nextCursor]);
+  }, [loadingMore, nextCursor, searchQuery]);
 
   useEffect(() => {
     fetchFirstPage();
@@ -160,6 +189,7 @@ export default function AdminUserListScreen() {
   const closeAllModals = () => {
     setActionSheetVisible(false);
     setRestrictionVisible(false);
+    setNotifyVisible(false);
     setGrantVisible(false);
   };
 
@@ -176,6 +206,13 @@ export default function AdminUserListScreen() {
     setActionSheetVisible(false);
     setRestrictionDraft({ post1Days: "", post3Days: "", post4Days: "", reason: "" });
     setRestrictionVisible(true);
+  };
+
+  const handleOpenNotify = () => {
+    setActionSheetVisible(false);
+    setNotifyTitle("");
+    setNotifyBody("");
+    setNotifyVisible(true);
   };
 
   const handleOpenGrant = () => {
@@ -227,6 +264,41 @@ export default function AdminUserListScreen() {
       setRestrictionVisible(false);
     } finally {
       setSavingRestriction(false);
+    }
+  };
+
+  const handleSendNotify = async () => {
+    if (!actionTarget || !actor) return;
+    if (sendingNotify) return;
+
+    const title = (notifyTitle || "").trim();
+    const body = (notifyBody || "").trim();
+    if (!title) {
+      Alert.alert("입력 오류", "제목을 입력해 주세요.");
+      return;
+    }
+    if (!body) {
+      Alert.alert("입력 오류", "내용을 입력해 주세요.");
+      return;
+    }
+
+    setSendingNotify(true);
+    try {
+      const res = await AdminUsers.notifyUser(actionTarget, actor, title, body);
+      if (res.status === 3) {
+        Alert.alert("권한 없음", "권한이 없습니다.");
+        closeAllModals();
+        router.back();
+        return;
+      }
+      if (res.status !== 0) {
+        Alert.alert("오류", "알림 전송에 실패했습니다.");
+        return;
+      }
+      Alert.alert("완료", "알림을 전송했습니다.");
+      setNotifyVisible(false);
+    } finally {
+      setSendingNotify(false);
     }
   };
 
@@ -346,20 +418,65 @@ export default function AdminUserListScreen() {
         </Text>
       </View>
 
+      {/* Search */}
+      <View
+        style={{
+          flexDirection: "row",
+          backgroundColor: "white",
+          borderWidth: 1,
+          borderColor: "black",
+          borderRadius: 8,
+          paddingHorizontal: 8,
+          alignItems: "center",
+          marginBottom: 10,
+        }}
+      >
+        <TextInput
+          style={{ flex: 1, height: 45, fontSize: 16, color: "black" }}
+          placeholder="닉네임/성함 검색"
+          placeholderTextColor="#999"
+          value={searchText}
+          onChangeText={setSearchText}
+          onSubmitEditing={() => setSearchQuery((searchText || "").trim())}
+          returnKeyType="search"
+          autoCapitalize="none"
+          autoCorrect={false}
+        />
+        <TouchableOpacity
+          onPress={() => setSearchQuery((searchText || "").trim())}
+          style={{
+            backgroundColor: "#4A6CF7",
+            paddingHorizontal: 16,
+            paddingVertical: 10,
+            borderRadius: 6,
+          }}
+        >
+          <Text style={{ color: "white", fontWeight: "bold" }}>검색</Text>
+        </TouchableOpacity>
+      </View>
+
       {loading ? (
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
           <ActivityIndicator />
           <Text style={{ marginTop: 10, color: colors.subText }}>불러오는 중...</Text>
         </View>
       ) : (
-        <FlatList
+        <Animated.FlatList
+          ref={scrollRef}
           data={items}
           keyExtractor={(u, idx) => `${u.nickname}-${idx}`}
           renderItem={renderItem}
-          contentContainerStyle={{ paddingBottom: 20 }}
+          contentContainerStyle={{ paddingBottom: BOTTOM_BAR_HEIGHT + insets.bottom + 20 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
           onEndReachedThreshold={0.2}
           onEndReached={fetchMore}
+          showsVerticalScrollIndicator={false}
+          onContentSizeChange={(_, h) => setContentHeight(h)}
+          onLayout={(e) => setLayoutHeight(e.nativeEvent.layout.height)}
+          onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+            useNativeDriver: false,
+          })}
+          scrollEventThrottle={16}
           ListEmptyComponent={
             <View style={{ paddingTop: 40 }}>
               <Text style={{ textAlign: "center", color: colors.subText }}>회원이 없습니다.</Text>
@@ -374,6 +491,24 @@ export default function AdminUserListScreen() {
           }
         />
       )}
+
+      <ScrollNavigator
+        scrollY={scrollY}
+        getMetrics={getMetrics}
+        rightOffset={0}
+        onTop={() => scrollRef.current?.scrollToOffset?.({ offset: 0, animated: true })}
+        onBottom={() =>
+          scrollRef.current?.scrollToOffset?.({
+            offset: Math.max(contentHeight - layoutHeight, 0),
+            animated: true,
+          })
+        }
+        bottomOffset={BOTTOM_BAR_HEIGHT + insets.bottom}
+        topOffset={0}
+        trackOpacity={0.6}
+        thumbOpacity={1.0}
+        barWidth={4}
+      />
 
       {/* ActionSheet */}
       <Modal visible={actionSheetVisible} transparent animationType="fade" onRequestClose={() => setActionSheetVisible(false)}>
@@ -403,6 +538,11 @@ export default function AdminUserListScreen() {
 
             <Pressable onPress={handleOpenRestriction} style={{ paddingVertical: 14 }}>
               <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>제재(작성 제한)</Text>
+            </Pressable>
+
+            <View style={{ height: 1, backgroundColor: "rgba(0,0,0,0.12)" }} />
+            <Pressable onPress={handleOpenNotify} style={{ paddingVertical: 14 }}>
+              <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>알림 전송</Text>
             </Pressable>
 
             {/* 오너만 지급 노출 */}
@@ -507,6 +647,68 @@ export default function AdminUserListScreen() {
               >
                 <Text style={{ fontWeight: "900", color: "#fff" }}>
                   {savingRestriction ? "적용 중..." : "적용"}
+                </Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      {/* NotifyModal */}
+      <Modal visible={notifyVisible} transparent animationType="fade" onRequestClose={() => setNotifyVisible(false)}>
+        <Pressable
+          onPress={() => setNotifyVisible(false)}
+          style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.35)", justifyContent: "center", padding: 16 }}
+        >
+          <Pressable
+            onPress={() => {}}
+            style={{
+              backgroundColor: "#fff",
+              borderRadius: 16,
+              padding: 16,
+              borderWidth: 1,
+              borderColor: "rgba(0,0,0,0.12)",
+            }}
+          >
+            <Text style={{ fontSize: 16, fontWeight: "900", color: colors.text }}>알림 전송</Text>
+            <Text style={{ marginTop: 6, fontSize: 12, color: colors.subText }}>
+              대상: {actionTarget ?? "-"}
+            </Text>
+
+            <Field label="제목" value={notifyTitle} onChange={setNotifyTitle} />
+            <Field label="내용" value={notifyBody} onChange={setNotifyBody} multiline />
+
+            <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
+              <Pressable
+                onPress={() => setNotifyVisible(false)}
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 12,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  backgroundColor: "#fff",
+                  alignItems: "center",
+                  opacity: sendingNotify ? 0.6 : 1,
+                }}
+                disabled={sendingNotify}
+              >
+                <Text style={{ fontWeight: "900", color: colors.text }}>취소</Text>
+              </Pressable>
+              <Pressable
+                onPress={handleSendNotify}
+                style={{
+                  flex: 1,
+                  paddingVertical: 12,
+                  borderRadius: 12,
+                  backgroundColor: colors.primary,
+                  alignItems: "center",
+                  opacity: sendingNotify ? 0.6 : 1,
+                }}
+                disabled={sendingNotify}
+              >
+                <Text style={{ fontWeight: "900", color: "#fff" }}>
+                  {sendingNotify ? "전송 중..." : "전송"}
                 </Text>
               </Pressable>
             </View>

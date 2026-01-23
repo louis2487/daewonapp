@@ -1,5 +1,4 @@
 import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
-import { Link } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ScrollView as RNScrollView } from "react-native";
 import {
@@ -13,6 +12,7 @@ import {
   Text,
   View,
 } from "react-native";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Card } from "react-native-paper";
 import type { Post } from "../../lib/api";
 import BusinessIddPicker from "../BusinessIdPicker";
@@ -280,13 +280,12 @@ export default function Postcard_detail({ post }: { post: Post }) {
         })}
         scrollEventThrottle={16}
       >
-        <Link href={{ pathname: "/[id]", params: { id: post.id } }} asChild>
-          <Pressable
-            style={{
-              flex: 1,
-              backgroundColor: colors.background,
-            }}
-          >
+        <View
+          style={{
+            flex: 1,
+            backgroundColor: colors.background,
+          }}
+        >
             <View
               style={{
                 backgroundColor: colors.card,
@@ -309,7 +308,10 @@ export default function Postcard_detail({ post }: { post: Post }) {
             {post.image_url && (
               <DynamicImage
                 uri={post.image_url}
-                onPress={() => setImageZoomVisible(true)}
+                onPress={(e) => {
+                  // 이미지 탭은 모달만 열기
+                  setImageZoomVisible(true);
+                }}
               />
             )}
 
@@ -556,8 +558,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
                 onOpenModal={() => setShowBizModal(true)}
               />
             </View>
-          </Pressable>
-        </Link>
+        </View>
       </Animated.ScrollView>
 
       <ScrollNavigator
@@ -587,36 +588,39 @@ export default function Postcard_detail({ post }: { post: Post }) {
         animationType="fade"
         onRequestClose={() => setImageZoomVisible(false)}
       >
-        <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.92)" }}>
-          {/* backdrop: 핀치 줌 멀티터치를 방해하지 않도록 content와 분리 */}
-          <Pressable
-            onPress={() => setImageZoomVisible(false)}
-            style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
-          />
-
-          {/* content (gesture-friendly) */}
-          <View style={{ flex: 1, padding: 12 }}>
-            <View style={{ flex: 1, borderRadius: 14, overflow: "hidden" }}>
-              {post.image_url ? <ZoomableImage uri={post.image_url} /> : null}
-            </View>
+        {/* RN Modal은 별도 루트로 렌더링되므로, 모달 내부에서 제스처가 안정적으로 잡히도록 별도 RootView로 감쌉니다. */}
+        <GestureHandlerRootView style={{ flex: 1 }}>
+          <View style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.92)" }}>
+            {/* backdrop: 핀치 줌 멀티터치를 방해하지 않도록 content와 분리 */}
             <Pressable
               onPress={() => setImageZoomVisible(false)}
-              style={{
-                position: "absolute",
-                top: 18,
-                right: 18,
-                paddingHorizontal: 12,
-                paddingVertical: 8,
-                borderRadius: 999,
-                backgroundColor: "rgba(255,255,255,0.12)",
-                borderWidth: 1,
-                borderColor: "rgba(255,255,255,0.18)",
-              }}
-            >
-              <Text style={{ color: "#fff", fontWeight: "800" }}>닫기</Text>
-            </Pressable>
+              style={{ position: "absolute", left: 0, right: 0, top: 0, bottom: 0 }}
+            />
+
+            {/* content (gesture-friendly) */}
+            <View style={{ flex: 1, padding: 12 }}>
+              <View style={{ flex: 1, borderRadius: 14, overflow: "hidden" }}>
+                {post.image_url ? <ZoomableImage uri={post.image_url} /> : null}
+              </View>
+              <Pressable
+                onPress={() => setImageZoomVisible(false)}
+                style={{
+                  position: "absolute",
+                  top: 18,
+                  right: 18,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderRadius: 999,
+                  backgroundColor: "rgba(255,255,255,0.12)",
+                  borderWidth: 1,
+                  borderColor: "rgba(255,255,255,0.18)",
+                }}
+              >
+                <Text style={{ color: "#fff", fontWeight: "800" }}>닫기</Text>
+              </Pressable>
+            </View>
           </View>
-        </View>
+        </GestureHandlerRootView>
       </Modal>
 
       {/* 스크롤해도 사라지지 않는 하단 전화/문자 버튼 */}
@@ -685,7 +689,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
 
 }
 
-function DynamicImage({ uri, onPress }: { uri: string; onPress?: () => void }) {
+function DynamicImage({ uri, onPress }: { uri: string; onPress?: (e: any) => void }) {
   const [height, setHeight] = useState(200);
   const horizontalPadding = 10; // 
   const cardWidth = screenWidth - horizontalPadding * 2;

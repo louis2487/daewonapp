@@ -1,10 +1,23 @@
 import { useLocalSearchParams } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, Text, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Alert, Animated, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import ScrollNavigator from "../components/ScrollNavigator";
 import { Auth, Referral, type ReferralListItem } from "../lib/api";
 
 export default function ReferralsScreen() {
   const { username } = useLocalSearchParams<{ username?: string }>();
+  const insets = useSafeAreaInsets();
+  const BOTTOM_BAR_HEIGHT = 61;
+
+  const scrollRef = useRef<any>(null);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [contentHeight, setContentHeight] = useState(1);
+  const [layoutHeight, setLayoutHeight] = useState(1);
+  const getMetrics = useCallback(
+    () => ({ contentHeight, layoutHeight }),
+    [contentHeight, layoutHeight]
+  );
 
   const colors = useMemo(
     () => ({
@@ -77,198 +90,229 @@ export default function ReferralsScreen() {
   }, [username]);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: 16 }}>
-      <View
-        style={{
-          backgroundColor: colors.card,
-          borderWidth: 1,
-          borderColor: colors.border,
-          borderRadius: 14,
-          padding: 16,
-        }}
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <Animated.ScrollView
+        ref={scrollRef}
+        style={{ flex: 1, backgroundColor: colors.background }}
+        contentContainerStyle={{ padding: 16, paddingBottom: BOTTOM_BAR_HEIGHT + insets.bottom + 16 }}
+        showsVerticalScrollIndicator={false}
+        onContentSizeChange={(_, h) => setContentHeight(h)}
+        onLayout={(e) => setLayoutHeight(e.nativeEvent.layout.height)}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+          useNativeDriver: false,
+        })}
+        scrollEventThrottle={16}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <Text style={{ fontSize: 18, fontWeight: "700", color: colors.text }}>
-            내가 추천한 회원
-          </Text>
-          <View
-            style={{
-              paddingHorizontal: 10,
-              paddingVertical: 6,
-              borderRadius: 999,
-              backgroundColor: "#EEF4FF",
-              borderWidth: 1,
-              borderColor: colors.border,
-            }}
-          >
-            <Text style={{ color: colors.primary, fontWeight: "800", fontSize: 14 }}>
-              총 {referralCount}명
+        <View
+          style={{
+            backgroundColor: colors.card,
+            borderWidth: 1,
+            borderColor: colors.border,
+            borderRadius: 14,
+            padding: 16,
+          }}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <Text style={{ fontSize: 18, fontWeight: "700", color: colors.text }}>
+              내가 추천한 회원
             </Text>
-          </View>
-        </View>
-      </View>
-
-      <View
-        style={{
-          marginTop: 10,
-          backgroundColor: colors.card,
-          borderWidth: 1,
-          borderColor: colors.border,
-          borderRadius: 14,
-          padding: 16,
-        }}
-      >
-        <Text style={{ fontSize: 18, fontWeight: "800", color: colors.text }}>
-          ※ 추천인 포인트 보너스 지급
-        </Text>
-        <View style={{ height: 10 }} />
-        <View style={{ gap: 8 }}>
-          <View
-            style={{
-              flexDirection: "row",
-              alignItems: "center",
-              paddingBottom: 8,
-              borderBottomWidth: 1,
-              borderBottomColor: colors.divider,
-            }}
-          >
-            <Text style={{ width: 18, color: colors.subText, fontSize: 13, fontWeight: "700" }} />
-            <Text style={{ width: 72, color: colors.primary, fontSize: 13, fontWeight: "900" }}>등급</Text>
-            <Text
+            <View
               style={{
-                width: 108,
-                marginLeft: -8,
-                textAlign: "right",
-                color: colors.primary,
-                fontSize: 13,
-                fontWeight: "900",
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 999,
+                backgroundColor: "#EEF4FF",
+                borderWidth: 1,
+                borderColor: colors.border,
               }}
             >
-              추천인 명수
-            </Text>
-            <Text style={{ flex: 1.6, textAlign: "right", color: colors.primary, fontSize: 13, fontWeight: "900" }}>
-              포인트 추가지급
-            </Text>
-          </View>
-
-          {bonusRows.map((row) => (
-            <View key={row.grade} style={{ flexDirection: "row", alignItems: "center" }}>
-              <Text style={{ width: 18, color: colors.text, fontSize: 13, fontWeight: "900" }}>※</Text>
-              <Text
-                style={{
-                  width: 72,
-                  color:
-                    row.grade === "레전드"
-                      ? "#A67C00" // gold
-                      : row.grade === "마스터"
-                        ? "#36454F" // charcoal
-                        : row.grade === "프로"
-                          ? "#E11D48" // red
-                          : row.grade === "세미프로"
-                            ? colors.primary // blue
-                            : row.grade === "아마추어"
-                              ? "#1B8A3A" // green
-                              : row.grade === "일반회원"
-                                ? colors.subText // gray
-                                : colors.text,
-                  fontSize: 14,
-                  fontWeight: "700",
-                }}
-              >
-                {row.grade}
-              </Text>
-              <Text style={{ width: 108, marginLeft: -8, textAlign: "right", color: colors.text, fontSize: 14, fontWeight: "700" }}>
-                {row.count}
-              </Text>
-              <Text style={{ flex: 1.6, textAlign: "right", color: colors.text, fontSize: 14, fontWeight: "700" }}>
-                {row.bonus}
+              <Text style={{ color: colors.primary, fontWeight: "800", fontSize: 14 }}>
+                총 {referralCount}명
               </Text>
             </View>
-          ))}
-        </View>
-      </View>
-
-      <Text
-        style={{
-          marginTop: 8,
-          textAlign: "center",
-          color: colors.text,
-          fontSize: 14,
-          fontWeight: "700",
-        }}
-      >
-        ※ 포인트는 유료전환 시 캐시처럼 사용됩니다.
-      </Text>
-
-      <View style={{ marginTop: 10 }}>
-        {loading ? (
-          <ActivityIndicator style={{ marginTop: 20 }} />
-        ) : items.length === 0 ? (
-          <View
-            style={{
-              backgroundColor: colors.card,
-              borderWidth: 1,
-              borderColor: colors.border,
-              borderRadius: 14,
-              padding: 16,
-            }}
-          >
-            <Text style={{ color: colors.subText }}>추천한 회원이 없습니다.</Text>
           </View>
-        ) : (
-          <View
-            style={{
-              backgroundColor: colors.card,
-              borderWidth: 1,
-              borderColor: colors.border,
-              borderRadius: 14,
-              overflow: "hidden",
-            }}
-          >
-            {/* 표 헤더 */}
+        </View>
+
+        <View
+          style={{
+            marginTop: 10,
+            backgroundColor: colors.card,
+            borderWidth: 1,
+            borderColor: colors.border,
+            borderRadius: 14,
+            padding: 16,
+          }}
+        >
+          <Text style={{ fontSize: 18, fontWeight: "800", color: colors.text }}>
+            ※ 추천인 포인트 보너스 지급
+          </Text>
+          <View style={{ height: 10 }} />
+          <View style={{ gap: 8 }}>
             <View
               style={{
                 flexDirection: "row",
                 alignItems: "center",
-                paddingVertical: 12,
-                paddingHorizontal: 14,
-                backgroundColor: "#f8f9fa",
+                paddingBottom: 8,
                 borderBottomWidth: 1,
                 borderBottomColor: colors.divider,
               }}
             >
-              <Text style={{ flex: 1, color: colors.primary, fontSize: 14, fontWeight: "600" }}>
-                닉네임
+              <Text style={{ width: 18, color: colors.subText, fontSize: 13, fontWeight: "700" }} />
+              <Text style={{ width: 72, color: colors.primary, fontSize: 13, fontWeight: "900" }}>등급</Text>
+              <Text
+                style={{
+                  width: 108,
+                  marginLeft: -8,
+                  textAlign: "right",
+                  color: colors.primary,
+                  fontSize: 13,
+                  fontWeight: "900",
+                }}
+              >
+                추천인 명수
               </Text>
-              <Text style={{ width: 110, textAlign: "right", color: colors.primary, fontSize: 14, fontWeight: "600" }}>
-                추천가입일
+              <Text style={{ flex: 1.6, textAlign: "right", color: colors.primary, fontSize: 13, fontWeight: "900" }}>
+                포인트 추가지급
               </Text>
             </View>
 
-            {items.map((it, idx) => (
-              <View
-                key={String(it.id)}
-                style={{
-                  paddingVertical: 12,
-                  paddingHorizontal: 14,
-                  borderTopWidth: 1,
-                  borderTopColor: colors.divider,
-                }}
-              >
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
-                  <Text style={{ flex: 1, color: colors.text, fontSize: 15, fontWeight: "600" }}>
-                    {it.referred_username}
-                  </Text>
-                  <Text style={{ width: 110, textAlign: "right", color: colors.text, fontSize: 15, fontWeight: "600" }}>
-                    {it.created_at ? it.created_at.slice(0, 10) : ""}
-                  </Text>
-                </View>
+            {bonusRows.map((row) => (
+              <View key={row.grade} style={{ flexDirection: "row", alignItems: "center" }}>
+                <Text style={{ width: 18, color: colors.text, fontSize: 13, fontWeight: "900" }}>※</Text>
+                <Text
+                  style={{
+                    width: 72,
+                    color:
+                      row.grade === "레전드"
+                        ? "#A67C00" // gold
+                        : row.grade === "마스터"
+                          ? "#36454F" // charcoal
+                          : row.grade === "프로"
+                            ? "#E11D48" // red
+                            : row.grade === "세미프로"
+                              ? colors.primary // blue
+                              : row.grade === "아마추어"
+                                ? "#1B8A3A" // green
+                                : row.grade === "일반회원"
+                                  ? colors.subText // gray
+                                  : colors.text,
+                    fontSize: 14,
+                    fontWeight: "700",
+                  }}
+                >
+                  {row.grade}
+                </Text>
+                <Text style={{ width: 108, marginLeft: -8, textAlign: "right", color: colors.text, fontSize: 14, fontWeight: "700" }}>
+                  {row.count}
+                </Text>
+                <Text style={{ flex: 1.6, textAlign: "right", color: colors.text, fontSize: 14, fontWeight: "700" }}>
+                  {row.bonus}
+                </Text>
               </View>
             ))}
           </View>
-        )}
-      </View>
-    </ScrollView>
+        </View>
+
+        <Text
+          style={{
+            marginTop: 8,
+            textAlign: "center",
+            color: colors.text,
+            fontSize: 14,
+            fontWeight: "700",
+          }}
+        >
+          ※ 포인트는 유료전환 시 캐시처럼 사용됩니다.
+        </Text>
+
+        <View style={{ marginTop: 10 }}>
+          {loading ? (
+            <ActivityIndicator style={{ marginTop: 20 }} />
+          ) : items.length === 0 ? (
+            <View
+              style={{
+                backgroundColor: colors.card,
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 14,
+                padding: 16,
+              }}
+            >
+              <Text style={{ color: colors.subText }}>추천한 회원이 없습니다.</Text>
+            </View>
+          ) : (
+            <View
+              style={{
+                backgroundColor: colors.card,
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 14,
+                overflow: "hidden",
+              }}
+            >
+              {/* 표 헤더 */}
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  paddingVertical: 12,
+                  paddingHorizontal: 14,
+                  backgroundColor: "#f8f9fa",
+                  borderBottomWidth: 1,
+                  borderBottomColor: colors.divider,
+                }}
+              >
+                <Text style={{ flex: 1, color: colors.primary, fontSize: 14, fontWeight: "600" }}>
+                  닉네임
+                </Text>
+                <Text style={{ width: 110, textAlign: "right", color: colors.primary, fontSize: 14, fontWeight: "600" }}>
+                  추천가입일
+                </Text>
+              </View>
+
+              {items.map((it) => (
+                <View
+                  key={String(it.id)}
+                  style={{
+                    paddingVertical: 12,
+                    paddingHorizontal: 14,
+                    borderTopWidth: 1,
+                    borderTopColor: colors.divider,
+                  }}
+                >
+                  <View style={{ flexDirection: "row", alignItems: "center" }}>
+                    <Text style={{ flex: 1, color: colors.text, fontSize: 15, fontWeight: "600" }}>
+                      {it.referred_username}
+                    </Text>
+                    <Text style={{ width: 110, textAlign: "right", color: colors.text, fontSize: 15, fontWeight: "600" }}>
+                      {it.created_at ? it.created_at.slice(0, 10) : ""}
+                    </Text>
+                  </View>
+                </View>
+              ))}
+            </View>
+          )}
+        </View>
+      </Animated.ScrollView>
+
+      <ScrollNavigator
+        scrollY={scrollY}
+        getMetrics={getMetrics}
+        rightOffset={0}
+        onTop={() => scrollRef.current?.scrollTo?.({ y: 0, animated: true })}
+        onBottom={() =>
+          scrollRef.current?.scrollTo?.({
+            y: Math.max(contentHeight - layoutHeight, 0),
+            animated: true,
+          })
+        }
+        bottomOffset={BOTTOM_BAR_HEIGHT + insets.bottom}
+        topOffset={0}
+        trackOpacity={0.6}
+        thumbOpacity={1.0}
+        barWidth={4}
+      />
+    </View>
   );
 }
 
