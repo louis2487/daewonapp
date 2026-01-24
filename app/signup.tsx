@@ -316,6 +316,11 @@ export default function SignupScreen() {
           Alert.alert("알림", res.detail || "휴대폰 인증이 필요합니다.");
           return;
         }
+
+        if ((res as any).status === 10) {
+          Alert.alert("알림", (res as any).detail || "이미 등록된 휴대폰 번호가 있습니다.");
+          return;
+        }
         Alert.alert("오류", "알 수 없는 오류가 발생했습니다. 다시 시도해주세요.");
       } catch (e: any) {
         const status = e?.response?.status;
