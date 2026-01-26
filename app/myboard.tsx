@@ -1256,7 +1256,7 @@ export default function MyPagePreview() {
                             style={{
                                 flexDirection: "row",
                                 alignItems: "center",
-                                paddingTop: 10,
+                                paddingVertical: 10,
                                 borderTopWidth: 1,
                                 borderTopColor: colors.border,
                             }}
@@ -1280,7 +1280,7 @@ export default function MyPagePreview() {
                             style={{
                                 flexDirection: "row",
                                 alignItems: "center",
-                                paddingTop: 10,
+                                paddingVertical: 10,
                                 borderTopWidth: 1,
                                 borderTopColor: colors.border,
                             }}
