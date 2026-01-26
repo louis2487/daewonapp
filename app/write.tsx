@@ -1449,6 +1449,7 @@ export default function PostWrite() {
           onPick={onPickBiz}
           clientId={KAKAO_MAP_JS_KEY}
           initial={{ address: businessAddress || "" }}
+          work={{ address: work_address, lat: work_lat, lng: work_lng }}
         />
       </KeyboardAvoidingView>
     </SafeAreaView >

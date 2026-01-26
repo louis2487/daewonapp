@@ -1,6 +1,6 @@
 import { setBusinessLocation } from "@/store/LocationSlice";
 import React, { useEffect, useMemo } from "react";
-import { BackHandler, Modal, Pressable, SafeAreaView, Text, View } from "react-native";
+import { Alert, BackHandler, Modal, Pressable, SafeAreaView, Text, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "../store";
@@ -14,6 +14,7 @@ type Props = {
   baseUrl?: string;
   allowedOrigins?: string[];
   initial?: { address?: string; lat?: number; lng?: number; zoom?: number };
+  work?: { address?: string; lat?: number; lng?: number };
 };
 
 export default function BusinessMapPicker({
@@ -24,6 +25,7 @@ export default function BusinessMapPicker({
   baseUrl = "https://api.smartgauge.co.kr",
   allowedOrigins = [],
   initial,
+  work,
 }: Props) {
   const { business_address, business_lat, business_lng, business_zoom } = useSelector((s: RootState) => s.location);
   const dispatch = useDispatch();
@@ -174,6 +176,33 @@ export default function BusinessMapPicker({
       <SafeAreaView style={{ flex: 1 }}>
         <View style={{ height: 48, flexDirection: "row", alignItems: "center", justifyContent: "space-between", paddingHorizontal: 12 }}>
           <Text style={{ fontSize: 16, fontWeight: "600" }}>화면 터치시 자동 입력.</Text>
+          <Pressable
+            onPress={() => {
+              if (!work?.lat || !work?.lng || !work?.address) {
+                Alert.alert("근무지 주소 없음", "근무지 주소를 먼저 입력해주세요.");
+                return;
+              }
+
+              dispatch(
+                setBusinessLocation({
+                  business_lat: work.lat,
+                  business_lng: work.lng,
+                  business_address: work.address,
+                  business_zoom: 15,
+                })
+              );
+
+              onPick?.({
+                lat: work.lat,
+                lng: work.lng,
+                address: work.address,
+              });
+
+              onClose();
+            }}
+          >
+            <Text style={{ color: "#007aff", fontWeight: "600" }}>근무지 주소와 동일</Text>
+          </Pressable>
           <Pressable onPress={onClose}><Text style={{ color: "#007aff" }}>닫기</Text></Pressable>
         </View>
         <WebView

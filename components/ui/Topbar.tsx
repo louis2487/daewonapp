@@ -143,19 +143,6 @@ export default function TopBar() {
               Alert.alert("알림", "로그인이 필요합니다.");
               return;
             }
-            try {
-              const lastKey = await SecureStore.getItemAsync("lastPostCreateDate");
-              const todayKey = getLocalDateKey();
-              if (lastKey === todayKey) {
-                Alert.alert(
-                  "알림",
-                  "하루에 한번 등록 가능합니다.\n자정 12시가 지나면 등록 가능합니다."
-                );
-                return;
-              }
-            } catch {
-              // ignore and allow navigation
-            }
             router.push("/write");
           }}
           style={{
