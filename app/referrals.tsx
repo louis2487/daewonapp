@@ -48,6 +48,17 @@ export default function ReferralsScreen() {
     []
   );
 
+  // '추천인 명수'는 가운데 컬럼, 값은 우측 정렬
+  const bonusTableCols = useMemo(
+    () => ({
+      mark: 18,
+      grade: 1.1,
+      count: 1.0,
+      bonus: 1.6,
+    }),
+    []
+  );
+
   useEffect(() => {
     if (!username) {
       setLoading(false);
@@ -158,12 +169,13 @@ export default function ReferralsScreen() {
               }}
             >
               <Text style={{ width: 18, color: colors.subText, fontSize: 13, fontWeight: "700" }} />
-              <Text style={{ width: 72, color: colors.primary, fontSize: 13, fontWeight: "900" }}>등급</Text>
+              <Text style={{ flex: bonusTableCols.grade, color: colors.primary, fontSize: 13, fontWeight: "900" }}>
+                등급
+              </Text>
               <Text
                 style={{
-                  width: 108,
-                  marginLeft: 0,
                   textAlign: "center",
+                  flex: bonusTableCols.count,
                   color: colors.primary,
                   fontSize: 13,
                   fontWeight: "900",
@@ -171,7 +183,7 @@ export default function ReferralsScreen() {
               >
                 추천인 명수
               </Text>
-              <Text style={{ flex: 1.6, textAlign: "right", color: colors.primary, fontSize: 13, fontWeight: "900" }}>
+              <Text style={{ flex: bonusTableCols.bonus, textAlign: "right", color: colors.primary, fontSize: 13, fontWeight: "900" }}>
                 포인트 추가지급
               </Text>
             </View>
@@ -181,7 +193,7 @@ export default function ReferralsScreen() {
                 <Text style={{ width: 18, color: colors.text, fontSize: 13, fontWeight: "900" }}>※</Text>
                 <Text
                   style={{
-                    width: 72,
+                    flex: bonusTableCols.grade,
                     color:
                       row.grade === "레전드"
                         ? "#A67C00" // gold
@@ -202,10 +214,10 @@ export default function ReferralsScreen() {
                 >
                   {row.grade}
                 </Text>
-                <Text style={{ width: 108, marginLeft: 0, textAlign: "center", color: colors.text, fontSize: 14, fontWeight: "700" }}>
+                <Text style={{ flex: bonusTableCols.count, textAlign: "right", color: colors.text, fontSize: 14, fontWeight: "700" }}>
                   {row.count}
                 </Text>
-                <Text style={{ flex: 1.6, textAlign: "right", color: colors.text, fontSize: 14, fontWeight: "700" }}>
+                <Text style={{ flex: bonusTableCols.bonus, textAlign: "right", color: colors.text, fontSize: 14, fontWeight: "700" }}>
                   {row.bonus}
                 </Text>
               </View>

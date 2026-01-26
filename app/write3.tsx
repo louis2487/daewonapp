@@ -135,14 +135,20 @@ export default function SimplePostCreate() {
                     3 // postType
                 );
 
-                await Notify.notifyToUser(
-                    username,                
-                    "새 글이 등록되었습니다",  
-                    title,                 
-                    { screen: "list" },      
-                    "post"                   
-                );
                 alert("등록 완료!");
+
+                // 알림(안내메세지) 전송은 실패해도 글 등록 성공으로 처리
+                try {
+                    await Notify.notifyToUser(
+                        username,
+                        "새 글이 등록되었습니다",
+                        title,
+                        { screen: "list" },
+                        "post"
+                    );
+                } catch (e) {
+                    console.log("notifyToUser failed:", e);
+                }
             }
 
             router.back();

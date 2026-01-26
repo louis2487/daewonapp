@@ -992,7 +992,7 @@ export const Comments = {
 
 export const Notify = {
   notifyToUser: async (username: string, title: string, body: string, data: any = {}, type: string = "system") => {
-    return api.post(`/notify/my/${username}`, {
+    return api.post(`/notify/my/${encodeURIComponent(username)}`, {
       title,
       body,
       data,
@@ -1001,12 +1001,12 @@ export const Notify = {
   },
 
   getUnreadNotifications: async (username: string) => {
-    const { data } = await api.get(`/notify/my/${username}/unread`);
+    const { data } = await api.get(`/notify/my/${encodeURIComponent(username)}/unread`);
     return data;
   },
 
   getUnreadCount: async (username: string) => {
-    const { data } = await api.get(`/notify/my/${username}/unread/count`);
+    const { data } = await api.get(`/notify/my/${encodeURIComponent(username)}/unread/count`);
     return data.unread_count;
   },
 
