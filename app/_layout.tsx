@@ -234,6 +234,7 @@ export default function RootLayout() {
                 <Stack.Screen name="mypage" options={{ title: "마이페이지", headerBackButtonDisplayMode: "minimal" }} />
                 <Stack.Screen name="adminusers" options={{ title: "회원 관리", headerBackButtonDisplayMode: "minimal" }} />
                 <Stack.Screen name="adminuserdetail" options={{ title: "회원 열람", headerBackButtonDisplayMode: "minimal" }} />
+                <Stack.Screen name="todaystatus" options={{ title: "오늘의 현황", headerBackButtonDisplayMode: "minimal" }} />
 
 
               </Stack>

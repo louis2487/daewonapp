@@ -20,6 +20,12 @@ export const api: AxiosInstance = axios.create({
   timeout: 10000,
 });
 
+// 관리자/오너 API는 토큰 인증을 사용하지 않음(Authorization 헤더 미첨부)
+export const adminApi: AxiosInstance = axios.create({
+  baseURL: API_URL,
+  timeout: 10000,
+});
+
 // 토큰 기반 인증(서버가 Authorization을 요구하는 일부 엔드포인트용)
 api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
   try {
@@ -480,6 +486,7 @@ export type TodayStatusResponse = {
   new_sites: number;
   realtime_visitors: number;
   new_users: number;
+  total_users: number;
 };
 
 export const Stats = {
@@ -493,11 +500,12 @@ export const Stats = {
           new_sites: 0,
           realtime_visitors: 0,
           new_users: 0,
+          total_users: 0,
         }
       );
     } catch (e: any) {
       console.error("Stats.today error:", e?.response?.data || e?.message || e);
-      return { status: 8, date: null, new_sites: 0, realtime_visitors: 0, new_users: 0 };
+      return { status: 8, date: null, new_sites: 0, realtime_visitors: 0, new_users: 0, total_users: 0 };
     }
   },
 };
@@ -570,7 +578,7 @@ export const AdminUsers = {
   list: async (cursor?: string | null, limit?: number, q?: string | null): Promise<AdminUserListResponse> => {
     try {
       const actor_nickname = (await SecureStore.getItemAsync("username")) || "";
-      const { data } = await api.get("/community/admin/users", {
+      const { data } = await adminApi.get("/community/admin/users", {
         params: {
           actor_nickname,
           cursor: cursor ?? undefined,
@@ -592,7 +600,7 @@ export const AdminUsers = {
     body: string,
   ): Promise<AdminNotifyUserResponse> => {
     try {
-      const { data } = await api.post(`/community/admin/users/${encodeURIComponent(targetNickname)}/notify`, {
+      const { data } = await adminApi.post(`/community/admin/users/${encodeURIComponent(targetNickname)}/notify`, {
         actor_nickname: actorNickname,
         title: (title || "").trim(),
         body: (body || "").trim(),
@@ -606,7 +614,7 @@ export const AdminUsers = {
 
   getDetail: async (targetNickname: string, actorNickname: string): Promise<AdminUserDetailResponse> => {
     try {
-      const { data } = await api.get(`/community/admin/users/${encodeURIComponent(targetNickname)}`, {
+      const { data } = await adminApi.get(`/community/admin/users/${encodeURIComponent(targetNickname)}`, {
         params: { actor_nickname: actorNickname },
       });
       return data ?? { status: 8 };
@@ -623,7 +631,7 @@ export const AdminUsers = {
     reason?: string,
   ): Promise<SetRestrictionsResponse> => {
     try {
-      const { data } = await api.post(`/community/admin/users/${encodeURIComponent(targetNickname)}/restrictions`, {
+      const { data } = await adminApi.post(`/community/admin/users/${encodeURIComponent(targetNickname)}/restrictions`, {
         actor_nickname: actorNickname,
         changes,
         reason: reason?.trim() || undefined,
@@ -644,7 +652,7 @@ export const OwnerUsers = {
     reason: string,
   ): Promise<GrantPointsResponse> => {
     try {
-      const { data } = await api.post(`/community/owner/users/${encodeURIComponent(targetNickname)}/points`, {
+      const { data } = await adminApi.post(`/community/owner/users/${encodeURIComponent(targetNickname)}/points`, {
         actor_nickname: actorNickname,
         amount,
         reason: (reason || "").trim(),
@@ -662,7 +670,7 @@ export const OwnerUsers = {
     admin_acknowledged: boolean,
   ): Promise<SetAdminAcknowledgedResponse> => {
     try {
-      const { data } = await api.post(
+      const { data } = await adminApi.post(
         `/community/owner/users/${encodeURIComponent(targetNickname)}/admin-acknowledged`,
         { actor_nickname: actorNickname, admin_acknowledged }
       );

@@ -9,7 +9,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch } from "react-redux";
 import ScrollNavigator from "../components/ScrollNavigator";
 import UserGradeBadge from "../components/ui/UserGradeBadge";
-import { API_URL, Auth, Referral, Stats, type MyPageSummaryResponse, type TodayStatusResponse } from "../lib/api";
+import { API_URL, Auth, Referral, type MyPageSummaryResponse } from "../lib/api";
 import { getUserGradeLabel } from "../utils/userGrade";
 
 async function saveToAndroidDownloads(localUri: string, filename: string) {
@@ -41,7 +41,6 @@ export default function MyPagePreview() {
     const [isLogin, setIsLogin] = useState(false);
 
     const [summary, setSummary] = useState<MyPageSummaryResponse | null>(null);
-    const [todayStatus, setTodayStatus] = useState<TodayStatusResponse | null>(null);
     const [referralModalVisible, setReferralModalVisible] = useState(false);
     const referralCount = summary?.referral_count ?? 0;
     const [referralNetworkCount, setReferralNetworkCount] = useState(0);
@@ -96,19 +95,14 @@ export default function MyPagePreview() {
 
                 setUsername(stored);
 
-                const [res, networkCount, statsRes] = await Promise.all([
+                const [res, networkCount] = await Promise.all([
                     Auth.getMyPageSummary(stored),
                     Referral.networkCount(stored, { max_depth: 20 }).catch((e) => {
                         console.warn("myboard: referral networkCount failed:", e);
                         return 0;
                     }),
-                    Stats.today().catch((e) => {
-                        console.warn("myboard: today stats failed:", e);
-                        return null;
-                    }),
                 ]);
                 setReferralNetworkCount(networkCount);
-                if (statsRes) setTodayStatus(statsRes);
 
                 console.log("myboard: getMyPageSummary response:", res);
 
@@ -140,19 +134,6 @@ export default function MyPagePreview() {
                 Alert.alert("오류", "회원 정보를 불러오는데 실패했습니다.");
             }
         })();
-    }, []);
-
-    // 실시간 방문자 수는 주기적으로 갱신(가벼운 집계 API)
-    useEffect(() => {
-        const t = setInterval(async () => {
-            try {
-                const res = await Stats.today();
-                setTodayStatus(res);
-            } catch {
-                // ignore
-            }
-        }, 60 * 1000);
-        return () => clearInterval(t);
     }, []);
 
     const handleLogout = () => {
@@ -1027,41 +1008,6 @@ export default function MyPagePreview() {
                         고객센터
                     </Text>
 
-                    {/*
-                    오늘의 현황 (현재 비활성화)
-                    <View
-                        style={{
-                            borderTopWidth: 1,
-                            borderTopColor: colors.border,
-                            paddingVertical: 10,
-                        }}
-                    >
-                        <View style={{ flexDirection: "row", alignItems: "center" }}>
-                            <Ionicons
-                                name="stats-chart-outline"
-                                size={20}
-                                color={colors.primary}
-                                style={{ marginRight: 10 }}
-                            />
-                            <View style={{ flex: 1 }}>
-                                <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                                    <Text style={{ fontSize: 14, color: colors.text, fontWeight: "700" }}>
-                                        오늘의 현황
-                                    </Text>
-                                    <Text style={{ fontSize: 12, color: colors.subText }}>
-                                        {todayStatus?.date ? `(${todayStatus.date})` : ""}
-                                    </Text>
-                                </View>
-                                <View style={{ flexDirection: "row", gap: 8, marginTop: 10 }}>
-                                    <StatBox label="신규 현장" value={String(todayStatus?.new_sites ?? "-")} />
-                                    <StatBox label="방문자 수" value={String(todayStatus?.realtime_visitors ?? "-")} />
-                                    <StatBox label="신규 회원" value={String(todayStatus?.new_users ?? "-")} />
-                                </View>
-                            </View>
-                        </View>
-                    </View>
-                    */}
-
                     <Pressable
                         style={{
                             flexDirection: "row",
@@ -1301,6 +1247,30 @@ export default function MyPagePreview() {
                             <View style={{ flex: 1 }}>
                                 <Text style={{ fontSize: 14, color: colors.text }}>
                                     회원 관리 (관리자용)
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                        </Pressable>
+
+                        <Pressable
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                paddingTop: 10,
+                                borderTopWidth: 1,
+                                borderTopColor: colors.border,
+                            }}
+                            onPress={() => router.push("/todaystatus")}
+                        >
+                            <Ionicons
+                                name="stats-chart-outline"
+                                size={20}
+                                color={colors.primary}
+                                style={{ marginRight: 10 }}
+                            />
+                            <View style={{ flex: 1 }}>
+                                <Text style={{ fontSize: 14, color: colors.text }}>
+                                    오늘의 현황
                                 </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={18} color={colors.subText} />

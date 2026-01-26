@@ -162,8 +162,8 @@ export default function ReferralsScreen() {
               <Text
                 style={{
                   width: 108,
-                  marginLeft: -8,
-                  textAlign: "right",
+                  marginLeft: 0,
+                  textAlign: "center",
                   color: colors.primary,
                   fontSize: 13,
                   fontWeight: "900",
@@ -202,7 +202,7 @@ export default function ReferralsScreen() {
                 >
                   {row.grade}
                 </Text>
-                <Text style={{ width: 108, marginLeft: -8, textAlign: "right", color: colors.text, fontSize: 14, fontWeight: "700" }}>
+                <Text style={{ width: 108, marginLeft: 0, textAlign: "center", color: colors.text, fontSize: 14, fontWeight: "700" }}>
                   {row.count}
                 </Text>
                 <Text style={{ flex: 1.6, textAlign: "right", color: colors.text, fontSize: 14, fontWeight: "700" }}>

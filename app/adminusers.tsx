@@ -130,11 +130,6 @@ export default function AdminUserListScreen() {
     setLoading(true);
     try {
       const res = await AdminUsers.list(null, 50, searchQuery || null);
-      if (res.status === 3) {
-        Alert.alert("권한 없음", "권한이 없습니다.");
-        router.back();
-        return;
-      }
       if (res.status !== 0) {
         Alert.alert("오류", "회원 목록을 불러올 수 없습니다.");
         setItems([]);
@@ -154,11 +149,6 @@ export default function AdminUserListScreen() {
     setLoadingMore(true);
     try {
       const res = await AdminUsers.list(nextCursor, 50, searchQuery || null);
-      if (res.status === 3) {
-        Alert.alert("권한 없음", "권한이 없습니다.");
-        router.back();
-        return;
-      }
       if (res.status !== 0) return;
       setItems((prev) => [...prev, ...(res.items ?? [])]);
       setNextCursor(res.next_cursor ?? null);
@@ -250,12 +240,6 @@ export default function AdminUserListScreen() {
     setSavingRestriction(true);
     try {
       const res = await AdminUsers.setRestrictions(actionTarget, actor, changes, restrictionDraft.reason);
-      if (res.status === 3) {
-        Alert.alert("권한 없음", "권한이 없습니다.");
-        closeAllModals();
-        router.back();
-        return;
-      }
       if (res.status !== 0) {
         Alert.alert("오류", "제재 설정에 실패했습니다.");
         return;
@@ -285,12 +269,6 @@ export default function AdminUserListScreen() {
     setSendingNotify(true);
     try {
       const res = await AdminUsers.notifyUser(actionTarget, actor, title, body);
-      if (res.status === 3) {
-        Alert.alert("권한 없음", "권한이 없습니다.");
-        closeAllModals();
-        router.back();
-        return;
-      }
       if (res.status !== 0) {
         Alert.alert("오류", "알림 전송에 실패했습니다.");
         return;
@@ -320,12 +298,6 @@ export default function AdminUserListScreen() {
     setGranting(true);
     try {
       const res = await OwnerUsers.grantPoints(actionTarget, actor, Math.floor(amount), reason);
-      if (res.status === 3) {
-        Alert.alert("권한 없음", "권한이 없습니다.");
-        closeAllModals();
-        router.back();
-        return;
-      }
       if (res.status !== 0) {
         Alert.alert("오류", "포인트 지급에 실패했습니다.");
         return;
@@ -354,12 +326,6 @@ export default function AdminUserListScreen() {
           setSettingAdmin(true);
           try {
             const res = await OwnerUsers.setAdminAcknowledged(actionTarget, actor, next);
-            if (res.status === 3) {
-              Alert.alert("권한 없음", "권한이 없습니다.");
-              setActionSheetVisible(false);
-              router.back();
-              return;
-            }
             if (res.status !== 0) {
               Alert.alert("오류", "관리자 수정에 실패했습니다.");
               return;

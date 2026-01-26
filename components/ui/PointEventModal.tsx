@@ -12,7 +12,7 @@ type Props = {
 
 export default function PointEventModal({ visible, onClose, onDontShowToday }: Props) {
   const [dontShowToday, setDontShowToday] = useState(false);
-  const countColMarginLeft = -36; // '추천인 명수' 컬럼을 조금 더 왼쪽으로
+  const countColMarginLeft = 0; // '추천인 명수' 컬럼 가운데 정렬
 
   useModalBackHandler(visible, onClose);
 
@@ -154,7 +154,7 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                   style={{
                     width: 108,
                     marginLeft: countColMarginLeft,
-                    textAlign: "right",
+                    textAlign: "center",
                     color: colors.action,
                     fontSize: 13,
                     fontWeight: "900",
@@ -200,7 +200,7 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                     style={{
                       width: 108,
                       marginLeft: countColMarginLeft,
-                      textAlign: "right",
+                      textAlign: "center",
                       color: colors.text,
                       fontSize: 14,
                       fontWeight: "700",
