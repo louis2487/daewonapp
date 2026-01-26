@@ -163,7 +163,8 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                 </Text>
                 <Text
                   style={{
-                    textAlign: "center",
+                    minWidth: 86,
+                    textAlign: "right",
                     flex: bonusTableCols.count,
                     color: colors.action,
                     fontSize: 13,
@@ -208,6 +209,7 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                   </Text>
                   <Text
                     style={{
+                      minWidth: 86,
                       flex: bonusTableCols.count,
                       textAlign: "right",
                       color: colors.text,
