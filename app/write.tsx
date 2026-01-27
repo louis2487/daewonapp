@@ -63,11 +63,34 @@ function normalizeRestrictionExpiryMessageToKstMinute(msg: string): string {
   return msg.replace(iso, `${kst} (한국시간)`);
 }
 const mobile = (value: string) => {
+  // 입력 중 하이픈 자동 삽입 (02/1588 포함)
   const digits = value.replace(/[^0-9]/g, "");
-  if (digits.length < 4) return digits;
-  if (digits.length < 8)
-    return `${digits.slice(0, 3)}-${digits.slice(3)}`;
-  return `${digits.slice(0, 3)}-${digits.slice(3, 7)}-${digits.slice(7, 11)}`;
+  if (!digits) return "";
+
+  // 1588/1577/1566 등 대표번호(1xxx-xxxx)
+  if (/^1(?:5|6|8)\d{2}/.test(digits)) {
+    if (digits.length <= 4) return digits;
+    return `${digits.slice(0, 4)}-${digits.slice(4, 8)}`;
+  }
+
+  // 서울(02) 지역번호
+  if (digits.startsWith("02")) {
+    const rest = digits.slice(2);
+    if (rest.length === 0) return "02";
+    if (rest.length <= 3) return `02-${rest}`;
+    // 02-xxx-xxxx (총 9자리) / 02-xxxx-xxxx (총 10자리)
+    if (rest.length <= 7) return `02-${rest.slice(0, 3)}-${rest.slice(3, 7)}`;
+    return `02-${rest.slice(0, 4)}-${rest.slice(4, 8)}`;
+  }
+
+  // 휴대폰/기타 지역번호(0xx)
+  const head = digits.slice(0, 3);
+  const rest = digits.slice(3);
+  if (digits.length <= 3) return digits;
+  if (rest.length <= 3) return `${head}-${rest}`;
+  // 3-3-4(10자리) / 3-4-4(11자리)
+  if (rest.length <= 7) return `${head}-${rest.slice(0, 3)}-${rest.slice(3, 7)}`;
+  return `${head}-${rest.slice(0, 4)}-${rest.slice(4, 8)}`;
 };
 const comma = (value: string) => {
   const digits = value.replace(/[^0-9]/g, "");

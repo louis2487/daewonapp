@@ -33,8 +33,21 @@ const FORCE_POINT_EVENT_POPUP = false;
 const normalizeCity = (v?: string) =>
   v?.replace(/시|군|구/g, "");
 
+// 서버/DB는 province를 "경기/서울/충북" 같은 축약형으로 저장/필터링하는 경우가 있어
+// 지역검색 쿼리 전송 시 축약형으로 normalize 합니다.
+const normalizeProvinceForServer = (province?: string) => {
+  const p = (province || "").trim();
+  if (!p || p === "전체") return undefined;
+  let short = p.replace(/특별시|광역시|특별자치시|특별자치도|도/g, "");
+  short = short
+    .replace(/^충청/, "충")
+    .replace(/^경상/, "경")
+    .replace(/^전라/, "전");
+  return short.trim() || undefined;
+};
+
 const regionToCode = (r: { province: string; city: string }) => {
-  const p = (r?.province || "").trim();
+  const p = normalizeProvinceForServer(r?.province) ?? "";
   const c = (r?.city || "").trim() || "전체";
   if (!p || p === "전체") return "전체";
   return c === "전체" ? p : `${p} ${c}`;
@@ -693,7 +706,9 @@ export default function Postlist() {
         const nationwide = regs.some((r) => r.province === "전체");
         if (!nationwide && regs.length > 0) {
           if (regs.length === 1) {
-            province = regs[0].province;
+            // Redux에는 "경기도/서울특별시" 같은 정식명이 들어올 수 있어
+            // 서버에는 "경기/서울" 축약형으로 전송
+            province = normalizeProvinceForServer(regs[0].province);
             city = regs[0].city === "전체" ? undefined : regs[0].city;
           } else {
             regions = regs.map(regionToCode).filter(Boolean).join(",");

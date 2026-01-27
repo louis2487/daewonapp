@@ -391,7 +391,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
                   <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
                     총괄 :{" "}
                     <Text style={valueDark}>
-                      {post.total_fee ? `${post.total_fee}원` : "협의"}
+                      {post.total_fee ? `${post.total_fee}원` : "유선문의"}
                     </Text>
                   </Text>
                 )}
@@ -400,7 +400,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
                   <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
                     본부장 :{" "}
                     <Text style={valueDark}>
-                      {post.branch_fee ? `${post.branch_fee}원` : "협의"}
+                      {post.branch_fee ? `${post.branch_fee}원` : "유선문의"}
                     </Text>
                   </Text>
                 )}
@@ -410,7 +410,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
                   <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
                     팀장 :{" "}
                     <Text style={valueDark}>
-                      {post.leader_fee ? `${post.leader_fee}원` : "협의"}
+                      {post.leader_fee ? `${post.leader_fee}원` : "유선문의"}
                     </Text>
                   </Text>
                 )}
@@ -420,7 +420,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
                   <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
                     팀원 :{" "}
                     <Text style={valueDark}>
-                      {post.member_fee ? `${post.member_fee}원` : "협의"}
+                      {post.member_fee ? `${post.member_fee}원` : "유선문의"}
                     </Text>
                   </Text>
                 )}
@@ -451,7 +451,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
               <Card.Content>
                 {welfareItems.length === 0 ? (
                   <Text style={[label]}>
-                    <Text style={valueDark}>지원 없음</Text>
+                    <Text style={valueDark}>유선문의</Text>
                   </Text>
                 ) : (
                   welfareItems.map((item, index) => (
@@ -722,9 +722,34 @@ function DynamicImage({ uri, onPress }: { uri: string; onPress?: (e: any) => voi
 const formatPhone = (num?: string) => {
   if (!num) return "-";
   const digits = num.replace(/[^0-9]/g, "");
-  if (digits.startsWith("02")) return digits.replace(/(02)(\d{3,4})(\d{4})$/, "$1-$2-$3");
-  if (digits.startsWith("01")) return digits.replace(/(\d{3})(\d{4})(\d{4})$/, "$1-$2-$3");
-  return digits.replace(/(\d{3})(\d{3,4})(\d{4})$/, "$1-$2-$3");
+
+  // 대표번호(1588/1577/1566 등): 1xxx-xxxx
+  if (/^1(?:5|6|8)\d{2}\d{4}$/.test(digits)) {
+    return `${digits.slice(0, 4)}-${digits.slice(4)}`;
+  }
+
+  // 서울(02): 02-xxx-xxxx(9) / 02-xxxx-xxxx(10)
+  if (digits.startsWith("02")) {
+    if (digits.length === 9) return digits.replace(/^(02)(\d{3})(\d{4})$/, "$1-$2-$3");
+    if (digits.length === 10) return digits.replace(/^(02)(\d{4})(\d{4})$/, "$1-$2-$3");
+    return digits; // 길이가 애매하면 원본 숫자만 반환
+  }
+
+  // 휴대폰(01x)
+  if (digits.startsWith("01")) {
+    if (digits.length === 10) return digits.replace(/^(\d{3})(\d{3})(\d{4})$/, "$1-$2-$3");
+    if (digits.length === 11) return digits.replace(/^(\d{3})(\d{4})(\d{4})$/, "$1-$2-$3");
+    return digits;
+  }
+
+  // 기타 지역번호(0xx)
+  if (digits.startsWith("0")) {
+    if (digits.length === 10) return digits.replace(/^(\d{3})(\d{3})(\d{4})$/, "$1-$2-$3");
+    if (digits.length === 11) return digits.replace(/^(\d{3})(\d{4})(\d{4})$/, "$1-$2-$3");
+    return digits;
+  }
+
+  return digits;
 };
 
 function divideFee(str: string, divisor: number): string {
