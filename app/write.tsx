@@ -190,6 +190,15 @@ export default function PostWrite() {
   ] as const;
   type Role = typeof ROLES[number];
 
+  // UI 표시 라벨(요구사항: 본부/팀/각개/기타)
+  const roleLabel: Record<Role, string> = {
+    총괄: "총괄",
+    본부: "본부",
+    팀장: "팀",
+    팀원: "각개",
+    기타: "기타",
+  };
+
   // 실제 내부 값은 기존과 동일하게 매핑
   const roleValue: Record<Role, string> = {
     총괄: "총괄",
@@ -442,6 +451,18 @@ export default function PostWrite() {
             nextFees["팀원"] = data.member_fee ?? "";
           }
 
+          // 모집(기타) 항목
+          const otherName = (data as any)?.other_role_name ?? "";
+          const otherFee = (data as any)?.other_role_fee ?? "";
+          if (otherName && String(otherName).trim()) {
+            nextSelected.add("기타");
+            setOtherRoleName(String(otherName));
+            nextFees["기타"] = String(otherFee ?? "");
+          } else {
+            setOtherRoleName("");
+            nextFees["기타"] = "";
+          }
+
           setSelected(nextSelected);
           setFees(nextFees);
 
@@ -615,6 +636,11 @@ export default function PostWrite() {
 
         member_use: selected.has("팀원"),
         member_fee: fees["팀원"] || undefined,
+
+        // 모집(기타): 이름이 있을 때만 저장 (수수료는 텍스트 허용)
+        // undefined는 전송 시 drop되어 "삭제"가 안 되므로, 미선택 시 null로 내려서 서버에서 clear 가능하게 함
+        other_role_name: selected.has("기타") ? (otherRoleName.trim() || undefined) : null,
+        other_role_fee: selected.has("기타") ? ((fees["기타"] || "").trim() || undefined) : null,
 
         pay_use: selected2.has("일비"),
         pay_sup: fees2.일비 || undefined,
@@ -1117,7 +1143,7 @@ export default function PostWrite() {
                   >
                     <Text style={{ color: active ? "#fff" : colors.text, fontWeight: "600" }}>
                       {active ? "✓ " : ""}
-                      {role}
+                      {roleLabel[role]}
                     </Text>
                   </TouchableOpacity>
                 );
@@ -1142,19 +1168,19 @@ export default function PostWrite() {
                       {otherRoleName ? `${otherRoleName} 수수료` : "수수료"}
                     </Text>
                     <TextInput
-                      placeholder="예) 5,000,000"
+                      placeholder="예) 5,000,000 / 협의 / 건당 100원"
                       placeholderTextColor={placeholder}
                       value={fees["기타"]}
-                      onChangeText={(v) => onChangeFee("기타", v)}
+                      onChangeText={(v) => setFees((prev) => ({ ...prev, 기타: v }))}
                       style={inputStyle}
-                      keyboardType="number-pad"
+                      keyboardType="default"
                       editable={otherRoleName.trim().length > 0}
                     />
                   </View>
                 ) : (
                   <View key={role} style={{ marginBottom: 12 }}>
                     <Text style={[label, { marginBottom: 6 }]}>
-                      {role === "본부" ? "본부장 수수료" : `${role} 수수료`}
+                      {role === "본부" ? "본부 수수료" : `${roleLabel[role]} 수수료`}
                     </Text>
                     <TextInput
                       placeholder="예) 5,000,000"

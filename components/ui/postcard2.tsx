@@ -60,16 +60,21 @@ export default function Postcard({ post, disableImageZoom = false }: { post: Pos
                 <Text style={{ fontSize: 15, color: "#8B0000", fontWeight: "bold", marginTop: 0, lineHeight: 17, }} numberOfLines={1}>
                   {[
                     post.total_use ? "총괄" : null,
-                    post.branch_use ? "본부장" : null,
-                    post.leader_use ? "팀장" : null,
-                    post.member_use ? "팀원" : null,
+                    post.branch_use ? "본부" : null,
+                    post.leader_use ? "팀" : null,
+                    post.member_use ? "각개" : null,
+                    post.other_role_name ? String(post.other_role_name) : null,
                   ]
                     .filter(Boolean)
                     .join("/") || "미정"}
-                  {post.total_use ? "/" + formatToMan(post.total_fee) : ""}
-                  {post.branch_use ? "/" + formatToMan(post.branch_fee) : ""}
-                  {post.leader_use ? "/" + formatToMan(post.leader_fee) : ""}
-                  {post.member_use ? "/" + formatToMan(post.member_fee) : ""}
+                  {post.total_use ? "/" + formatFeeForList(post.total_fee) : ""}
+                  {post.branch_use ? "/" + formatFeeForList(post.branch_fee) : ""}
+                  {post.leader_use ? "/" + formatFeeForList(post.leader_fee) : ""}
+                  {post.member_use ? "/" + formatFeeForList(post.member_fee) : ""}
+                  {post.other_role_name ? (() => {
+                    const t = formatFeeForList(post.other_role_fee);
+                    return t ? "/" + t : "";
+                  })() : ""}
                 </Text>
               </View>
             </View>
@@ -79,11 +84,16 @@ export default function Postcard({ post, disableImageZoom = false }: { post: Pos
     </>
   );
 }
-function formatToMan(value?: string) {
-  if (!value) return "";
-  const num = parseInt(value.replace(/,/g, ""), 10);
-  const man = num / 10000;
-  return man % 1 === 0 ? `${man}` : `${man.toFixed(1)}`;
+function formatFeeForList(value?: string) {
+  const s = String(value ?? "").trim();
+  if (!s) return "";
+  const digits = s.replace(/,/g, "");
+  if (/^\d+$/.test(digits)) {
+    const num = parseInt(digits, 10);
+    const man = num / 10000;
+    return man % 1 === 0 ? `${man}` : `${man.toFixed(1)}`;
+  }
+  return s;
 }
 function simpleProvince(p?: string) {
   if (!p) return "";

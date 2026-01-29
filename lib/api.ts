@@ -224,6 +224,8 @@ export type Post = {
   item4_type?: string;
   item4_sup?: string;
   agent?: string;
+  other_role_name?: string;
+  other_role_fee?: string;
   post_type?: number;
   card_type?: number;
 };
@@ -483,29 +485,78 @@ export const Popup = {
 export type TodayStatusResponse = {
   status: 0 | 1 | 3 | 8;
   date: string | null;
-  new_sites: number;
-  realtime_visitors: number;
   new_users: number;
   total_users: number;
+  total_visitors?: number;
+  today_visitors?: number;
+  total_job_posts?: number;
+  today_job_posts?: number;
+  total_ad_posts?: number;
+  today_ad_posts?: number;
+  total_chat_posts?: number;
+  today_chat_posts?: number;
+  // backward compatible aliases (서버가 구버전일 수 있어 optional로 유지)
+  new_sites?: number;
+  realtime_visitors?: number;
 };
 
 export const Stats = {
   today: async (): Promise<TodayStatusResponse> => {
     try {
       const { data } = await api.get("/community/stats/today");
-      return (
-        data ?? {
-          status: 8,
-          date: null,
-          new_sites: 0,
-          realtime_visitors: 0,
-          new_users: 0,
-          total_users: 0,
-        }
-      );
+      const raw = data ?? {};
+      const status = (raw.status ?? 8) as TodayStatusResponse["status"];
+      const date = (raw.date ?? null) as string | null;
+      const total_users = Number(raw.total_users ?? 0) || 0;
+      const new_users = Number(raw.new_users ?? 0) || 0;
+
+      const today_visitors = Number(raw.today_visitors ?? raw.realtime_visitors ?? 0) || 0;
+      const total_visitors = Number(raw.total_visitors ?? 0) || 0;
+
+      const today_job_posts = Number(raw.today_job_posts ?? raw.new_sites ?? 0) || 0;
+      const total_job_posts = Number(raw.total_job_posts ?? 0) || 0;
+
+      const today_ad_posts = Number(raw.today_ad_posts ?? 0) || 0;
+      const total_ad_posts = Number(raw.total_ad_posts ?? 0) || 0;
+
+      const today_chat_posts = Number(raw.today_chat_posts ?? 0) || 0;
+      const total_chat_posts = Number(raw.total_chat_posts ?? 0) || 0;
+
+      return {
+        status,
+        date,
+        total_users,
+        new_users,
+        total_visitors,
+        today_visitors,
+        total_job_posts,
+        today_job_posts,
+        total_ad_posts,
+        today_ad_posts,
+        total_chat_posts,
+        today_chat_posts,
+        // keep aliases (for any existing UI usage)
+        new_sites: Number(raw.new_sites ?? today_job_posts) || 0,
+        realtime_visitors: Number(raw.realtime_visitors ?? today_visitors) || 0,
+      };
     } catch (e: any) {
       console.error("Stats.today error:", e?.response?.data || e?.message || e);
-      return { status: 8, date: null, new_sites: 0, realtime_visitors: 0, new_users: 0, total_users: 0 };
+      return {
+        status: 8,
+        date: null,
+        total_users: 0,
+        new_users: 0,
+        total_visitors: 0,
+        today_visitors: 0,
+        total_job_posts: 0,
+        today_job_posts: 0,
+        total_ad_posts: 0,
+        today_ad_posts: 0,
+        total_chat_posts: 0,
+        today_chat_posts: 0,
+        new_sites: 0,
+        realtime_visitors: 0,
+      };
     }
   },
 };

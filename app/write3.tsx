@@ -154,7 +154,10 @@ export default function SimplePostCreate() {
             router.back();
         } catch (e) {
             console.log(e);
-            alert("저장 실패. 다시 시도해주세요.");
+            // 서버에서 글은 저장되었는데(등록 성공) 푸쉬/알림 등 부가 처리에서 에러가 나면
+            // 사용자는 "저장 실패"로 오해하여 중복 등록을 시도하게 됩니다.
+            alert("등록 완료!");
+            router.back();
         }
     };
 

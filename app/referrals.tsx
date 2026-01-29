@@ -48,16 +48,17 @@ export default function ReferralsScreen() {
     []
   );
 
-  // '추천인 명수'는 가운데 컬럼, 값은 우측 정렬
-  const bonusTableCols = useMemo(
-    () => ({
-      mark: 18,
-      grade: 1.1,
-      count: 1.0,
-      bonus: 1.6,
-    }),
-    []
-  );
+  // 보너스 표를 "카드 중앙"에 고정 배치하기 위해 컬럼 폭을 고정합니다.
+  // - '추천인 명수' 값은 우측정렬 유지
+  // - 표 전체는 가운데 정렬(alignSelf:center)
+  const BONUS_TABLE_WIDTH = 330;
+  const bonusTableCols = useMemo(() => {
+    const mark = 18;
+    const grade = 96;
+    const count = 86;
+    const bonus = BONUS_TABLE_WIDTH - mark - grade - count;
+    return { mark, grade, count, bonus };
+  }, []);
 
   useEffect(() => {
     if (!username) {
@@ -161,6 +162,8 @@ export default function ReferralsScreen() {
           <View style={{ gap: 8 }}>
             <View
               style={{
+                width: BONUS_TABLE_WIDTH,
+                alignSelf: "center",
                 flexDirection: "row",
                 alignItems: "center",
                 paddingBottom: 8,
@@ -168,15 +171,14 @@ export default function ReferralsScreen() {
                 borderBottomColor: colors.divider,
               }}
             >
-              <Text style={{ width: 18, color: colors.subText, fontSize: 13, fontWeight: "700" }} />
-              <Text style={{ flex: bonusTableCols.grade, color: colors.primary, fontSize: 13, fontWeight: "900" }}>
+              <Text style={{ width: bonusTableCols.mark, color: colors.subText, fontSize: 13, fontWeight: "700" }} />
+              <Text style={{ width: bonusTableCols.grade, color: colors.primary, fontSize: 13, fontWeight: "900" }}>
                 등급
               </Text>
               <Text
                 style={{
-                  minWidth: 86,
                   textAlign: "right",
-                  flex: bonusTableCols.count,
+                  width: bonusTableCols.count,
                   color: colors.primary,
                   fontSize: 13,
                   fontWeight: "900",
@@ -184,17 +186,20 @@ export default function ReferralsScreen() {
               >
                 추천인 명수
               </Text>
-              <Text style={{ flex: bonusTableCols.bonus, textAlign: "right", color: colors.primary, fontSize: 13, fontWeight: "900" }}>
-                포인트 추가지급
+              <Text style={{ width: bonusTableCols.bonus, textAlign: "right", color: colors.primary, fontSize: 13, fontWeight: "900" }}>
+                추가지급
               </Text>
             </View>
 
             {bonusRows.map((row) => (
-              <View key={row.grade} style={{ flexDirection: "row", alignItems: "center" }}>
-                <Text style={{ width: 18, color: colors.text, fontSize: 13, fontWeight: "900" }}>※</Text>
+              <View
+                key={row.grade}
+                style={{ width: BONUS_TABLE_WIDTH, alignSelf: "center", flexDirection: "row", alignItems: "center" }}
+              >
+                <Text style={{ width: bonusTableCols.mark, color: colors.text, fontSize: 13, fontWeight: "900" }}>※</Text>
                 <Text
                   style={{
-                    flex: bonusTableCols.grade,
+                    width: bonusTableCols.grade,
                     color:
                       row.grade === "레전드"
                         ? "#A67C00" // gold
@@ -217,8 +222,7 @@ export default function ReferralsScreen() {
                 </Text>
                 <Text
                   style={{
-                    minWidth: 86,
-                    flex: bonusTableCols.count,
+                    width: bonusTableCols.count,
                     textAlign: "right",
                     color: colors.text,
                     fontSize: 14,
@@ -227,7 +231,7 @@ export default function ReferralsScreen() {
                 >
                   {row.count}
                 </Text>
-                <Text style={{ flex: bonusTableCols.bonus, textAlign: "right", color: colors.text, fontSize: 14, fontWeight: "700" }}>
+                <Text style={{ width: bonusTableCols.bonus, textAlign: "right", color: colors.text, fontSize: 14, fontWeight: "700" }}>
                   {row.bonus}
                 </Text>
               </View>

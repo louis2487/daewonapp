@@ -72,11 +72,30 @@ export default function Postcard_detail({ post }: { post: Post }) {
 
   const label = { fontSize: 16, color: colors.text } as const;
   const sub = { color: "#000" } as const;
-  const welfareItems: { label: string; value: string }[] = [];
+  const welfareItems: { label: string; value?: string }[] = [];
+
+  const wonOrSupport = (v?: string | null) => {
+    const s = String(v ?? "").trim();
+    if (!s) return "지원";
+    return `${s}원`;
+  };
+  const wonOrBlank = (v?: string | null) => {
+    const s = String(v ?? "").trim();
+    if (!s) return "";
+    return `${s}원`;
+  };
+  const feeLineText = (v?: string | null) => {
+    const s = String(v ?? "").trim();
+    if (!s) return "유선문의";
+    // 숫자(콤마 포함)이면 "원"을 붙이고, 그 외 텍스트는 그대로(협의/건당 등)
+    if (/^[0-9,]+$/.test(s)) return `${s}원`;
+    return s;
+  };
+
   if (post.pay_use) {
     welfareItems.push({
       label: "일비",
-      value: post.pay_sup +"원"|| "지원",
+      value: wonOrSupport(post.pay_sup),
     });
   }
 
@@ -97,28 +116,29 @@ export default function Postcard_detail({ post }: { post: Post }) {
   if (post.item1_use && post.item1_type) {
     welfareItems.push({
       label: post.item1_type,
-      value: post.item1_sup+"원" || "지원",
+      // 지원1~4: 금액이 비어있으면 "항목만" 표시 (null원/undefined원 방지)
+      value: wonOrBlank(post.item1_sup),
     });
   }
 
   if (post.item2_use && post.item2_type) {
     welfareItems.push({
       label: post.item2_type,
-      value: post.item2_sup+"원" || "지원",
+      value: wonOrBlank(post.item2_sup),
     });
   }
 
   if (post.item3_use && post.item3_type) {
     welfareItems.push({
       label: post.item3_type,
-      value: post.item3_sup+"원" || "지원",
+      value: wonOrBlank(post.item3_sup),
     });
   }
 
   if (post.item4_use && post.item4_type) {
     welfareItems.push({
       label: post.item4_type,
-      value: post.item4_sup+"원" || "지원",
+      value: wonOrBlank(post.item4_sup),
     });
   }
 
@@ -379,9 +399,10 @@ export default function Postcard_detail({ post }: { post: Post }) {
                   <Text style={valueDark}>
                     {[
                       post.total_use ? "총괄" : null,
-                      post.branch_use ? "본부장" : null,
-                      post.leader_use ? "팀장" : null,
-                      post.member_use ? "팀원" : null,
+                      post.branch_use ? "본부" : null,
+                      post.leader_use ? "팀" : null,
+                      post.member_use ? "각개" : null,
+                      post.other_role_name ? String(post.other_role_name) : null,
                     ]
                       .filter(Boolean)
                       .join("/") || "미정"}
@@ -391,16 +412,16 @@ export default function Postcard_detail({ post }: { post: Post }) {
                   <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
                     총괄 :{" "}
                     <Text style={valueDark}>
-                      {post.total_fee ? `${post.total_fee}원` : "유선문의"}
+                      {feeLineText(post.total_fee)}
                     </Text>
                   </Text>
                 )}
                 {/* 본부장 */}
                 {post.branch_use && (
                   <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
-                    본부장 :{" "}
+                    본부 :{" "}
                     <Text style={valueDark}>
-                      {post.branch_fee ? `${post.branch_fee}원` : "유선문의"}
+                      {feeLineText(post.branch_fee)}
                     </Text>
                   </Text>
                 )}
@@ -408,9 +429,9 @@ export default function Postcard_detail({ post }: { post: Post }) {
                 {/* 팀장 */}
                 {post.leader_use && (
                   <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
-                    팀장 :{" "}
+                    팀 :{" "}
                     <Text style={valueDark}>
-                      {post.leader_fee ? `${post.leader_fee}원` : "유선문의"}
+                      {feeLineText(post.leader_fee)}
                     </Text>
                   </Text>
                 )}
@@ -418,12 +439,22 @@ export default function Postcard_detail({ post }: { post: Post }) {
                 {/* 팀원 */}
                 {post.member_use && (
                   <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
-                    팀원 :{" "}
+                    각개 :{" "}
                     <Text style={valueDark}>
-                      {post.member_fee ? `${post.member_fee}원` : "유선문의"}
+                      {feeLineText(post.member_fee)}
                     </Text>
                   </Text>
                 )}
+
+                {/* 기타(직접입력) */}
+                {post.other_role_name ? (
+                  <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
+                    {String(post.other_role_name)} :{" "}
+                    <Text style={valueDark}>
+                      {feeLineText(post.other_role_fee)}
+                    </Text>
+                  </Text>
+                ) : null}
 
               </Card.Content>
             </Card>
@@ -459,8 +490,13 @@ export default function Postcard_detail({ post }: { post: Post }) {
                       key={index}
                       style={[label, { paddingTop: index === 0 ? 0 : 15 }]}
                     >
-                      {item.label} :{" "}
-                      <Text style={valueDark}>{item.value}</Text>
+                      {item.value ? (
+                        <>
+                          {item.label} : <Text style={valueDark}>{item.value}</Text>
+                        </>
+                      ) : (
+                        <Text style={valueDark}>{item.label}</Text>
+                      )}
                     </Text>
                   ))
                 )}
