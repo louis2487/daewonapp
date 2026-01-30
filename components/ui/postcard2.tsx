@@ -60,21 +60,30 @@ export default function Postcard({ post, disableImageZoom = false }: { post: Pos
                 <Text style={{ fontSize: 15, color: "#8B0000", fontWeight: "bold", marginTop: 0, lineHeight: 17, }} numberOfLines={1}>
                   {[
                     post.total_use ? "총괄" : null,
-                    post.branch_use ? "본부" : null,
-                    post.leader_use ? "팀" : null,
-                    post.member_use ? "각개" : null,
+                    post.branch_use ? "본부장" : null,
+                    post.hq_use ? "본부" : null,
+                    post.leader_use ? "팀장" : null,
+                    post.member_use ? "팀원" : null,
+                    post.team_use ? "팀" : null,
+                    post.each_use ? "각개" : null,
                     post.other_role_name ? String(post.other_role_name) : null,
                   ]
                     .filter(Boolean)
                     .join("/") || "미정"}
                   {post.total_use ? "/" + formatFeeForList(post.total_fee) : ""}
                   {post.branch_use ? "/" + formatFeeForList(post.branch_fee) : ""}
+                  {post.hq_use ? "/" + formatFeeForList(post.hq_fee) : ""}
                   {post.leader_use ? "/" + formatFeeForList(post.leader_fee) : ""}
                   {post.member_use ? "/" + formatFeeForList(post.member_fee) : ""}
-                  {post.other_role_name ? (() => {
-                    const t = formatFeeForList(post.other_role_fee);
-                    return t ? "/" + t : "";
-                  })() : ""}
+                  {post.team_use ? "/" + formatFeeForList(post.team_fee) : ""}
+                  {post.each_use ? "/" + formatFeeForList(post.each_fee) : ""}
+                  {post.other_role_name
+                    ? (() => {
+                        // 기타 수수료는 포맷팅하지 않고 그대로 노출
+                        const t = String(post.other_role_fee ?? "").trim();
+                        return t ? "/" + t : "";
+                      })()
+                    : ""}
                 </Text>
               </View>
             </View>

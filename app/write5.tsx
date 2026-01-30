@@ -4,14 +4,15 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useState } from "react";
 import {
-  Image,
-  KeyboardAvoidingView,
-  Platform,
-  SafeAreaView,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  View,
+    Image,
+    KeyboardAvoidingView,
+    Platform,
+    SafeAreaView,
+    ScrollView,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Auth, Posts } from "../lib/api";
@@ -35,10 +36,10 @@ export default function NoticeWrite() {
   const [loading, setLoading] = useState(false);
 
   const colors = {
-    background: "#FFFFFF",
+    background: "#E5C196",
     card: "#FFFFFF",
     text: "#000000",
-    border: "#DDDDDD",
+    border: "#000000",
     subText: "#666666",
     primary: "#4A6CF7",
   };
@@ -173,11 +174,16 @@ export default function NoticeWrite() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={insets.bottom + 20}
+        behavior={Platform.OS === "ios" ? "padding" : "height"}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 20 : 90}
         style={{ flex: 1 }}
       >
-        <View style={{ flex: 1, padding: 16 }}>
+        <ScrollView
+          style={{ flex: 1 }}
+          contentContainerStyle={{ flexGrow: 1, padding: 16, paddingBottom: 120 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode={Platform.OS === "ios" ? "interactive" : "on-drag"}
+        >
           <Text style={{ color: colors.text, marginBottom: 8, fontSize: 16 }}>
             제목
           </Text>
@@ -274,7 +280,7 @@ export default function NoticeWrite() {
               </Text>
             </TouchableOpacity>
           </View>
-        </View>
+        </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
   );

@@ -2,15 +2,15 @@ import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ScrollView as RNScrollView } from "react-native";
 import {
-  Animated,
-  Dimensions,
-  Image,
-  Linking,
-  Modal,
-  Pressable,
-  SafeAreaView,
-  Text,
-  View,
+    Animated,
+    Dimensions,
+    Image,
+    Linking,
+    Modal,
+    Pressable,
+    SafeAreaView,
+    Text,
+    View,
 } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Card } from "react-native-paper";
@@ -399,9 +399,12 @@ export default function Postcard_detail({ post }: { post: Post }) {
                   <Text style={valueDark}>
                     {[
                       post.total_use ? "총괄" : null,
-                      post.branch_use ? "본부" : null,
-                      post.leader_use ? "팀" : null,
-                      post.member_use ? "각개" : null,
+                      post.branch_use ? "본부장" : null,
+                      post.hq_use ? "본부" : null,
+                      post.leader_use ? "팀장" : null,
+                      post.member_use ? "팀원" : null,
+                      post.team_use ? "팀" : null,
+                      post.each_use ? "각개" : null,
                       post.other_role_name ? String(post.other_role_name) : null,
                     ]
                       .filter(Boolean)
@@ -416,12 +419,22 @@ export default function Postcard_detail({ post }: { post: Post }) {
                     </Text>
                   </Text>
                 )}
-                {/* 본부장 */}
+                {/* 본부장(기존 branch_*) */}
                 {post.branch_use && (
+                  <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
+                    본부장 :{" "}
+                    <Text style={valueDark}>
+                      {feeLineText(post.branch_fee)}
+                    </Text>
+                  </Text>
+                )}
+
+                {/* 본부(hq_*) */}
+                {post.hq_use && (
                   <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
                     본부 :{" "}
                     <Text style={valueDark}>
-                      {feeLineText(post.branch_fee)}
+                      {feeLineText(post.hq_fee)}
                     </Text>
                   </Text>
                 )}
@@ -429,7 +442,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
                 {/* 팀장 */}
                 {post.leader_use && (
                   <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
-                    팀 :{" "}
+                    팀장 :{" "}
                     <Text style={valueDark}>
                       {feeLineText(post.leader_fee)}
                     </Text>
@@ -439,9 +452,29 @@ export default function Postcard_detail({ post }: { post: Post }) {
                 {/* 팀원 */}
                 {post.member_use && (
                   <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
-                    각개 :{" "}
+                    팀원 :{" "}
                     <Text style={valueDark}>
                       {feeLineText(post.member_fee)}
+                    </Text>
+                  </Text>
+                )}
+
+                {/* 팀 */}
+                {post.team_use && (
+                  <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
+                    팀 :{" "}
+                    <Text style={valueDark}>
+                      {feeLineText(post.team_fee)}
+                    </Text>
+                  </Text>
+                )}
+
+                {/* 각개 */}
+                {post.each_use && (
+                  <Text style={{ fontSize: 15, paddingTop: 15, color: colors.text }}>
+                    각개 :{" "}
+                    <Text style={valueDark}>
+                      {feeLineText(post.each_fee)}
                     </Text>
                   </Text>
                 )}

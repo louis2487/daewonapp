@@ -148,7 +148,6 @@ export default function Postlist() {
   const onMapStateChange = useCallback((s: { lat: number; lng: number; level: number }) => {
     mapViewRef.current = s;
   }, []);
-  const [currentPage, setCurrentPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const scrollY = useRef(new Animated.Value(0)).current;
   const listRef = useRef<FlatList>(null);
@@ -490,7 +489,6 @@ export default function Postlist() {
 
   useEffect(() => {
     setCursor(undefined);
-    setCurrentPage(1);
     setPageCursors(new Map());
     setItems([]);
   }, [selectedRegionsKey]);
@@ -766,30 +764,14 @@ export default function Postlist() {
     [selectedRegionsKey, selectedRegions, username, pageCursors]
   );
 
-  // 페이지 변경 시 해당 페이지 데이터 로드
-  const loadPage = useCallback(
-    async (pageNum: number) => {
-      if (pageNum === currentPage) return; // 이미 해당 페이지
-      
-      // 필요한 페이지까지의 데이터가 있는지 확인
-      const maxLoadedPage = pageCursors.size === 0 ? 0 : Math.max(...Array.from(pageCursors.keys()));
-      
-      if (pageNum <= maxLoadedPage) {
-        // 이미 로드된 페이지면 바로 표시
-        setCurrentPage(pageNum);
-        // 해당 페이지의 데이터만 표시하도록 items에서 추출
-        // 단순화: 모든 로드된 데이터를 유지하고 표시만 변경
-        return;
-      }
-      
-      // 필요한 페이지까지 순차적으로 로드
-      for (let p = Math.max(1, maxLoadedPage + 1); p <= pageNum; p++) {
-        await load(p, p === 1 && maxLoadedPage === 0);
-      }
-      setCurrentPage(pageNum);
-    },
-    [load, pageCursors, currentPage]
-  );
+  // 무한스크롤: 다음 cursor가 있으면 다음 페이지를 이어서 로드
+  const hasNextPage = !!cursor;
+  const loadMore = useCallback(async () => {
+    if (!hasNextPage) return;
+    if (loadingRef.current) return;
+    const nextPageNum = pageCursors.size + 1; // 1부터 순차 로드
+    await load(nextPageNum, false);
+  }, [hasNextPage, load, pageCursors.size]);
 
   useFocusEffect(
     useCallback(() => {
@@ -843,21 +825,29 @@ export default function Postlist() {
     return <PostCard post={post} disableImageZoom />;
   }, []);
 
-  // 현재 페이지의 아이템만 표시
-  // 각 페이지는 PAGE_SIZE(100)개의 아이템을 가져오므로,
-  // 현재 페이지 범위의 데이터만 표시
-  const paginatedItems = useMemo(() => {
-    const startIndex = (currentPage - 1) * PAGE_SIZE;
-    const endIndex = startIndex + PAGE_SIZE;
-    return orderedItems.slice(startIndex, endIndex);
-  }, [orderedItems, currentPage]);
+  // 유형 경계선(구인글): 1유형-2유형, 2유형-3유형 사이
+  const typeMeta = useMemo(() => {
+    let has1 = false;
+    let has2 = false;
+    let has3 = false;
+    let first2 = -1;
+    let first3 = -1;
 
-  // 다음 페이지가 있는지 확인 (cursor가 있으면 다음 페이지 있음)
-  const hasNextPage = !!cursor;
-  // 실제 로드된 아이템이 100개를 넘으면 페이지 바 표시 (다음 페이지가 있으면 항상 표시)
-  const shouldShowPagination = orderedItems.length > PAGE_SIZE || hasNextPage;
-  // 전체 페이지 수 계산 (다음 페이지가 있으면 현재+1, 없으면 현재 페이지만)
-  const totalPages = hasNextPage ? currentPage + 1 : Math.max(1, Math.ceil(orderedItems.length / PAGE_SIZE));
+    for (let i = 0; i < orderedItems.length; i++) {
+      const t = Number(orderedItems[i]?.card_type ?? 0);
+      if (t === 1) has1 = true;
+      if (t === 2) {
+        has2 = true;
+        if (first2 < 0) first2 = i;
+      }
+      if (t === 3) {
+        has3 = true;
+        if (first3 < 0) first3 = i;
+      }
+    }
+
+    return { has1, has2, has3, first2, first3 };
+  }, [orderedItems]);
 
   const regionLabel = useMemo(() => {
     if (isNationwide) return "전국";
@@ -888,17 +878,6 @@ export default function Postlist() {
       tickerY.stopAnimation();
     };
   }, [isNationwide, buildTickerLoop, tickerLines.length, tickerY]);
-
-  // 페이지 번호 계산 (1, 2, 3... 형태로 표시)
-  const startPage = Math.floor((currentPage - 1) / 5) * 5 + 1;
-  const endPage = Math.min(startPage + 4, totalPages);
-  const pageNumbers = useMemo(() => {
-    const nums: number[] = [];
-    for (let p = startPage; p <= endPage; p++) {
-      nums.push(p);
-    }
-    return nums;
-  }, [startPage, endPage]);
 
   const getMetrics = useCallback(() => ({
     contentHeight,
@@ -1077,9 +1056,15 @@ export default function Postlist() {
         showsVerticalScrollIndicator={false}
         style={{ flex: 1, backgroundColor: "#E5C196", paddingHorizontal: 10, paddingTop: 3 }}
         contentContainerStyle={{ paddingBottom: BOTTOM_BAR_HEIGHT + 2 }}
-        data={paginatedItems}
+        data={orderedItems}
         ref={listRef}
         keyExtractor={(p) => String(p.id)}
+        onEndReached={() => {
+          if (!hasNextPage) return;
+          if (loading) return;
+          loadMore();
+        }}
+        onEndReachedThreshold={0.6}
         onScroll={Animated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
           { useNativeDriver: false }
@@ -1200,26 +1185,40 @@ export default function Postlist() {
             <NewsPreviewSection />
           </View>
         }
-        renderItem={({ item }) => (
-          <View
-            style={{
-              backgroundColor: "#fff",
-              borderRadius: 15,
-              marginBottom: 4,
-              overflow: "hidden",
-              padding: 1,
-              borderWidth: 1,
-              borderColor: "black",
-            }}
-          >
-            <GuardedTouch
-              enabled={!Boolean(storedIsLogin)}
-              onRequireLogin={() => {
-                Alert.alert("알림", "로그인이 필요합니다.");
+        renderItem={({ item, index }) => (
+          <View>
+            {(typeMeta.has1 && typeMeta.has2 && index === typeMeta.first2) ||
+            (typeMeta.has2 && typeMeta.has3 && index === typeMeta.first3) ? (
+              <View
+                style={{
+                  height: 2,
+                  backgroundColor: "#000",
+                  marginVertical: 8,
+                  borderRadius: 2,
+                }}
+              />
+            ) : null}
+
+            <View
+              style={{
+                backgroundColor: "#fff",
+                borderRadius: 15,
+                marginBottom: 4,
+                overflow: "hidden",
+                padding: 1,
+                borderWidth: 1,
+                borderColor: "black",
               }}
             >
-              {renderListCard(item)}
-            </GuardedTouch>
+              <GuardedTouch
+                enabled={!Boolean(storedIsLogin)}
+                onRequireLogin={() => {
+                  Alert.alert("알림", "로그인이 필요합니다.");
+                }}
+              >
+                {renderListCard(item)}
+              </GuardedTouch>
+            </View>
           </View>
         )}
 
@@ -1229,7 +1228,6 @@ export default function Postlist() {
             onRefresh={async () => {
               setCursor(undefined);
               setPageCursors(new Map());
-              setCurrentPage(1);
               setRefreshing(true);
               await load(1, true);
               setRefreshing(false);
@@ -1237,85 +1235,9 @@ export default function Postlist() {
           />
         }
         ListFooterComponent={
-          shouldShowPagination && totalPages > 1 ? (
-            <View
-              style={{
-                paddingVertical: 10,
-                justifyContent: "center",
-                alignItems: "center",
-                backgroundColor: "#E5C196",
-              }}
-            >
-              <View
-                style={{
-                  flexDirection: "row",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 4,
-                }}
-              >
-                {startPage > 1 && (
-                  <TouchableOpacity
-                    onPress={() => loadPage(startPage - 1)}
-                    disabled={loading}
-                    style={{
-                      paddingHorizontal: 10,
-                      paddingVertical: 8,
-                      borderRadius: 6,
-                      borderWidth: 1,
-                      borderColor: "#333",
-                      backgroundColor: "#fff",
-                    }}
-                  >
-                    <Text style={{ fontSize: 16, fontWeight: "600" }}>{"<"}</Text>
-                  </TouchableOpacity>
-                )}
-
-                {pageNumbers.map((p) => (
-                  <TouchableOpacity
-                    key={p}
-                    onPress={() => !loading && loadPage(p)}
-                    disabled={loading}
-                    style={{
-                      paddingHorizontal: 12,
-                      paddingVertical: 8,
-                      borderRadius: 6,
-                      borderWidth: 1,
-                      borderColor: p === currentPage ? "#4A6CF7" : "#333",
-                      backgroundColor: p === currentPage ? "#4A6CF7" : "#fff",
-                      minWidth: 40,
-                      alignItems: "center",
-                    }}
-                  >
-                    <Text
-                      style={{
-                        fontSize: 16,
-                        fontWeight: p === currentPage ? "700" : "500",
-                        color: p === currentPage ? "#fff" : "#000",
-                      }}
-                    >
-                      {p}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-
-                {endPage < totalPages && (
-                  <TouchableOpacity
-                    onPress={() => loadPage(endPage + 1)}
-                    disabled={loading}
-                    style={{
-                      paddingHorizontal: 10,
-                      paddingVertical: 8,
-                      borderRadius: 6,
-                      borderWidth: 1,
-                      borderColor: "#333",
-                      backgroundColor: "#fff",
-                    }}
-                  >
-                    <Text style={{ fontSize: 16, fontWeight: "600" }}>{">"}</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
+          loading && orderedItems.length > 0 ? (
+            <View style={{ paddingVertical: 16, alignItems: "center" }}>
+              <ActivityIndicator />
             </View>
           ) : null
         }

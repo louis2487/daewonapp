@@ -1,9 +1,13 @@
 import { Link } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { Image, Pressable, Text, View, type ImageSourcePropType } from "react-native";
 import type { Post } from "../../lib/api";
 import Heart from "./heart2";
 
 export default function PostcardTitleOnly({ post }: { post: Post }) {
+    const thumbSource: ImageSourcePropType = post.image_url
+        ? { uri: post.image_url }
+        : require("../../assets/images/brend1.png");
+
     return (
         <Link
             href={{ pathname: "/[id]", params: { id: post.id } }}
@@ -11,8 +15,8 @@ export default function PostcardTitleOnly({ post }: { post: Post }) {
         >
             <Pressable
                 style={{
-                    paddingVertical: 8,
-                    paddingHorizontal: 12,
+                    paddingVertical: 2,
+                    paddingHorizontal: 2,
                     backgroundColor: "white",
                     position: "relative",
                     borderBottomWidth: 1,
@@ -33,18 +37,34 @@ export default function PostcardTitleOnly({ post }: { post: Post }) {
 
                 {/* 제목만 표시 */}
                 <View>
-                    <Text
-                        style={{
-                            fontWeight: "600",
-                            fontSize: 17,
-                            color: "black",
-                        }}
-                        numberOfLines={1}
-                    >
-                        {post.title.length > 25
-                            ? post.title.substring(0, 25) + "..."
-                            : post.title}
-                    </Text>
+                    <View style={{ flexDirection: "row", alignItems: "center", paddingRight: 34 }}>
+                        {/* 제목 왼쪽 이미지(썸네일) */}
+                        <Image
+                            source={thumbSource}
+                            style={{
+                                width: 33,
+                                height: 33,
+                                borderRadius: 5,
+                                marginRight: 8,
+                                borderWidth: 1,
+                                borderColor: "#ddd",
+                                backgroundColor: "#f3f3f3",
+                            }}
+                        />
+
+                        <Text
+                            style={{
+                                fontWeight: "600",
+                                fontSize: 17,
+                                color: "black",
+                                flex: 1,
+                            }}
+                            numberOfLines={1}
+                            ellipsizeMode="tail"
+                        >
+                            {post.title}
+                        </Text>
+                    </View>
                 </View>
             </Pressable>
         </Link>

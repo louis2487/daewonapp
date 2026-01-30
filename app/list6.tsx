@@ -3,6 +3,7 @@ import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
     ActivityIndicator,
+    Alert,
     Pressable,
     SafeAreaView,
     ScrollView,
@@ -22,6 +23,14 @@ export default function InquiryList() {
     subText: "#666",
   };
 
+  const listCardStyle = {
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.text,
+    overflow: "hidden" as const,
+  };
+
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -36,9 +45,13 @@ export default function InquiryList() {
         setLoading(true);
         const res = await Posts.listByType(6, {
           status: "published",
-          limit: 300,
+          // 서버(/community/posts/type/{post_type}) limit 상한이 100
+          limit: 100,
         });
         setItems(res.items);
+      } catch (e) {
+        console.log(e);
+        Alert.alert("오류", "문의/건의사항 목록을 불러오지 못했습니다.");
       } finally {
         setLoading(false);
       }
@@ -56,17 +69,31 @@ export default function InquiryList() {
           borderTopColor: colors.border,
           borderBottomWidth: 1,
           borderBottomColor: colors.border,
-          minHeight: 42,
+          height: 32,
           justifyContent: "center",
-          paddingHorizontal: 8,
-          paddingVertical: 8,
+          flexDirection: "row",
+          alignItems: "center",
+          paddingHorizontal: 10,
         }}
       >
-        <Text style={{ fontSize: 15, color: colors.text, fontWeight: "600" }} numberOfLines={1}>
+        <View
+          style={{
+            width: 4,
+            height: 4,
+            borderRadius: 2,
+            backgroundColor: colors.text,
+            marginRight: 8,
+          }}
+        />
+        <Text
+          style={{
+            fontSize: 15,
+            color: colors.text,
+            flex: 1,
+          }}
+          numberOfLines={1}
+        >
           {post.title}
-        </Text>
-        <Text style={{ fontSize: 12, color: colors.subText, marginTop: 2 }} numberOfLines={1}>
-          {post.author?.username ? `작성자: ${post.author.username}` : ""}
         </Text>
       </View>
     </Pressable>
@@ -128,7 +155,7 @@ export default function InquiryList() {
             등록된 문의/건의사항이 없습니다.
           </Text>
         ) : (
-          paginatedItems.map(renderRow)
+          <View style={listCardStyle}>{paginatedItems.map(renderRow)}</View>
         )}
 
         {!loading && totalPages > 1 && <PageBar />}

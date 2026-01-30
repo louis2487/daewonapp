@@ -2,12 +2,12 @@
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
-  Pressable,
-  SafeAreaView,
-  ScrollView,
-  Text,
-  View,
+    ActivityIndicator,
+    Pressable,
+    SafeAreaView,
+    ScrollView,
+    Text,
+    View,
 } from "react-native";
 import type { Post } from "../lib/api";
 import { Posts } from "../lib/api";
@@ -137,7 +137,7 @@ export default function NewsList() {
               borderRadius: 6,
               backgroundColor: colors.card,
               borderWidth: 1,
-              borderColor: colors.border,
+              borderColor: colors.text,
             }}
           >
             <Text style={{ color: colors.text }}>{"<"}</Text>
@@ -156,7 +156,7 @@ export default function NewsList() {
               backgroundColor:
                 currentPage === page ? colors.primary : colors.card,
               borderWidth: 1,
-              borderColor: colors.border,
+              borderColor: colors.text,
             }}
           >
             <Text
@@ -180,7 +180,7 @@ export default function NewsList() {
               borderRadius: 6,
               backgroundColor: colors.card,
               borderWidth: 1,
-              borderColor: colors.border,
+              borderColor: colors.text,
             }}
           >
             <Text style={{ color: colors.text }}>{">"}</Text>

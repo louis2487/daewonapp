@@ -67,6 +67,7 @@ export default function MyPagePreview() {
         jobs: summary?.posts.type1 ?? 0,
         talks: summary?.posts.type3 ?? 0,
         ads: summary?.posts.type4 ?? 0,
+        inquiries: (summary?.posts as any)?.type6 ?? 0,
     };
     // 서버 집계값(referral_count) 기준으로 추천 인원수 표시 (referralranking.tsx와 동일 기준)
 
@@ -845,7 +846,7 @@ export default function MyPagePreview() {
                         style={{
                             flexDirection: "row",
                             alignItems: "center",
-                            paddingTop: 10,
+                            paddingVertical: 10,
                             borderTopWidth: 1,
                             borderTopColor: colors.border,
                         }}
@@ -864,6 +865,32 @@ export default function MyPagePreview() {
                         </View>
                         <Ionicons name="chevron-forward" size={18} color={colors.subText} />
                     </Pressable>
+
+                    {/* 내 문의글 */}
+                    <Pressable
+                        style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            paddingTop: 10,
+                            borderTopWidth: 1,
+                            borderTopColor: colors.border,
+                        }}
+                        onPress={() => router.push("/mypage6")}
+                    >
+                        <Ionicons
+                            name="chatbubble-ellipses-outline"
+                            size={20}
+                            color={colors.primary}
+                            style={{ marginRight: 10 }}
+                        />
+                        <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 14, color: colors.text }}>
+                                내 문의글 ({mockCounts.inquiries})
+                            </Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                    </Pressable>
+
                 </View>
 
                 {/* 설정 섹션 (내 글 관리와 문의 사이) */}
@@ -1280,7 +1307,7 @@ export default function MyPagePreview() {
                             style={{
                                 flexDirection: "row",
                                 alignItems: "center",
-                                paddingTop: 10,
+                                paddingVertical: 10,
                                 borderTopWidth: 1,
                                 borderTopColor: colors.border,
                             }}
@@ -1295,6 +1322,31 @@ export default function MyPagePreview() {
                             <View style={{ flex: 1 }}>
                                 <Text style={{ fontSize: 14, color: colors.text }}>
                                     문의 확인
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                        </Pressable>
+
+                        {/* 내 공지사항 글(관리자만) */}
+                        <Pressable
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                paddingTop: 10,
+                                borderTopWidth: 1,
+                                borderTopColor: colors.border,
+                            }}
+                            onPress={() => router.push("/mypage5")}
+                        >
+                            <Ionicons
+                                name="notifications-outline"
+                                size={20}
+                                color={colors.primary}
+                                style={{ marginRight: 10 }}
+                            />
+                            <View style={{ flex: 1 }}>
+                                <Text style={{ fontSize: 14, color: colors.text }}>
+                                    공지사항 관리
                                 </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={18} color={colors.subText} />

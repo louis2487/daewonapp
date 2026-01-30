@@ -1,5 +1,5 @@
-import React from "react";
-import { Image, SafeAreaView, ScrollView, Text, View } from "react-native";
+import React, { useEffect, useState } from "react";
+import { Dimensions, Image, SafeAreaView, ScrollView, Text, View } from "react-native";
 import { Card } from "react-native-paper";
 import type { Post } from "../../lib/api";
 
@@ -9,90 +9,117 @@ type Props = {
 
 export default function IdPostCard5({ post }: Props) {
   const colors = {
-    background: "#fff",
+    // idpostcard3.tsx와 동일 톤
+    background: "#E5C196",
     card: "#fff",
     text: "#000",
-    border: "#ddd",
+    border: "#000",
     subText: "#666",
+    primary: "#4A6CF7",
   };
 
+  const createdAt = new Date(post.created_at);
   const createdAtText = post.created_at
-    ? new Date(post.created_at).toLocaleString("ko-KR")
-    : undefined;
+    ? `${createdAt.toLocaleDateString("ko-KR")} ${createdAt.toLocaleTimeString("ko-KR", {
+        hour: "2-digit",
+        minute: "2-digit",
+      })}`
+    : "";
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <ScrollView
-        style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ padding: 16, paddingBottom: 30 }}
+        style={{ flex: 1, backgroundColor: colors.background }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 120 }}
       >
+        {/* 제목 카드 (idpostcard3.tsx 스타일) */}
         <Card
           mode="elevated"
           style={{
-            borderRadius: 12,
+            borderRadius: 10,
             backgroundColor: colors.card,
+            borderWidth: 1,
             borderColor: colors.border,
-            overflow: "hidden",
+            marginBottom: 1,
           }}
         >
-          <View
-            style={{
-              paddingHorizontal: 16,
-              paddingVertical: 12,
-              flexDirection: "row",
-              justifyContent: "space-between",
-              alignItems: "center",
-            }}
-          >
-            <Text style={{ fontWeight: "700", fontSize: 15, color: colors.text }}>
-              공지사항
-            </Text>
-            {createdAtText && (
-              <Text style={{ fontSize: 13, color: colors.subText }}>
-                {createdAtText}
-              </Text>
-            )}
-          </View>
-
-          {post.image_url ? (
-            <Image
-              source={{ uri: post.image_url }}
-              style={{ width: "100%", height: 220, backgroundColor: "#DDD" }}
-              resizeMode="cover"
-            />
-          ) : null}
-
-          <View style={{ padding: 16 }}>
+          <Card.Content>
             <Text
               style={{
                 fontSize: 22,
-                fontWeight: "800",
+                fontWeight: "bold",
                 color: colors.text,
-                lineHeight: 30,
+                marginBottom: 8,
               }}
             >
               {post.title}
             </Text>
-          </View>
+
+            <View style={{ flexDirection: "row", justifyContent: "space-between" }}>
+              <Text style={{ fontSize: 13, color: colors.subText }}>
+                공지사항
+              </Text>
+              <Text style={{ fontSize: 13, color: colors.subText }}>
+                {createdAtText}
+              </Text>
+            </View>
+          </Card.Content>
         </Card>
 
+        {post.image_url && <DynamicImage uri={post.image_url} />}
+
+        {/* 내용 카드 (idpostcard3.tsx 스타일) */}
         <Card
           mode="elevated"
           style={{
-            marginTop: 10,
-            borderRadius: 12,
+            borderRadius: 10,
             backgroundColor: colors.card,
+            borderWidth: 1,
             borderColor: colors.border,
+            paddingBottom: 0,
+            marginBottom: 8,
+            marginTop: 1,
           }}
         >
           <Card.Content>
-            <Text style={{ fontSize: 15, color: colors.text, lineHeight: 22 }}>
+            <Text style={{ fontSize: 15, lineHeight: 22, color: colors.text }}>
               {post.content}
             </Text>
           </Card.Content>
         </Card>
       </ScrollView>
     </SafeAreaView>
+  );
+}
+
+const screenWidth = Dimensions.get("window").width;
+function DynamicImage({ uri }: { uri: string }) {
+  const [height, setHeight] = useState(200);
+  const horizontalPadding = 16;
+  const cardWidth = screenWidth - horizontalPadding * 2;
+
+  useEffect(() => {
+    Image.getSize(
+      uri,
+      (w, h) => {
+        const scale = cardWidth / w;
+        setHeight(h * scale);
+      },
+      () => setHeight(200)
+    );
+  }, [uri, cardWidth]);
+
+  return (
+    <Image
+      source={{ uri }}
+      style={{
+        width: cardWidth,
+        height,
+        resizeMode: "cover",
+        borderRadius: 10,
+        alignSelf: "center",
+      }}
+    />
   );
 }
 

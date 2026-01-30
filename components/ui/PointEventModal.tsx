@@ -1,7 +1,9 @@
 import { Ionicons } from "@expo/vector-icons";
+import * as SecureStore from "expo-secure-store";
 import React, { useEffect, useMemo, useState } from "react";
 import { Modal, Pressable, ScrollView, Text, View } from "react-native";
 import { useModalBackHandler } from "../../hooks/useModalBackHandler";
+import { Popup } from "../../lib/api";
 
 type Props = {
   visible: boolean;
@@ -16,9 +18,9 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
   const bonusTableCols = useMemo(
     () => ({
       mark: 18,
-      grade: 1.1,
+      grade: 1.3,
       count: 1.0,
-      bonus: 1.6,
+      bonus: 1.8,
     }),
     []
   );
@@ -66,8 +68,26 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
   const handleDontShowAndClose = () => {
     // 즉시 닫히도록: 체크 → 오늘 숨김 저장 → close
     setDontShowToday(true);
-    onDontShowToday();
     onClose();
+
+    // 방문자 집계 기준: "오늘 다시 보이지 않기" 클릭 시점에 서버 popup_last_seen_at 갱신
+    // - 서버는 /community/stats/today에서 popup_last_seen_at 기반으로 today/total_visitors를 집계함
+    // - 로그인(토큰) 필요. 실패해도 UX에는 영향 없도록 무시.
+    try {
+      onDontShowToday();
+    } catch {
+      // ignore
+    }
+
+    (async () => {
+      try {
+        const isLogin = await SecureStore.getItemAsync("isLogin");
+        if (isLogin !== "true") return;
+        await Popup.markSeenToday();
+      } catch {
+        // ignore
+      }
+    })();
   };
 
   return (
@@ -131,7 +151,8 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                   letterSpacing: 0.2,
                 }}
               >
-                추천인 포인트 <Text style={{ color: "#E11D48" }}>보너스</Text> 지급
+                추천인 <Text style={{ color: colors.action }}>포인트</Text>{" "}
+                <Text style={{ color: "#E11D48" }}>보너스</Text> 지급
               </Text>
               <Ionicons name="gift" size={18} color={"#E11D48"} />
             </View>
@@ -161,6 +182,7 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                 <Text style={{ flex: bonusTableCols.grade, color: colors.action, fontSize: 13, fontWeight: "900" }}>
                   등급
                 </Text>
+                
                 <Text
                   style={{
                     minWidth: 86,
@@ -169,13 +191,16 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                     color: colors.action,
                     fontSize: 13,
                     fontWeight: "900",
+                    marginRight: 60,
                   }}
                 >
                   추천인 명수
                 </Text>
-                <Text style={{ flex: bonusTableCols.bonus, textAlign: "right", color: colors.action, fontSize: 13, fontWeight: "900" }}>
-                  포인트 추가지급
+
+                <Text style={{ flex: bonusTableCols.bonus, textAlign: "right",marginRight: 10, color: colors.action, fontSize: 13, fontWeight: "900" }}>
+                  추가지급
                 </Text>
+
               </View>
 
               {bonusRows.map((row) => (
@@ -185,6 +210,8 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                       <Text style={{ color: colors.text, fontSize: 13, fontWeight: "900" }}>※</Text>
                     </View>
                   <Text
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
                     style={{
                       flex: bonusTableCols.grade,
                       color:
@@ -203,6 +230,8 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                                     : colors.text,
                       fontSize: 14,
                       fontWeight: "700",
+                      marginRight: -90,
+                      flexShrink: 1,
                     }}
                   >
                     {row.grade}

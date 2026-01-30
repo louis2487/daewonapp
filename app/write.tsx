@@ -180,33 +180,25 @@ export default function PostWrite() {
   const [industryModalVisible, setIndustryModalVisible] = useState(false);
   const [industryTempSelected, setIndustryTempSelected] = useState<Set<string>>(new Set()); // 임시 선택 저장
 
-  // 모집에서 본부장은 '본부'로 축약
-  const ROLES = [
-    "총괄",
-    "본부",    // 축약 표기
-    "팀장",
-    "팀원",
-    "기타"
-  ] as const;
+  // 모집 항목(요구사항 배치)
+  // 1줄: 총괄 / 본부장 / 팀장 / 팀원
+  // 2줄: 본부 / 팀 / 각개 / 기타
+  const ROLES = ["총괄", "본부장", "팀장", "팀원", "본부", "팀", "각개", "기타"] as const;
   type Role = typeof ROLES[number];
 
-  // UI 표시 라벨(요구사항: 본부/팀/각개/기타)
+  // UI 표시 라벨(버튼 텍스트)
   const roleLabel: Record<Role, string> = {
     총괄: "총괄",
+    본부장: "본부장",
+    팀장: "팀장",
+    팀원: "팀원",
     본부: "본부",
-    팀장: "팀",
-    팀원: "각개",
+    팀: "팀",
+    각개: "각개",
     기타: "기타",
   };
 
-  // 실제 내부 값은 기존과 동일하게 매핑
-  const roleValue: Record<Role, string> = {
-    총괄: "총괄",
-    본부: "본부장",
-    팀장: "팀장",
-    팀원: "팀원",
-    기타: "기타"
-  };
+  // NOTE: roleValue는 현재 사용처가 없어 제거 가능
 
   const ROLES2 = ["일비", "케터링", "숙소", "지원1", "지원2", "지원3", "지원4"] as const;
   type Role2 = typeof ROLES2[number];
@@ -428,9 +420,12 @@ export default function PostWrite() {
           const nextSelected = new Set<Role>();
           const nextFees: Record<Role, string> = {
             총괄: "",
-            본부: "",
+            본부장: "",
             팀장: "",
             팀원: "",
+            본부: "",
+            팀: "",
+            각개: "",
             기타: "",
           };
 
@@ -439,8 +434,12 @@ export default function PostWrite() {
             nextFees["총괄"] = data.total_fee ?? "";
           }
           if (data.branch_use) {
+            nextSelected.add("본부장");
+            nextFees["본부장"] = data.branch_fee ?? "";
+          }
+          if ((data as any).hq_use) {
             nextSelected.add("본부");
-            nextFees["본부"] = data.branch_fee ?? "";
+            nextFees["본부"] = (data as any).hq_fee ?? "";
           }
           if (data.leader_use) {
             nextSelected.add("팀장");
@@ -449,6 +448,14 @@ export default function PostWrite() {
           if (data.member_use) {
             nextSelected.add("팀원");
             nextFees["팀원"] = data.member_fee ?? "";
+          }
+          if ((data as any).team_use) {
+            nextSelected.add("팀");
+            nextFees["팀"] = (data as any).team_fee ?? "";
+          }
+          if ((data as any).each_use) {
+            nextSelected.add("각개");
+            nextFees["각개"] = (data as any).each_fee ?? "";
           }
 
           // 모집(기타) 항목
@@ -628,19 +635,32 @@ export default function PostWrite() {
         total_use: selected.has("총괄"),
         total_fee: fees["총괄"] || undefined,
 
-        branch_use: selected.has("본부"),
-        branch_fee: fees["본부"] || undefined,
+        // 기존 branch_*는 본부장으로 사용 중
+        branch_use: selected.has("본부장"),
+        branch_fee: fees["본부장"] || undefined,
 
+        // 신규 본부
+        hq_use: selected.has("본부"),
+        hq_fee: fees["본부"] || undefined,
+
+        // 기존 팀장/팀원
         leader_use: selected.has("팀장"),
         leader_fee: fees["팀장"] || undefined,
 
         member_use: selected.has("팀원"),
         member_fee: fees["팀원"] || undefined,
 
+        // 신규 팀/각개
+        team_use: selected.has("팀"),
+        team_fee: fees["팀"] || undefined,
+
+        each_use: selected.has("각개"),
+        each_fee: fees["각개"] || undefined,
+
         // 모집(기타): 이름이 있을 때만 저장 (수수료는 텍스트 허용)
-        // undefined는 전송 시 drop되어 "삭제"가 안 되므로, 미선택 시 null로 내려서 서버에서 clear 가능하게 함
-        other_role_name: selected.has("기타") ? (otherRoleName.trim() || undefined) : null,
-        other_role_fee: selected.has("기타") ? ((fees["기타"] || "").trim() || undefined) : null,
+        // 수정 모드에서 "기타" 체크 해제 시에는 서버 값이 남지 않도록 null로 clear
+        other_role_name: selected.has("기타") ? (otherRoleName.trim() || undefined) : id ? null : undefined,
+        other_role_fee: selected.has("기타") ? ((fees["기타"] || "").trim() || undefined) : id ? null : undefined,
 
         pay_use: selected2.has("일비"),
         pay_sup: fees2.일비 || undefined,
@@ -762,9 +782,12 @@ export default function PostWrite() {
   const [selected, setSelected] = useState<Set<Role>>(new Set());
   const [fees, setFees] = useState<Record<Role, string>>({
     총괄: "",
-    본부: "",
+    본부장: "",
     팀장: "",
     팀원: "",
+    본부: "",
+    팀: "",
+    각개: "",
     기타: "",
   });
 
@@ -1117,47 +1140,46 @@ export default function PostWrite() {
             }}
           />
 
-          {/* 모집 섹션: 한 줄로 버튼 나열 */}
+          {/* 모집 섹션: 2줄(고정 배치) */}
           <View style={{ flex: 1 }}>
             <Text style={[label, { marginBottom: 8, marginTop: 10 }]}>모집</Text>
-            <View style={{ flexDirection: "row", justifyContent: "space-between", marginBottom: 12 }}>
-              {ROLES.map((role, idx) => {
-                const active = selected.has(role);
-                return (
-                  <TouchableOpacity
-                    key={role}
-                    onPress={() => toggleRole(role)}
-                    style={{
-                      flex: 1,
-                      alignItems: "center",
-                      justifyContent: "center",
-                      marginHorizontal: idx !== 0 && idx !== ROLES.length - 1 ? 3 : 0,
-                      marginRight: idx === ROLES.length - 1 ? 0 : 3,
-                      marginLeft: idx === 0 ? 0 : 3,
-                      backgroundColor: active ? colors.primary : colors.card,
-                      borderWidth: 1,
-                      borderColor: active ? colors.primary : colors.border,
-                      borderRadius: 12,
-                      paddingVertical: 10,
-                    }}
-                  >
-                    <Text style={{ color: active ? "#fff" : colors.text, fontWeight: "600" }}>
-                      {active ? "✓ " : ""}
-                      {roleLabel[role]}
-                    </Text>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
+            {([["총괄", "본부장", "팀장", "팀원"], ["본부", "팀", "각개", "기타"]] as const).map((row, rowIdx) => (
+              <View key={`row-${rowIdx}`} style={{ flexDirection: "row", gap: 8, marginBottom: rowIdx === 0 ? 8 : 12 }}>
+                {row.map((role) => {
+                  const active = selected.has(role);
+                  return (
+                    <TouchableOpacity
+                      key={role}
+                      onPress={() => toggleRole(role)}
+                      style={{
+                        flex: 1,
+                        alignItems: "center",
+                        justifyContent: "center",
+                        backgroundColor: active ? colors.primary : colors.card,
+                        borderWidth: 1,
+                        borderColor: active ? colors.primary : colors.border,
+                        borderRadius: 12,
+                        paddingVertical: 10,
+                      }}
+                    >
+                      <Text style={{ color: active ? "#fff" : colors.text, fontWeight: "600" }}>
+                        {active ? "✓ " : ""}
+                        {roleLabel[role]}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            ))}
 
             {/* 2) 선택된 항목만 입력창, 본부장일 경우 "본부장 수수료"로 라벨 */}
             {ROLES.map((role) =>
               selected.has(role) ? (
                 role === "기타" ? (
                   <View key={role} style={{ marginBottom: 12 }}>
-                    <Text style={[label, { marginBottom: 6 }]}>기타 (직접입력)</Text>
+                    <Text style={[label, { marginBottom: 6 }]}>직접입력</Text>
                     <TextInput
-                      placeholder="예) 인포, 알바"
+                      placeholder="예) 층별, 기본급"
                       placeholderTextColor={placeholder}
                       value={otherRoleName}
                       onChangeText={setOtherRoleName}
@@ -1165,10 +1187,10 @@ export default function PostWrite() {
                     />
 
                     <Text style={[label, { marginBottom: 6, marginTop: 10 }]}>
-                      {otherRoleName ? `${otherRoleName} 수수료` : "수수료"}
+                      수수료
                     </Text>
                     <TextInput
-                      placeholder="예) 5,000,000 / 협의 / 건당 100원"
+                      placeholder="예) 3%, 300~500"
                       placeholderTextColor={placeholder}
                       value={fees["기타"]}
                       onChangeText={(v) => setFees((prev) => ({ ...prev, 기타: v }))}
@@ -1180,7 +1202,15 @@ export default function PostWrite() {
                 ) : (
                   <View key={role} style={{ marginBottom: 12 }}>
                     <Text style={[label, { marginBottom: 6 }]}>
-                      {role === "본부" ? "본부 수수료" : `${roleLabel[role]} 수수료`}
+                      {role === "본부장"
+                        ? "본부장 수수료"
+                        : role === "본부"
+                          ? "본부 수수료"
+                          : role === "팀"
+                            ? "팀 수수료"
+                            : role === "각개"
+                              ? "각개 수수료"
+                          : `${roleLabel[role]} 수수료`}
                     </Text>
                     <TextInput
                       placeholder="예) 5,000,000"

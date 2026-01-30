@@ -1,13 +1,13 @@
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  Pressable,
-  SafeAreaView,
-  ScrollView,
-  Text,
-  View,
+    ActivityIndicator,
+    Alert,
+    Pressable,
+    SafeAreaView,
+    ScrollView,
+    Text,
+    View,
 } from "react-native";
 import type { Post } from "../lib/api";
 import { Auth, Posts } from "../lib/api";
@@ -28,6 +28,14 @@ export default function NoticeList() {
     subText: "#666",
   };
 
+  const listCardStyle = {
+    backgroundColor: colors.card,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.text,
+    overflow: "hidden" as const,
+  };
+
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
 
@@ -36,6 +44,20 @@ export default function NoticeList() {
   const pageSize = 15;
   const totalPages = Math.ceil(items.length / pageSize);
   const paginatedItems = items.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  const formatDate = (iso?: string) => {
+    if (!iso) return "";
+    try {
+      return iso.slice(0, 10);
+    } catch {
+      return "";
+    }
+  };
+
+  const excerpt = (text?: string) => {
+    const s = String(text ?? "").replace(/\s+/g, " ").trim();
+    return s;
+  };
 
   useEffect(() => {
     (async () => {
@@ -49,9 +71,13 @@ export default function NoticeList() {
         setLoading(true);
         const res = await Posts.listByType(5, {
           status: "published",
-          limit: 200,
+          // 서버(/community/posts/type/{post_type}) limit 상한이 100
+          limit: 100,
         });
         setItems(res.items);
+      } catch (e) {
+        console.log(e);
+        Alert.alert("오류", "공지사항 목록을 불러오지 못했습니다.");
       } finally {
         setLoading(false);
       }
@@ -89,12 +115,30 @@ export default function NoticeList() {
           borderTopColor: colors.border,
           borderBottomWidth: 1,
           borderBottomColor: colors.border,
-          height: 36,
+          height: 32,
           justifyContent: "center",
-          paddingHorizontal: 6,
+          flexDirection: "row",
+          alignItems: "center",
+          paddingHorizontal: 10,
         }}
       >
-        <Text style={{ fontSize: 15, color: colors.text }} numberOfLines={1}>
+        <View
+          style={{
+            width: 4,
+            height: 4,
+            borderRadius: 2,
+            backgroundColor: colors.text,
+            marginRight: 8,
+          }}
+        />
+        <Text
+          style={{
+            fontSize: 15,
+            color: colors.text,
+            flex: 1,
+          }}
+          numberOfLines={1}
+        >
           {post.title}
         </Text>
       </View>
@@ -145,34 +189,22 @@ export default function NoticeList() {
             공지사항
           </Text>
 
-          <Pressable
-            onPress={() => {
-              if (!isLoggedIn) {
-                Alert.alert("알림", "로그인이 필요합니다.");
-                return;
-              }
-              if (adminLoading) {
-                Alert.alert("알림", "권한 확인 중입니다. 잠시만 기다려주세요.");
-                return;
-              }
-              if (!isAdmin) {
-                Alert.alert("알림", "관리자만 작성할 수 있습니다.");
-                return;
-              }
-              router.push("/write5");
-            }}
-            style={{
-              paddingHorizontal: 12,
-              paddingVertical: 7,
-              borderRadius: 16,
-              backgroundColor: !isLoggedIn || adminLoading || !isAdmin ? "#9CA3AF" : colors.primary,
-              opacity: !isLoggedIn || adminLoading || !isAdmin ? 0.9 : 1,
-            }}
-          >
-            <Text style={{ fontSize: 13, color: "#fff", fontWeight: "600" }}>
-              {isLoggedIn ? (isAdmin ? "글 작성" : "관리자 전용") : "글 작성"}
-            </Text>
-          </Pressable>
+          {/* 관리자만 "글 작성" 버튼 노출 */}
+          {!adminLoading && isLoggedIn && isAdmin ? (
+            <Pressable
+              onPress={() => router.push("/write5")}
+              style={{
+                paddingHorizontal: 12,
+                paddingVertical: 7,
+                borderRadius: 16,
+                backgroundColor: colors.primary,
+              }}
+            >
+              <Text style={{ fontSize: 13, color: "#fff", fontWeight: "600" }}>
+                글 작성
+              </Text>
+            </Pressable>
+          ) : null}
         </View>
 
         {loading && (
@@ -186,7 +218,7 @@ export default function NoticeList() {
             등록된 공지사항이 없습니다.
           </Text>
         ) : (
-          paginatedItems.map(renderRow)
+          <View style={listCardStyle}>{paginatedItems.map(renderRow)}</View>
         )}
 
         {!loading && totalPages > 1 && <PageBar />}

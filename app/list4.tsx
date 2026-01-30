@@ -2,16 +2,16 @@
 import { router } from "expo-router";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
-  Alert,
-  Animated,
-  Dimensions,
-  FlatList,
-  Image,
-  StyleSheet,
-  Text,
-  TouchableOpacity,
-  View,
+    ActivityIndicator,
+    Alert,
+    Animated,
+    Dimensions,
+    FlatList,
+    Image,
+    StyleSheet,
+    Text,
+    TouchableOpacity,
+    View,
 } from "react-native";
 import { PanGestureHandler, State, type PanGestureHandlerStateChangeEvent } from "react-native-gesture-handler";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -27,7 +27,6 @@ const SPECIAL_CATEGORY = "광고하기";
 type MainCategory = (typeof MAIN_CATEGORIES)[number];
 type SpecialCategory = (typeof SPECIAL_CATEGORY)[number];
 type Category = MainCategory | SpecialCategory;
-const CATEGORIES: Category[] = [...MAIN_CATEGORIES, ...SPECIAL_CATEGORY];
 
 function mapJobToCategory(job?: string | null): MainCategory {
   if (MAIN_CATEGORIES.includes(job as MainCategory)) {
@@ -41,6 +40,8 @@ export default function AdScreen() {
   const [activeCategory, setActiveCategory] = useState<MainCategory>("광고");
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
+  const [cursor, setCursor] = useState<string | undefined>(undefined);
+  const loadingMoreRef = useRef(false);
   const insets = useSafeAreaInsets();
   const scrollRef = useRef<Animated.ScrollView | null>(null);
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -61,14 +62,12 @@ export default function AdScreen() {
     (async () => {
       try {
         setLoading(true);
-
-        const { items } = await Posts.listByType(4, {
+        const res = await Posts.listByType(4, {
           status: "published",
           limit: 100,
         });
-
-        setItems(items);
-
+        setItems(res.items ?? []);
+        setCursor(res.next_cursor);
       } catch (e) {
         console.log(e);
       } finally {
@@ -77,10 +76,54 @@ export default function AdScreen() {
     })();
   }, []);
 
+  const loadMore = useCallback(async () => {
+    if (!cursor) return;
+    if (loadingMoreRef.current) return;
+    loadingMoreRef.current = true;
+    try {
+      const res = await Posts.listByType(4, {
+        status: "published",
+        limit: 100,
+        cursor,
+      });
+      const nextItems = res.items ?? [];
+      setItems((prev) => {
+        const byId = new Map<number, Post>();
+        [...prev, ...nextItems].forEach((p) => byId.set(p.id, p));
+        return Array.from(byId.values());
+      });
+      setCursor(res.next_cursor);
+    } catch (e) {
+      console.log(e);
+    } finally {
+      loadingMoreRef.current = false;
+    }
+  }, [cursor]);
+
 
   const filteredItems = items.filter(
     (p) => mapJobToCategory(p.job_industry) === activeCategory
   );
+
+  // 광고글(post_type=4): 1유형-2유형 경계선 + 유형별 정렬
+  const orderedFilteredItems = React.useMemo(() => {
+    const type1 = filteredItems.filter((p) => p.card_type === 1);
+    const type2 = filteredItems.filter((p) => p.card_type === 2);
+    const type3 = filteredItems.filter((p) => p.card_type === 3);
+    return [...type1, ...type2, ...type3];
+  }, [filteredItems]);
+  const firstType2Index = React.useMemo(() => {
+    for (let i = 0; i < orderedFilteredItems.length; i++) {
+      if (orderedFilteredItems[i]?.card_type === 2) return i;
+    }
+    return -1;
+  }, [orderedFilteredItems]);
+  const hasType1 = React.useMemo(
+    () => orderedFilteredItems.some((p) => p.card_type === 1),
+    [orderedFilteredItems]
+  );
+  const hasType2 = firstType2Index >= 0;
+
   const handleChangeCategory = (c: Category) => {
     if (c === "광고하기") {
       if (!isLogin || !username) {
@@ -191,7 +234,16 @@ export default function AdScreen() {
             onLayout={(e) => setLayoutHeight(e.nativeEvent.layout.height)}
             onScroll={Animated.event(
               [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-              { useNativeDriver: false }
+              {
+                useNativeDriver: false,
+                listener: (e: any) => {
+                  const y = Number(e?.nativeEvent?.contentOffset?.y ?? 0);
+                  const threshold = 220;
+                  if (y + layoutHeight >= contentHeight - threshold) {
+                    loadMore();
+                  }
+                },
+              }
             )}
             scrollEventThrottle={16}
           >
@@ -202,15 +254,37 @@ export default function AdScreen() {
               <ActivityIndicator style={{ marginTop: 20 }} />
             ) : (
               <FlatList
-                data={filteredItems}
+                data={orderedFilteredItems}
                 keyExtractor={(item) => String(item.id)}
                 scrollEnabled={false}
-                renderItem={({ item }) =>
-                  item.card_type === 3 ? (
-                    <AdCardTitleOnly item={item} />
-                  ) : (
-                    <AdCardSlim item={item} />
-                  )
+                renderItem={({ item, index }) => (
+                  <View>
+                    {hasType1 && hasType2 && index === firstType2Index ? (
+                      <View
+                        style={{
+                          height: 2,
+                          backgroundColor: "#000",
+                          marginHorizontal: 10,
+                          marginTop: 10,
+                          marginBottom: -4,
+                          borderRadius: 2,
+                        }}
+                      />
+                    ) : null}
+
+                    {item.card_type === 3 ? (
+                      <AdCardTitleOnly item={item} />
+                    ) : (
+                      <AdCardSlim item={item} />
+                    )}
+                  </View>
+                )}
+                ListFooterComponent={
+                  !loading && cursor ? (
+                    <View style={{ paddingVertical: 16 }}>
+                      <ActivityIndicator />
+                    </View>
+                  ) : null
                 }
               />
             )}

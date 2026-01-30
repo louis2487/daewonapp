@@ -1,6 +1,8 @@
 import { useLocalSearchParams } from "expo-router";
-import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, Text, View } from "react-native";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ActivityIndicator, Alert, Animated, Text, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import ScrollNavigator from "../components/ScrollNavigator";
 import { Points, type PointLedgerItem } from "../lib/api";
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
@@ -50,6 +52,17 @@ const displayReason = (reason: string) => {
 
 export default function PointsScreen() {
   const { username } = useLocalSearchParams<{ username?: string }>();
+  const insets = useSafeAreaInsets();
+  const BOTTOM_BAR_HEIGHT = 61;
+
+  const scrollRef = useRef<any>(null);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [contentHeight, setContentHeight] = useState(1);
+  const [layoutHeight, setLayoutHeight] = useState(1);
+  const getMetrics = useCallback(
+    () => ({ contentHeight, layoutHeight }),
+    [contentHeight, layoutHeight]
+  );
 
   const colors = useMemo(
     () => ({
@@ -95,100 +108,131 @@ export default function PointsScreen() {
   }, [username]);
 
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: colors.background }} contentContainerStyle={{ padding: 16 }}>
-      <View
-        style={{
-          backgroundColor: colors.card,
-          borderWidth: 1,
-          borderColor: colors.border,
-          borderRadius: 14,
-          padding: 16,
-        }}
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <Animated.ScrollView
+        ref={scrollRef}
+        style={{ flex: 1, backgroundColor: colors.background }}
+        contentContainerStyle={{ padding: 16, paddingBottom: BOTTOM_BAR_HEIGHT + insets.bottom + 16 }}
+        showsVerticalScrollIndicator={false}
+        onContentSizeChange={(_, h) => setContentHeight(h)}
+        onLayout={(e) => setLayoutHeight(e.nativeEvent.layout.height)}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+          useNativeDriver: false,
+        })}
+        scrollEventThrottle={16}
       >
-        <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-          <Text style={{ fontSize: 18, fontWeight: "700", color: colors.text }}>포인트 적립/사용 내역</Text>
-          <View
-            style={{
-              paddingHorizontal: 10,
-              paddingVertical: 6,
-              borderRadius: 999,
-              backgroundColor: "#EEF4FF",
-              borderWidth: 1,
-              borderColor: colors.border,
-            }}
-          >
-            <Text style={{ color: colors.primary, fontWeight: "800", fontSize: 14 }}>
-              최근 {items.length}건
-            </Text>
+        <View
+          style={{
+            backgroundColor: colors.card,
+            borderWidth: 1,
+            borderColor: colors.border,
+            borderRadius: 14,
+            padding: 16,
+          }}
+        >
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
+            <Text style={{ fontSize: 18, fontWeight: "700", color: colors.text }}>포인트 적립/사용 내역</Text>
+            <View
+              style={{
+                paddingHorizontal: 10,
+                paddingVertical: 6,
+                borderRadius: 999,
+                backgroundColor: "#EEF4FF",
+                borderWidth: 1,
+                borderColor: colors.border,
+              }}
+            >
+              <Text style={{ color: colors.primary, fontWeight: "800", fontSize: 14 }}>
+                최근 {items.length}건
+              </Text>
+            </View>
           </View>
         </View>
-      </View>
 
-      <View style={{ marginTop: 10 }}>
-        {loading ? (
-          <ActivityIndicator style={{ marginTop: 20 }} />
-        ) : items.length === 0 ? (
-          <View
-            style={{
-              backgroundColor: colors.card,
-              borderWidth: 1,
-              borderColor: colors.border,
-              borderRadius: 14,
-              padding: 16,
-            }}
-          >
-            <Text style={{ color: colors.subText }}>포인트 내역이 없습니다.</Text>
-          </View>
-        ) : (
-          <View
-            style={{
-              backgroundColor: colors.card,
-              borderWidth: 1,
-              borderColor: colors.border,
-              borderRadius: 14,
-              overflow: "hidden",
-            }}
-          >
-            {items.map((it, idx) => {
-              const isPlus = Number(it.amount) >= 0;
-              return (
-                <View
-                  key={String(it.id)}
-                  style={{
-                    paddingVertical: 12,
-                    paddingHorizontal: 14,
-                    borderTopWidth: idx === 0 ? 0 : 1,
-                    borderTopColor: colors.divider,
-                    flexDirection: "row",
-                    alignItems: "center",
-                    justifyContent: "space-between",
-                    gap: 12,
-                  }}
-                >
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: colors.text, fontSize: 15, fontWeight: "600" }}>
-                      {displayReason(it.reason)}
-                    </Text>
-                    <Text style={{ color: colors.subText, fontSize: 12, marginTop: 2 }}>
-                      {formatKstDatetime(it.created_at)}
-                    </Text>
-                  </View>
-                  <Text
+        <View style={{ marginTop: 10 }}>
+          {loading ? (
+            <ActivityIndicator style={{ marginTop: 20 }} />
+          ) : items.length === 0 ? (
+            <View
+              style={{
+                backgroundColor: colors.card,
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 14,
+                padding: 16,
+              }}
+            >
+              <Text style={{ color: colors.subText }}>포인트 내역이 없습니다.</Text>
+            </View>
+          ) : (
+            <View
+              style={{
+                backgroundColor: colors.card,
+                borderWidth: 1,
+                borderColor: colors.border,
+                borderRadius: 14,
+                overflow: "hidden",
+              }}
+            >
+              {items.map((it, idx) => {
+                const isPlus = Number(it.amount) >= 0;
+                return (
+                  <View
+                    key={String(it.id)}
                     style={{
-                      fontSize: 15,
-                      fontWeight: "800",
-                      color: isPlus ? colors.plus : colors.minus,
+                      paddingVertical: 12,
+                      paddingHorizontal: 14,
+                      borderTopWidth: idx === 0 ? 0 : 1,
+                      borderTopColor: colors.divider,
+                      flexDirection: "row",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      gap: 12,
                     }}
                   >
-                    {formatAmount(it.amount)}
-                  </Text>
-                </View>
-              );
-            })}
-          </View>
-        )}
-      </View>
-    </ScrollView>
+                    <View style={{ flex: 1 }}>
+                      <Text style={{ color: colors.text, fontSize: 15, fontWeight: "600" }}>
+                        {displayReason(it.reason)}
+                      </Text>
+                      <Text style={{ color: colors.subText, fontSize: 12, marginTop: 2 }}>
+                        {formatKstDatetime(it.created_at)}
+                      </Text>
+                    </View>
+                    <Text
+                      style={{
+                        fontSize: 15,
+                        fontWeight: "800",
+                        color: isPlus ? colors.plus : colors.minus,
+                      }}
+                    >
+                      {formatAmount(it.amount)}
+                    </Text>
+                  </View>
+                );
+              })}
+            </View>
+          )}
+        </View>
+      </Animated.ScrollView>
+
+      <ScrollNavigator
+        scrollY={scrollY}
+        getMetrics={getMetrics}
+        rightOffset={0}
+        onTop={() => scrollRef.current?.scrollTo?.({ y: 0, animated: true })}
+        onBottom={() =>
+          scrollRef.current?.scrollTo?.({
+            y: Math.max(contentHeight - layoutHeight, 0),
+            animated: true,
+          })
+        }
+        bottomOffset={BOTTOM_BAR_HEIGHT + insets.bottom}
+        topOffset={0}
+        trackOpacity={0.22}
+        thumbOpacity={0.9}
+        barWidth={4}
+      />
+    </View>
   );
 }
 

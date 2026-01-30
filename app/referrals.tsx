@@ -27,6 +27,7 @@ export default function ReferralsScreen() {
       subText: "#666",
       border: "#000",
       divider: "rgba(0,0,0,0.12)",
+      borderSoft: "rgba(0,0,0,0.12)",
       primary: "#4A6CF7",
     }),
     []
@@ -48,17 +49,17 @@ export default function ReferralsScreen() {
     []
   );
 
-  // 보너스 표를 "카드 중앙"에 고정 배치하기 위해 컬럼 폭을 고정합니다.
-  // - '추천인 명수' 값은 우측정렬 유지
-  // - 표 전체는 가운데 정렬(alignSelf:center)
-  const BONUS_TABLE_WIDTH = 330;
-  const bonusTableCols = useMemo(() => {
-    const mark = 18;
-    const grade = 96;
-    const count = 86;
-    const bonus = BONUS_TABLE_WIDTH - mark - grade - count;
-    return { mark, grade, count, bonus };
-  }, []);
+  // PointEventModal.tsx 표와 동일한 비율/정렬
+  // '추천인 명수'는 가운데 컬럼, 값은 우측 정렬
+  const bonusTableCols = useMemo(
+    () => ({
+      mark: 18,
+      grade: 1.3,
+      count: 1.0,
+      bonus: 1.8,
+    }),
+    []
+  );
 
   useEffect(() => {
     if (!username) {
@@ -162,78 +163,98 @@ export default function ReferralsScreen() {
           <View style={{ gap: 8 }}>
             <View
               style={{
-                width: BONUS_TABLE_WIDTH,
-                alignSelf: "center",
                 flexDirection: "row",
                 alignItems: "center",
                 paddingBottom: 8,
                 borderBottomWidth: 1,
-                borderBottomColor: colors.divider,
+                borderBottomColor: colors.borderSoft,
               }}
             >
-              <Text style={{ width: bonusTableCols.mark, color: colors.subText, fontSize: 13, fontWeight: "700" }} />
-              <Text style={{ width: bonusTableCols.grade, color: colors.primary, fontSize: 13, fontWeight: "900" }}>
+              <Text style={{ width: 18, color: colors.subText, fontSize: 13, fontWeight: "700" }} />
+              <Text style={{ flex: bonusTableCols.grade, color: colors.primary, fontSize: 13, fontWeight: "900" }}>
                 등급
               </Text>
               <Text
                 style={{
+                  minWidth: 86,
                   textAlign: "right",
-                  width: bonusTableCols.count,
+                  flex: bonusTableCols.count,
+                  color: colors.primary,
+                  fontSize: 13,
+                  fontWeight: "900",
+                  marginRight: 60,
+                }}
+              >
+                추천인 명수
+              </Text>
+              <Text
+                style={{
+                  flex: bonusTableCols.bonus,
+                  textAlign: "right",
+                  marginRight: 10,
                   color: colors.primary,
                   fontSize: 13,
                   fontWeight: "900",
                 }}
               >
-                추천인 명수
-              </Text>
-              <Text style={{ width: bonusTableCols.bonus, textAlign: "right", color: colors.primary, fontSize: 13, fontWeight: "900" }}>
                 추가지급
               </Text>
             </View>
 
             {bonusRows.map((row) => (
-              <View
-                key={row.grade}
-                style={{ width: BONUS_TABLE_WIDTH, alignSelf: "center", flexDirection: "row", alignItems: "center" }}
-              >
-                <Text style={{ width: bonusTableCols.mark, color: colors.text, fontSize: 13, fontWeight: "900" }}>※</Text>
-                <Text
-                  style={{
-                    width: bonusTableCols.grade,
-                    color:
-                      row.grade === "레전드"
-                        ? "#A67C00" // gold
-                        : row.grade === "마스터"
-                          ? "#36454F" // charcoal
-                          : row.grade === "프로"
-                            ? "#E11D48" // red
-                            : row.grade === "세미프로"
-                              ? colors.primary // blue
-                              : row.grade === "아마추어"
-                                ? "#1B8A3A" // green
-                                : row.grade === "일반회원"
-                                  ? colors.subText // gray
-                                  : colors.text,
-                    fontSize: 14,
-                    fontWeight: "700",
-                  }}
-                >
-                  {row.grade}
-                </Text>
-                <Text
-                  style={{
-                    width: bonusTableCols.count,
-                    textAlign: "right",
-                    color: colors.text,
-                    fontSize: 14,
-                    fontWeight: "700",
-                  }}
-                >
-                  {row.count}
-                </Text>
-                <Text style={{ width: bonusTableCols.bonus, textAlign: "right", color: colors.text, fontSize: 14, fontWeight: "700" }}>
-                  {row.bonus}
-                </Text>
+              <View key={row.grade}>
+                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                  <View style={{ width: 18, alignItems: "center" }}>
+                    <Text style={{ color: colors.text, fontSize: 13, fontWeight: "900" }}>※</Text>
+                  </View>
+                  <Text
+                    style={{
+                      flex: bonusTableCols.grade,
+                      color:
+                        row.grade === "레전드"
+                          ? "#A67C00" // gold
+                          : row.grade === "마스터"
+                            ? "#36454F" // charcoal
+                            : row.grade === "프로"
+                              ? "#E11D48" // red
+                              : row.grade === "세미프로"
+                                ? colors.primary // blue
+                                : row.grade === "아마추어"
+                                  ? "#1B8A3A" // green
+                                  : row.grade === "일반회원"
+                                    ? colors.subText // gray
+                                    : colors.text,
+                      fontSize: 14,
+                      fontWeight: "700",
+                      marginRight: -90,
+                    }}
+                  >
+                    {row.grade}
+                  </Text>
+                  <Text
+                    style={{
+                      minWidth: 86,
+                      flex: bonusTableCols.count,
+                      textAlign: "right",
+                      color: colors.text,
+                      fontSize: 14,
+                      fontWeight: "700",
+                    }}
+                  >
+                    {row.count}
+                  </Text>
+                  <Text
+                    style={{
+                      flex: bonusTableCols.bonus,
+                      textAlign: "right",
+                      color: colors.text,
+                      fontSize: 14,
+                      fontWeight: "700",
+                    }}
+                  >
+                    {row.bonus}
+                  </Text>
+                </View>
               </View>
             ))}
           </View>

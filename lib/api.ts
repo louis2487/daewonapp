@@ -1,9 +1,9 @@
 import axios, {
-  AxiosError,
-  AxiosHeaders,
-  AxiosInstance,
-  AxiosResponse,
-  InternalAxiosRequestConfig
+    AxiosError,
+    AxiosHeaders,
+    AxiosInstance,
+    AxiosResponse,
+    InternalAxiosRequestConfig
 } from "axios";
 import Constants from "expo-constants";
 import * as SecureStore from "expo-secure-store";
@@ -14,7 +14,20 @@ const extra: any =
   {};
 
 export const API_URL: string = (extra?.apiBaseUrl as string) ?? "https://api.smartgauge.co.kr";
-export type PostInput = Omit<Post, "id" | "author" | "created_at" | "province" | "city" | "liked">;
+export type PostInput = Omit<
+  Post,
+  "id" | "author" | "created_at" | "province" | "city" | "liked" | "other_role_name" | "other_role_fee"
+> & {
+  // write.tsx에서 "미선택 시 null로 내려 clear"를 지원
+  other_role_name?: string | null;
+  other_role_fee?: string | null;
+};
+
+export type PostPatch = Omit<Partial<Post>, "other_role_name" | "other_role_fee"> & {
+  // write.tsx에서 "미선택 시 null로 내려 clear"를 지원
+  other_role_name?: string | null;
+  other_role_fee?: string | null;
+};
 export const api: AxiosInstance = axios.create({
   baseURL: API_URL,
   timeout: 10000,
@@ -157,6 +170,7 @@ export type MyPageSummaryResponse = {
     type1: number;
     type3: number;
     type4: number;
+    type6?: number; // 내가 쓴 문의글 수
   };
   point_balance?: number;
   cash_balance?: number;
@@ -199,12 +213,20 @@ export type Post = {
   highlight_content?: string;
   total_use?: boolean;
   branch_use?: boolean;
+  // 신규 모집 항목: 본부
+  hq_use?: boolean;
   leader_use?: boolean;
   member_use?: boolean;
+  // 신규 모집 항목: 팀/각개
+  team_use?: boolean;
+  each_use?: boolean;
   total_fee?: string;
   branch_fee?: string;
+  hq_fee?: string;
   leader_fee?: string;
   member_fee?: string;
+  team_fee?: string;
+  each_fee?: string;
   pay_use?: boolean;
   meal_use?: boolean;
   house_use?: boolean;
@@ -224,8 +246,9 @@ export type Post = {
   item4_type?: string;
   item4_sup?: string;
   agent?: string;
-  other_role_name?: string;
-  other_role_fee?: string;
+  // write.tsx에서 "미선택 시 null로 내려 clear"를 지원
+  other_role_name?: string | null;
+  other_role_fee?: string | null;
   post_type?: number;
   card_type?: number;
 };
@@ -363,7 +386,7 @@ export const Auth = {
           signup_date: null,
           user_grade: -1,
           is_owner: false,
-          posts: { type1: 0, type3: 0, type4: 0 },
+          posts: { type1: 0, type3: 0, type4: 0, type6: 0 },
           point_balance: 0,
           cash_balance: 0,
           admin_acknowledged: false,
@@ -390,7 +413,7 @@ export const Auth = {
         signup_date: null,
         user_grade: -1,
         is_owner: false,
-        posts: { type1: 0, type3: 0, type4: 0 },
+        posts: { type1: 0, type3: 0, type4: 0, type6: 0 },
         point_balance: 0,
         cash_balance: 0,
         admin_acknowledged: false,
@@ -896,7 +919,7 @@ export const Posts = {
     return data;
   },
 
-  update: async (id: number, patch: Partial<Post>): Promise<Post> => {
+  update: async (id: number, patch: PostPatch): Promise<Post> => {
     const { data } = await api.put(`/community/posts/${id}`, patch);
     return data;
   },

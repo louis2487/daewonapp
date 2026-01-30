@@ -2,12 +2,12 @@
 import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import {
-  ActivityIndicator,
-  Pressable,
-  SafeAreaView,
-  ScrollView,
-  Text,
-  View,
+    ActivityIndicator,
+    Pressable,
+    SafeAreaView,
+    ScrollView,
+    Text,
+    View,
 } from "react-native";
 import type { Post } from "../lib/api";
 import { Posts } from "../lib/api";
@@ -121,7 +121,7 @@ export default function CommunityList() {
             borderRadius: 6,
             backgroundColor: currentPage === page ? colors.primary : colors.card,
             borderWidth: 1,
-            borderColor: colors.border,
+            borderColor: colors.text,
           }}
         >
           <Text

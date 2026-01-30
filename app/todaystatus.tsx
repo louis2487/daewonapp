@@ -96,14 +96,15 @@ export default function TodayStatusScreen() {
   const dateText = todayStatus?.date ? `(${todayStatus.date})` : "";
   const totalUsers = String(todayStatus?.total_users ?? "-");
   const newUsers = String(todayStatus?.new_users ?? "-");
-  const totalVisitors = String((todayStatus as any)?.total_visitors ?? "-");
-  const todayVisitors = String((todayStatus as any)?.today_visitors ?? (todayStatus as any)?.realtime_visitors ?? "-");
-  const totalJobPosts = String((todayStatus as any)?.total_job_posts ?? "-");
-  const todayJobPosts = String((todayStatus as any)?.today_job_posts ?? (todayStatus as any)?.new_sites ?? "-");
-  const totalAdPosts = String((todayStatus as any)?.total_ad_posts ?? "-");
-  const todayAdPosts = String((todayStatus as any)?.today_ad_posts ?? "-");
-  const totalChatPosts = String((todayStatus as any)?.total_chat_posts ?? "-");
-  const todayChatPosts = String((todayStatus as any)?.today_chat_posts ?? "-");
+  // 방문자수 집계 기준: 팝업 "오늘 다시 보이지 않기" 클릭 시 서버 popup_last_seen_at 갱신
+  const totalVisitors = String(todayStatus?.total_visitors ?? "-");
+  const todayVisitors = String(todayStatus?.today_visitors ?? "-");
+  const totalJobPosts = String(todayStatus?.total_job_posts ?? "-");
+  const todayJobPosts = String(todayStatus?.today_job_posts ?? "-");
+  const totalAdPosts = String(todayStatus?.total_ad_posts ?? "-");
+  const todayAdPosts = String(todayStatus?.today_ad_posts ?? "-");
+  const totalChatPosts = String(todayStatus?.total_chat_posts ?? "-");
+  const todayChatPosts = String(todayStatus?.today_chat_posts ?? "-");
 
   const lines = useMemo(
     () => [
