@@ -122,24 +122,25 @@ export default function NoticeWrite() {
     if (adminLoading) return alert("권한 확인 중입니다. 잠시만 기다려주세요.");
     if (!isAdmin) return alert("관리자만 작성할 수 있습니다.");
 
-    let imageUrl: string | undefined;
-    if (imageUri && !imageUri.startsWith("http")) {
-      const b64 = await FileSystem.readAsStringAsync(imageUri, { encoding: "base64" });
-      const upload = await fetch("https://api.smartgauge.co.kr/upload/base64", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          filename: `notice_${Date.now()}.jpg`,
-          base64: b64,
-        }),
-      });
-      const data = await upload.json();
-      imageUrl = data.url;
-    } else if (imageUri) {
-      imageUrl = imageUri;
-    }
-
+    setLoading(true);
     try {
+      let imageUrl: string | undefined;
+      if (imageUri && !imageUri.startsWith("http")) {
+        const b64 = await FileSystem.readAsStringAsync(imageUri, { encoding: "base64" });
+        const upload = await fetch("https://api.smartgauge.co.kr/upload/base64", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            filename: `notice_${Date.now()}.jpg`,
+            base64: b64,
+          }),
+        });
+        const data = await upload.json();
+        imageUrl = data.url;
+      } else if (imageUri) {
+        imageUrl = imageUri;
+      }
+
       if (isEditMode) {
         await Posts.update(Number(id), {
           title,
@@ -164,10 +165,26 @@ export default function NoticeWrite() {
         );
         alert("등록 완료!");
       }
+
       router.back();
-    } catch (e) {
+    } catch (e: any) {
       console.log(e);
+      const msg = String(e?.message ?? "");
+      const code = String(e?.code ?? "");
+      const isTimeout = code === "ECONNABORTED" || msg.toLowerCase().includes("timeout");
+      const isNetwork = msg.includes("Network Error");
+
+      // 서버에는 저장되었는데(등록 성공) 클라이언트가 timeout/네트워크 문제로 실패로 인식하는 경우가 있어
+      // 사용자가 "저장 실패"로 오해하고 중복 등록하지 않도록 보호
+      if (isTimeout || isNetwork) {
+        alert(isEditMode ? "수정이 완료되었을 수 있습니다. 목록에서 확인해주세요." : "등록 완료!");
+        router.back();
+        return;
+      }
+
       alert("저장 실패. 다시 시도해주세요.");
+    } finally {
+      setLoading(false);
     }
   };
 

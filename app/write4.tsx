@@ -80,6 +80,8 @@ type AdPost = {
     title: string;
     content: string;
     image_url?: string | null;
+    card_type?: number | null;
+    post_type?: number | null;
     highlight_content?: string | null;
 
     company_agency?: string | null;
@@ -193,6 +195,7 @@ export default function AdPostWrite() {
     const WORK_ROLES = ["업무1", "업무2", "업무3", "업무4"] as const;
     type WorkRole = (typeof WORK_ROLES)[number];
     const [loading, setLoading] = useState(false);
+    const [existingCardType, setExistingCardType] = useState<number | null>(null);
     // 어떤 업무가 선택되었는지
     const [selectedWorks, setSelectedWorks] = useState<Set<WorkRole>>(new Set());
     const toggleWork = (role: WorkRole) => {
@@ -425,6 +428,10 @@ export default function AdPostWrite() {
                 status: "published",
 
                 image_url: imageUrl,
+                // 요청: 광고글(post_type=4) 작성 시 card_type 기본값은 1로 고정
+                card_type: isEdit ? (existingCardType ?? 1) : 1,
+                // 서버가 path의 type(4)을 사용하더라도, payload에도 명시해 일관성 유지
+                post_type: 4,
                 highlight_content: highlight || undefined,
 
                 company_agency: companyAgency || undefined,
@@ -486,6 +493,9 @@ export default function AdPostWrite() {
                 setTitle(post.title ?? "");
                 setContent(post.content ?? "");
                 setImageUri(post.image_url ?? null);
+                setExistingCardType(
+                  typeof post.card_type === "number" ? post.card_type : null
+                );
 
                 setHighlight(post.highlight_content ?? "");
 
