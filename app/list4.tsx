@@ -40,6 +40,8 @@ export default function AdScreen() {
   const [activeCategory, setActiveCategory] = useState<MainCategory>("광고");
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [hasMore, setHasMore] = useState(true);
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const loadingMoreRef = useRef(false);
   const insets = useSafeAreaInsets();
@@ -67,7 +69,8 @@ export default function AdScreen() {
           limit: 100,
         });
         setItems(res.items ?? []);
-        setCursor(res.next_cursor);
+        setCursor(res.next_cursor || undefined);
+        setHasMore(Boolean(res.next_cursor));
       } catch (e) {
         console.log(e);
       } finally {
@@ -77,14 +80,17 @@ export default function AdScreen() {
   }, []);
 
   const loadMore = useCallback(async () => {
+    if (!hasMore) return;
     if (!cursor) return;
     if (loadingMoreRef.current) return;
     loadingMoreRef.current = true;
+    setLoadingMore(true);
     try {
+      const currentCursor = cursor;
       const res = await Posts.listByType(4, {
         status: "published",
         limit: 100,
-        cursor,
+        cursor: currentCursor,
       });
       const nextItems = res.items ?? [];
       setItems((prev) => {
@@ -92,13 +98,23 @@ export default function AdScreen() {
         [...prev, ...nextItems].forEach((p) => byId.set(p.id, p));
         return Array.from(byId.values());
       });
-      setCursor(res.next_cursor);
+      // 더 이상 가져올 데이터가 없거나(빈 배열),
+      // cursor가 갱신되지 않으면(무한 호출 방지) 더보기 종료
+      const nextCursor = res.next_cursor || undefined;
+      if (!nextCursor || nextItems.length === 0 || nextCursor === currentCursor) {
+        setCursor(undefined);
+        setHasMore(false);
+      } else {
+        setCursor(nextCursor);
+        setHasMore(true);
+      }
     } catch (e) {
       console.log(e);
     } finally {
       loadingMoreRef.current = false;
+      setLoadingMore(false);
     }
-  }, [cursor]);
+  }, [cursor, hasMore]);
 
 
   const filteredItems = items.filter(
@@ -239,7 +255,7 @@ export default function AdScreen() {
                 listener: (e: any) => {
                   const y = Number(e?.nativeEvent?.contentOffset?.y ?? 0);
                   const threshold = 220;
-                  if (y + layoutHeight >= contentHeight - threshold) {
+                  if (hasMore && !loadingMoreRef.current && y + layoutHeight >= contentHeight - threshold) {
                     loadMore();
                   }
                 },
@@ -280,7 +296,7 @@ export default function AdScreen() {
                   </View>
                 )}
                 ListFooterComponent={
-                  !loading && cursor ? (
+                  loadingMore ? (
                     <View style={{ paddingVertical: 16 }}>
                       <ActivityIndicator />
                     </View>

@@ -191,7 +191,7 @@ export default function ReferralsScreen() {
                 style={{
                   flex: bonusTableCols.bonus,
                   textAlign: "right",
-                  marginRight: 10,
+                  marginRight: 20,
                   color: colors.primary,
                   fontSize: 13,
                   fontWeight: "900",
