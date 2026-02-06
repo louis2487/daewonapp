@@ -1,9 +1,8 @@
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import React, { useEffect, useMemo, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, TouchableOpacity, View } from "react-native";
-import CustomRegionMultiSelectModal from "../components/CustomRegionMultiSelectModal";
-import IndustrySelectModal from "../components/IndustrySelectModal";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Alert, Animated, Pressable, Text, TouchableOpacity, View } from "react-native";
+import ScrollNavigator from "../components/ScrollNavigator";
 import { Auth } from "../lib/api";
 
 type RegionObj = { province: string; city: string };
@@ -34,11 +33,60 @@ export default function CustomSiteSettingsScreen() {
   const [username, setUsername] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
-  const [industryModalOpen, setIndustryModalOpen] = useState(false);
-  const [regionModalOpen, setRegionModalOpen] = useState(false);
-
   const [industries, setIndustries] = useState<string[]>([]);
   const [regions, setRegions] = useState<RegionObj[]>([]);
+  // 모집(총괄/본부장/팀장/팀원/기타): 저장은 "대표 5종"만 유지
+  const [roles, setRoles] = useState<string[]>([]);
+
+  const scrollRef = useRef<any>(null);
+  const scrollY = useRef(new Animated.Value(0)).current;
+  const [contentHeight, setContentHeight] = useState(1);
+  const [layoutHeight, setLayoutHeight] = useState(1);
+  const getMetrics = useCallback(() => ({ contentHeight, layoutHeight }), [contentHeight, layoutHeight]);
+
+  const ROLE_OPTIONS = useMemo(() => ["총괄", "본부장", "팀장", "팀원", "기타"] as const, []);
+  const REGION_OPTIONS = useMemo(
+    () =>
+      [
+        "전국",
+        "서울",
+        "경기",
+        "인천",
+        "강원",
+        "제주",
+        "부산",
+        "울산",
+        "대구",
+        "광주",
+        "대전",
+        "세종",
+        "경남",
+        "경북",
+        "전남",
+        "전북",
+        "충남",
+        "충북",
+      ] as const,
+    []
+  );
+  const INDUSTRY_OPTIONS = useMemo(
+    () =>
+      [
+        "아파트",
+        "상가",
+        "오피스",
+        "지식산업센터",
+        "오피스텔",
+        "레지던스",
+        "타운하우스",
+        "토지",
+        "도시형생활주택",
+        "호텔",
+        "리조트",
+        "기타",
+      ] as const,
+    []
+  );
 
   const colors = useMemo(
     () => ({
@@ -68,12 +116,20 @@ export default function CustomSiteSettingsScreen() {
         const parsed = (res.user.custom_region_codes || [])
           .map((s) => regionCodeToObj(String(s)))
           .filter(Boolean) as RegionObj[];
+        // 빠른 선택 UI에 맞게: 시/군/구 단위는 시/도로 정규화(전국/전체는 그대로)
+        const normalized = parsed.map((r) => {
+          const p = (r.province || "").trim();
+          if (!p) return r;
+          if (p === "전체") return { province: "전체", city: "전체" };
+          return { province: p, city: "전체" };
+        });
         // 중복 제거
         setRegions(
           Array.from(
-            new Map(parsed.map((r) => [`${r.province}__${r.city}`, r] as const)).values()
+            new Map(normalized.map((r) => [`${r.province}__${r.city}`, r] as const)).values()
           )
         );
+        setRoles(uniq((res.user.custom_role_codes || []).map((s) => String(s || "").trim()).filter(Boolean)));
       } catch {
         // 조용히 무시(네트워크 등)
       } finally {
@@ -91,6 +147,39 @@ export default function CustomSiteSettingsScreen() {
     );
   }, [regions]);
 
+  const hasNationwide = useMemo(() => regions.some((r) => (r.province || "").trim() === "전체"), [regions]);
+  const selectedProvinces = useMemo(() => {
+    return uniq(
+      regions
+        .map((r) => ({ province: (r.province || "").trim(), city: (r.city || "").trim() || "전체" }))
+        .filter((r) => !!r.province && r.province !== "전체")
+        .map((r) => r.province)
+    );
+  }, [regions]);
+
+  const toggleRegion = (label: (typeof REGION_OPTIONS)[number]) => {
+    if (label === "전국") {
+      setRegions((prev) => (prev.some((r) => (r.province || "").trim() === "전체") ? [] : [{ province: "전체", city: "전체" }]));
+      return;
+    }
+    const province = label.trim();
+    if (!province) return;
+    setRegions((prev) => {
+      const withoutAll = prev.filter((r) => (r.province || "").trim() !== "전체");
+      const exists = withoutAll.some((r) => (r.province || "").trim() === province);
+      const next = exists
+        ? withoutAll.filter((r) => (r.province || "").trim() !== province)
+        : [...withoutAll, { province, city: "전체" }];
+      return Array.from(new Map(next.map((r) => [`${r.province}__${r.city}`, r] as const)).values());
+    });
+  };
+
+  const toggleIndustry = (label: (typeof INDUSTRY_OPTIONS)[number]) => {
+    const v = (label || "").trim();
+    if (!v) return;
+    setIndustries((prev) => (prev.includes(v) ? prev.filter((x) => x !== v) : [...prev, v]));
+  };
+
   const save = async () => {
     if (!username) {
       Alert.alert("알림", "로그인이 필요합니다.");
@@ -102,6 +191,7 @@ export default function CustomSiteSettingsScreen() {
       await Auth.updateUser(username, {
         custom_industry_codes: industries,
         custom_region_codes: regionCodes,
+        custom_role_codes: roles,
       });
       Alert.alert("완료", "맞춤현장 설정이 저장되었습니다.", [{ text: "확인", onPress: () => router.back() }]);
     } catch (e: any) {
@@ -133,100 +223,182 @@ export default function CustomSiteSettingsScreen() {
     </View>
   );
 
-  return (
-    <View style={{ flex: 1, backgroundColor: colors.background }}>
+  const TableGrid = <T extends string>({
+    items,
+    columns,
+    isActive,
+    onToggle,
+  }: {
+    items: readonly T[];
+    columns: number;
+    isActive: (v: T) => boolean;
+    onToggle: (v: T) => void;
+  }) => {
+    const rows = Math.max(1, Math.ceil(items.length / columns));
+    const rowSlices = Array.from({ length: rows }, (_, i) => items.slice(i * columns, i * columns + columns));
+
+    return (
       <View
         style={{
-          paddingHorizontal: 16,
-          paddingTop: 14,
-          paddingBottom: 10,
-          borderBottomWidth: 1,
-          borderBottomColor: colors.border,
-          flexDirection: "row",
-          alignItems: "center",
-          justifyContent: "space-between",
+          marginTop: 12,
+          borderWidth: 1,
+          borderColor: colors.border,
+          borderRadius: 12,
+          overflow: "hidden",
+          backgroundColor: "#fff",
         }}
       >
-        <Pressable onPress={() => router.back()} hitSlop={10}>
-          <Text style={{ color: colors.text, fontSize: 16, fontWeight: "800" }}>←</Text>
-        </Pressable>
-        <Text style={{ color: colors.text, fontSize: 16, fontWeight: "900" }}>맞춤현장 설정</Text>
-        <View style={{ width: 20 }} />
-      </View>
-
-      <ScrollView contentContainerStyle={{ padding: 16, gap: 14 }}>
-        <View style={{ padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}>
-          <Text style={{ color: colors.text, fontSize: 15, fontWeight: "900" }}>업종(복수 선택)</Text>
-          <Text style={{ marginTop: 6, color: colors.subText, fontSize: 12 }}>
-            선택한 업종은 중복 없이 저장됩니다.
-          </Text>
-
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
-            {industries.length === 0 ? (
-              <Text style={{ color: colors.subText, fontSize: 13 }}>선택된 업종이 없습니다.</Text>
-            ) : (
-              industries.map((v) => (
-                <Chip key={v} label={v} onRemove={() => setIndustries((prev) => prev.filter((x) => x !== v))} />
-              ))
-            )}
+        {rowSlices.map((slice, rowIdx) => (
+          <View key={`row-${rowIdx}`}>
+            <View style={{ flexDirection: "row" }}>
+              {Array.from({ length: columns }, (_, colIdx) => {
+                const v = slice[colIdx];
+                const lastCol = colIdx === columns - 1;
+                if (!v) {
+                  return (
+                    <View
+                      key={`empty-${rowIdx}-${colIdx}`}
+                      style={{
+                        flex: 1,
+                        paddingVertical: 12,
+                        borderRightWidth: lastCol ? 0 : 1,
+                        borderRightColor: colors.border,
+                        backgroundColor: "#FFFFFF",
+                      }}
+                    />
+                  );
+                }
+                const active = isActive(v);
+                return (
+                  <Pressable
+                    key={v}
+                    onPress={() => onToggle(v)}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 12,
+                      paddingHorizontal: 6,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: active ? "#E8EFFF" : "#FFFFFF",
+                      borderRightWidth: lastCol ? 0 : 1,
+                      borderRightColor: colors.border,
+                    }}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      ellipsizeMode="tail"
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
+                      style={{ fontWeight: "900", color: "#111", fontSize: 13 }}
+                    >
+                      {v}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+            {rowIdx !== rowSlices.length - 1 && <View style={{ height: 1, backgroundColor: colors.border }} />}
           </View>
+        ))}
+      </View>
+    );
+  };
 
-          <TouchableOpacity
-            onPress={() => setIndustryModalOpen(true)}
-            style={{
-              marginTop: 12,
-              backgroundColor: colors.primary,
-              borderRadius: 12,
-              paddingVertical: 12,
-              alignItems: "center",
-              opacity: loading ? 0.6 : 1,
-            }}
-            disabled={loading}
-          >
-            <Text style={{ color: "#fff", fontWeight: "900" }}>업종 선택</Text>
-          </TouchableOpacity>
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <Animated.ScrollView
+        ref={scrollRef}
+        style={{ flex: 1 }}
+        contentContainerStyle={{ padding: 16, gap: 14, paddingBottom: 24 }}
+        showsVerticalScrollIndicator={false}
+        onContentSizeChange={(_, h) => setContentHeight(h)}
+        onLayout={(e) => setLayoutHeight(e.nativeEvent.layout.height)}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false })}
+        scrollEventThrottle={16}
+      >
+        {/* 제목 텍스트(헤더 바 제거) */}
+        <Text style={{ color: colors.text, fontSize: 18, fontWeight: "900", textAlign: "center" }}>
+          맞춤현장 설정
+        </Text>
+
+        {/* 지역 → 업종 → 모집 순서 */}
+        <View style={{ padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}>
+          <Text style={{ color: colors.text, fontSize: 15, fontWeight: "900" }}>지역 (복수 선택)</Text>
+
+          {/* 칸막이 표(6칸 x 3줄) */}
+          <TableGrid
+            items={REGION_OPTIONS}
+            columns={6}
+            isActive={(v) => (v === "전국" ? hasNationwide : selectedProvinces.includes(v))}
+            onToggle={(v) => toggleRegion(v)}
+          />
         </View>
 
         <View style={{ padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}>
-          <Text style={{ color: colors.text, fontSize: 15, fontWeight: "900" }}>지역(복수 선택)</Text>
-          <Text style={{ marginTop: 6, color: colors.subText, fontSize: 12 }}>
-            선택한 지역은 “시/도” 또는 “시/도 시·군·구” 형태로 저장됩니다.
-          </Text>
+          <Text style={{ color: colors.text, fontSize: 15, fontWeight: "900" }}>업종 (복수 선택)</Text>
 
-          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 12 }}>
-            {regionCodes.length === 0 ? (
-              <Text style={{ color: colors.subText, fontSize: 13 }}>선택된 지역이 없습니다.</Text>
-            ) : (
-              regionCodes.map((v) => (
-                <Chip
-                  key={v}
-                  label={v}
-                  onRemove={() =>
-                    setRegions((prev) => {
-                      const obj = regionCodeToObj(v);
-                      if (!obj) return prev;
-                      return prev.filter((r) => !(r.province === obj.province && r.city === obj.city));
-                    })
-                  }
-                />
-              ))
-            )}
-          </View>
+          {/* 칸막이 표(4칸 x 3줄) */}
+          <TableGrid
+            items={INDUSTRY_OPTIONS}
+            columns={4}
+            isActive={(v) => industries.includes(v)}
+            onToggle={(v) => toggleIndustry(v)}
+          />
 
-          <TouchableOpacity
-            onPress={() => setRegionModalOpen(true)}
+          {/* 커스텀(리스트 외) 업종이 있으면 칩으로 노출 */}
+          {industries.some((v) => !(INDUSTRY_OPTIONS as readonly string[]).includes(v)) && (
+            <View style={{ marginTop: 10 }}>
+              <Text style={{ color: colors.subText, fontSize: 12, fontWeight: "800" }}>기타(저장된 값)</Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8, marginTop: 8 }}>
+                {industries
+                  .filter((v) => !(INDUSTRY_OPTIONS as readonly string[]).includes(v))
+                  .map((v) => (
+                    <Chip key={v} label={v} onRemove={() => setIndustries((prev) => prev.filter((x) => x !== v))} />
+                  ))}
+              </View>
+            </View>
+          )}
+        </View>
+
+        <View style={{ padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}>
+          <Text style={{ color: colors.text, fontSize: 15, fontWeight: "900" }}>모집 (복수 선택)</Text>
+
+          <View
             style={{
               marginTop: 12,
-              backgroundColor: colors.primary,
+              borderWidth: 1,
+              borderColor: colors.border,
               borderRadius: 12,
-              paddingVertical: 12,
-              alignItems: "center",
-              opacity: loading ? 0.6 : 1,
+              overflow: "hidden",
+              backgroundColor: "#fff",
             }}
-            disabled={loading}
           >
-            <Text style={{ color: "#fff", fontWeight: "900" }}>지역 선택</Text>
-          </TouchableOpacity>
+            <View style={{ flexDirection: "row" }}>
+              {ROLE_OPTIONS.map((r, idx) => {
+                const active = roles.includes(r);
+                const last = idx === ROLE_OPTIONS.length - 1;
+                return (
+                  <Pressable
+                    key={r}
+                    onPress={() =>
+                      setRoles((prev) => (prev.includes(r) ? prev.filter((x) => x !== r) : [...prev, r]))
+                    }
+                    style={{
+                      flex: 1,
+                      paddingVertical: 12,
+                      alignItems: "center",
+                      justifyContent: "center",
+                      backgroundColor: active ? "#E8EFFF" : "#FFFFFF",
+                      borderRightWidth: last ? 0 : 1,
+                      borderRightColor: colors.border,
+                    }}
+                  >
+                    <Text style={{ fontWeight: "900", color: "#111" }}>{r}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
         </View>
 
         <TouchableOpacity
@@ -245,22 +417,25 @@ export default function CustomSiteSettingsScreen() {
             {loading ? "저장 중..." : "저장하기"}
           </Text>
         </TouchableOpacity>
-      </ScrollView>
+      </Animated.ScrollView>
 
-      <IndustrySelectModal
-        visible={industryModalOpen}
-        onClose={() => setIndustryModalOpen(false)}
-        onSelect={() => {}}
-        multiple
-        selectedIndustries={industries}
-        onApply={(vals) => setIndustries(vals)}
-      />
-
-      <CustomRegionMultiSelectModal
-        visible={regionModalOpen}
-        onClose={() => setRegionModalOpen(false)}
-        selectedRegions={regions}
-        onApply={(vals) => setRegions(vals)}
+      {/* 커스텀 스크롤(우측 스크롤바 + 상/하 이동 버튼) */}
+      <ScrollNavigator
+        scrollY={scrollY}
+        getMetrics={getMetrics}
+        rightOffset={0}
+        onTop={() => scrollRef.current?.scrollTo?.({ y: 0, animated: true })}
+        onBottom={() =>
+          scrollRef.current?.scrollTo?.({
+            y: Math.max(contentHeight - layoutHeight, 0),
+            animated: true,
+          })
+        }
+        bottomOffset={8}
+        topOffset={0}
+        trackOpacity={0.6}
+        thumbOpacity={1.0}
+        barWidth={4}
       />
     </View>
   );

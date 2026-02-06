@@ -69,7 +69,8 @@ const mobile = (value: string) => {
 
 // 업무 분류 배열 (원하는 값으로 수정 가능)
 const JOB_INDUSTRIES = [
-    "광고",
+    // 요구사항(2026-02-06): "광고" -> "광고업체"
+    "광고업체",
     "대출",
     "급매물",
     "중고장터"
@@ -151,6 +152,8 @@ export default function AdPostWrite() {
         fontWeight: "bold",
         color: colors.text,
     } as const;
+    // 광고 > 업무상세(업무1~업무4) 제목만 파란색으로
+    const blueLabel = { ...label, color: colors.primary } as const;
 
     const inputStyle = {
         borderWidth: 1,
@@ -273,6 +276,22 @@ export default function AdPostWrite() {
             );
         },
         [categoryIndex, previewIndexSV, screenWidth, swipeX]
+    );
+
+    // 업무 분류 버튼 탭 전환은 "슬라이드 효과" 없이 즉시 변경
+    const jumpToIndex = useCallback(
+        (targetIndex: number) => {
+            const len = JOB_INDUSTRIES.length;
+            if (targetIndex < 0 || targetIndex >= len) return;
+            if (targetIndex === categoryIndex) return;
+
+            // 진행 중인 스와이프/프리뷰 상태를 정리하고 즉시 전환
+            swipeX.value = 0;
+            previewIndexSV.value = -1;
+            setPreviewIndex(null);
+            setCategoryIndex(targetIndex);
+        },
+        [categoryIndex, previewIndexSV, swipeX]
     );
 
     const pan = Gesture.Pan()
@@ -510,7 +529,8 @@ export default function AdPostWrite() {
 
                 // 업무 분류(카테고리) 복원
                 if (post.job_industry) {
-                    const idx = JOB_INDUSTRIES.indexOf(post.job_industry);
+                    const normalizedIndustry = post.job_industry === "광고" ? "광고업체" : post.job_industry;
+                    const idx = JOB_INDUSTRIES.indexOf(normalizedIndustry);
                     if (idx >= 0) setCategoryIndex(idx);
                 }
 
@@ -720,7 +740,7 @@ export default function AdPostWrite() {
                                 <TouchableOpacity
                                     key={job}
                                     disabled={isPreview}
-                                    onPress={() => animateToIndex(idx)}
+                                    onPress={() => jumpToIndex(idx)}
                                     style={{
                                         paddingVertical: 8,
                                         paddingHorizontal: 14,
@@ -784,7 +804,7 @@ export default function AdPostWrite() {
                         {WORK_ROLES.map((role) =>
                             selectedWorks.has(role) ? (
                                 <View key={role} style={{ marginBottom: 12 }}>
-                                    <Text style={[label, { marginBottom: 6 }]}>{role}</Text>
+                                    <Text style={[blueLabel, { marginBottom: 6 }]}>{role}</Text>
                                     <TextInput
                                         placeholder="업무 내용을 입력하세요 (예: 온라인 광고 집행, DM 발송 등)"
                                         placeholderTextColor={colors.subText}

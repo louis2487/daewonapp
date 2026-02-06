@@ -205,6 +205,18 @@ export default function AdminUserListScreen() {
     setNotifyVisible(true);
   };
 
+  const handleViewPoints = () => {
+    if (!actionTarget) return;
+    setActionSheetVisible(false);
+    router.push({ pathname: "/points", params: { username: actionTarget } });
+  };
+
+  const handleViewCash = () => {
+    if (!actionTarget) return;
+    setActionSheetVisible(false);
+    router.push({ pathname: "/cash", params: { username: actionTarget } });
+  };
+
   const handleOpenGrant = () => {
     setActionSheetVisible(false);
     setGrantAmount("");
@@ -509,6 +521,16 @@ export default function AdminUserListScreen() {
             <View style={{ height: 1, backgroundColor: "rgba(0,0,0,0.12)" }} />
             <Pressable onPress={handleOpenNotify} style={{ paddingVertical: 14 }}>
               <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>알림 전송</Text>
+            </Pressable>
+
+            <View style={{ height: 1, backgroundColor: "rgba(0,0,0,0.12)" }} />
+            <Pressable onPress={handleViewPoints} style={{ paddingVertical: 14 }}>
+              <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>포인트 내역 열람</Text>
+            </Pressable>
+
+            <View style={{ height: 1, backgroundColor: "rgba(0,0,0,0.12)" }} />
+            <Pressable onPress={handleViewCash} style={{ paddingVertical: 14 }}>
+              <Text style={{ fontSize: 15, fontWeight: "800", color: colors.text }}>캐시 내역 열람</Text>
             </Pressable>
 
             {/* 오너만 지급 노출 */}

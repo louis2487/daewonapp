@@ -83,6 +83,8 @@ export type User = {
   // community_users 신규 필드(2026-01)
   custom_industry_codes: string[];
   custom_region_codes: string[];
+  // 맞춤현장: 모집(총괄/본부장/팀장/팀원/기타) 필터(2026-02)
+  custom_role_codes: string[];
   popup_last_seen_at: string | null;
   last_attendance_date: string | null;
   marketing_consent: boolean;
@@ -315,6 +317,7 @@ export const Auth = {
     marketing_consent?: boolean,
     custom_industry_codes?: string[],
     custom_region_codes?: string[],
+    custom_role_codes?: string[],
   ) => {
     const { data } = await api.post("/community/signup", {
       username,
@@ -328,6 +331,7 @@ export const Auth = {
       marketing_consent: !!marketing_consent,
       custom_industry_codes: custom_industry_codes ?? [],
       custom_region_codes: custom_region_codes ?? [],
+      custom_role_codes: custom_role_codes ?? [],
     });
     return data;
   },
@@ -359,6 +363,7 @@ export const Auth = {
       marketing_consent?: boolean;
       custom_industry_codes?: string[];
       custom_region_codes?: string[];
+      custom_role_codes?: string[];
     }
   ) => {
     const normalizedPayload = {
@@ -617,9 +622,21 @@ export type AdminUserDetailResponse = {
     admin_acknowledged?: boolean;
     referral_code?: string | null;
     referral_count?: number;
+    // (추가) 이 회원을 추천한 사람(추천인)
+    referred_by_user_id?: number | null;
+    referred_by_username?: string | null;
+    referred_by_referrer_code?: string | null;
+    referred_by_created_at?: string | null;
     posts?: { type1: number; type3: number; type4: number };
   };
   restrictions?: Array<{ post_type: number; restricted_until: string | null }>;
+  // (추가) 해당 회원이 추천한 대상 목록
+  referred_items?: Array<{
+    id: number;
+    referred_username: string;
+    referred_referral_code?: string | null;
+    created_at: string | null;
+  }>;
   // (추가) 회원이 작성한 글 목록(읽기 전용)
   post_items?: {
     type1: Array<{ id: number; title: string; created_at: string | null; status?: string | null }>;
@@ -899,6 +916,14 @@ export const Posts = {
 
   get: async (id: number): Promise<Post> => {
     const { data } = await api.get(`/community/posts/${id}`);
+    return data;
+  },
+
+  // 구인글 관리: 재등록(기존 글 복제 후 새 글로 등록)
+  recreate: async (postId: number, username: string): Promise<Post> => {
+    const { data } = await api.post(
+      `/community/posts/${postId}/recreate/${encodeURIComponent(username)}`
+    );
     return data;
   },
 

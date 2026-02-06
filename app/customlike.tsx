@@ -24,13 +24,40 @@ export default function CustomLikeScreen() {
   const [layoutHeight, setLayoutHeight] = useState(1);
   const listRef = useRef<FlatList>(null);
   const BOTTOM_BAR_HEIGHT = 61;
-  // list.tsx 파란띠(티커)와 높이 통일: 14px * 1.5(line) + padding(3*2) = 27
-  const HEADER_HEIGHT = 27;
+  // 파란띠 높이 통일(list/like/customlike 공통)
+  const HEADER_HEIGHT = 22;
   const HEADER_COLOR = "#2F6BFF";
-  const spaceChars = useCallback((s: string) => s.split("").join("\u00A0"), []);
   // list.tsx 파란띠 텍스트 기준
-  const HEADER_FONT_SIZE = 14;
+  const HEADER_FONT_SIZE = 13;
   const HEADER_FONT_WEIGHT = "600" as const;
+
+  const HeaderBar = (
+    <View style={{ position: "relative", width: "100%", paddingHorizontal: 16, justifyContent: "center" }}>
+      <Text
+        style={{
+          color: "#fff",
+          fontWeight: HEADER_FONT_WEIGHT,
+          fontSize: HEADER_FONT_SIZE,
+          textAlign: "left",
+          // 우측 버튼 영역만큼 여백을 줘서 겹침 방지
+          paddingRight: 96,
+        }}
+        numberOfLines={1}
+        ellipsizeMode="tail"
+      >
+        ※ '맞 춤 현 장' 을 보고 계십니다.
+      </Text>
+      <Pressable
+        onPress={() => router.push("/customsite")}
+        hitSlop={8}
+        style={{ position: "absolute", right: 16, top: 0, bottom: 0, justifyContent: "center" }}
+      >
+        <Text style={{ color: "#fff", fontSize: HEADER_FONT_SIZE, fontWeight: "800" }}>
+          맞춤설정 하기
+        </Text>
+      </Pressable>
+    </View>
+  );
 
   const fetchCustomPosts = useCallback(async (username: string, next?: string) => {
     setLoading(true);
@@ -68,9 +95,11 @@ export default function CustomLikeScreen() {
       const res = await Auth.getUser(username);
       const inds = (res as any)?.user?.custom_industry_codes ?? [];
       const regs = (res as any)?.user?.custom_region_codes ?? [];
+      const roles = (res as any)?.user?.custom_role_codes ?? [];
       const hasIndustry = Array.isArray(inds) && inds.map((s: any) => String(s ?? "").trim()).filter(Boolean).length > 0;
       const hasRegion = Array.isArray(regs) && regs.map((s: any) => String(s ?? "").trim()).filter(Boolean).length > 0;
-      return hasIndustry || hasRegion;
+      const hasRole = Array.isArray(roles) && roles.map((s: any) => String(s ?? "").trim()).filter(Boolean).length > 0;
+      return hasIndustry || hasRegion || hasRole;
     } catch {
       return false;
     }
@@ -147,9 +176,7 @@ export default function CustomLikeScreen() {
             justifyContent: "center",
           }}
         >
-          <Text style={{ color: "#fff", fontWeight: HEADER_FONT_WEIGHT, fontSize: HEADER_FONT_SIZE }}>
-            {spaceChars("맞춤현장")}
-          </Text>
+          {HeaderBar}
         </View>
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 16 }}>
           <Text style={{ fontSize: 18, fontWeight: "bold", color: "gray", textAlign: "center" }}>
@@ -176,9 +203,7 @@ export default function CustomLikeScreen() {
           justifyContent: "center",
         }}
       >
-        <Text style={{ color: "#fff", fontWeight: HEADER_FONT_WEIGHT, fontSize: HEADER_FONT_SIZE }}>
-          {spaceChars("맞춤현장")}
-        </Text>
+        {HeaderBar}
       </View>
 
       <View style={{ flex: 1 }}>
@@ -188,7 +213,7 @@ export default function CustomLikeScreen() {
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 18, gap: 12 }}>
             <Text style={{ textAlign: "center", color: "#555", fontWeight: "900", fontSize: 16, lineHeight: 22 }}>
               맞춤현장 조건이 없습니다.
-              {"\n"}먼저 “맞춤현장 설정”에서 업종/지역을 선택해주세요.
+              {"\n"}먼저 “맞춤현장 설정”에서 업종/지역/모집을 선택해주세요.
             </Text>
             <Pressable
               onPress={() => router.push("/customsite")}

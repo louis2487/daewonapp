@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { ActivityIndicator, Alert, Animated, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ScrollNavigator from "../components/ScrollNavigator";
+import ReferralBonusTable from "../components/ui/ReferralBonusTable";
 import { Auth, Referral, type ReferralListItem } from "../lib/api";
 
 export default function ReferralsScreen() {
@@ -36,30 +37,6 @@ export default function ReferralsScreen() {
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<ReferralListItem[]>([]);
   const [referralCount, setReferralCount] = useState(0);
-
-  const bonusRows = useMemo(
-    () => [
-      { grade: "레전드", count: "100명", bonus: "1,000,000p" },
-      { grade: "마스터", count: "50명", bonus: "500,000p" },
-      { grade: "프로", count: "20명", bonus: "200,000p" },
-      { grade: "세미프로", count: "10명", bonus: "100,000p" },
-      { grade: "아마추어", count: "5명", bonus: "50,000p" },
-      { grade: "일반회원", count: "-", bonus: "-" },
-    ],
-    []
-  );
-
-  // PointEventModal.tsx 표와 동일한 비율/정렬
-  // '추천인 명수'는 가운데 컬럼, 값은 우측 정렬
-  const bonusTableCols = useMemo(
-    () => ({
-      mark: 18,
-      grade: 1.3,
-      count: 1.0,
-      bonus: 1.8,
-    }),
-    []
-  );
 
   useEffect(() => {
     if (!username) {
@@ -160,104 +137,14 @@ export default function ReferralsScreen() {
             ※ 추천인 포인트 보너스 지급
           </Text>
           <View style={{ height: 10 }} />
-          <View style={{ gap: 8 }}>
-            <View
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                paddingBottom: 8,
-                borderBottomWidth: 1,
-                borderBottomColor: colors.borderSoft,
-              }}
-            >
-              <Text style={{ width: 18, color: colors.subText, fontSize: 13, fontWeight: "700" }} />
-              <Text style={{ flex: bonusTableCols.grade, color: colors.primary, fontSize: 13, fontWeight: "900" }}>
-                등급
-              </Text>
-              <Text
-                style={{
-                  minWidth: 86,
-                  textAlign: "right",
-                  flex: bonusTableCols.count,
-                  color: colors.primary,
-                  fontSize: 13,
-                  fontWeight: "900",
-                  marginRight: 60,
-                }}
-              >
-                추천인 명수
-              </Text>
-              <Text
-                style={{
-                  flex: bonusTableCols.bonus,
-                  textAlign: "right",
-                  marginRight: 20,
-                  color: colors.primary,
-                  fontSize: 13,
-                  fontWeight: "900",
-                }}
-              >
-                추가지급
-              </Text>
-            </View>
-
-            {bonusRows.map((row) => (
-              <View key={row.grade}>
-                <View style={{ flexDirection: "row", alignItems: "center" }}>
-                  <View style={{ width: 18, alignItems: "center" }}>
-                    <Text style={{ color: colors.text, fontSize: 13, fontWeight: "900" }}>※</Text>
-                  </View>
-                  <Text
-                    style={{
-                      flex: bonusTableCols.grade,
-                      color:
-                        row.grade === "레전드"
-                          ? "#A67C00" // gold
-                          : row.grade === "마스터"
-                            ? "#36454F" // charcoal
-                            : row.grade === "프로"
-                              ? "#E11D48" // red
-                              : row.grade === "세미프로"
-                                ? colors.primary // blue
-                                : row.grade === "아마추어"
-                                  ? "#1B8A3A" // green
-                                  : row.grade === "일반회원"
-                                    ? colors.subText // gray
-                                    : colors.text,
-                      fontSize: 14,
-                      fontWeight: "700",
-                      marginRight: -90,
-                    }}
-                  >
-                    {row.grade}
-                  </Text>
-                  <Text
-                    style={{
-                      minWidth: 86,
-                      flex: bonusTableCols.count,
-                      textAlign: "right",
-                      color: colors.text,
-                      fontSize: 14,
-                      fontWeight: "700",
-                    }}
-                  >
-                    {row.count}
-                  </Text>
-                  <Text
-                    style={{
-                      flex: bonusTableCols.bonus,
-                      textAlign: "right",
-                      color: colors.text,
-                      fontSize: 14,
-                      fontWeight: "700",
-                    }}
-                  >
-                    {row.bonus}
-                  </Text>
-                </View>
-              </View>
-            ))}
-          </View>
+          <ReferralBonusTable
+            colors={{
+              text: colors.text,
+              subText: colors.subText,
+              headerText: colors.primary,
+              borderSoft: colors.borderSoft,
+            }}
+          />
         </View>
 
         <Text

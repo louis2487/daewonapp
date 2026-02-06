@@ -1,13 +1,14 @@
 // app/list.tsx
 import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 import type { RootState } from "@/store";
-import { setRegions } from "@/store/regionSlice";
+import { setRegions, type Province } from "@/store/regionSlice";
 import { useFocusEffect } from "@react-navigation/native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Alert, Animated, BackHandler, Easing, FlatList, Linking, Modal, Platform, Pressable, RefreshControl, Share, Text, ToastAndroid, TouchableOpacity, View, type TextStyle, type ViewStyle } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
+import CustomRegionMultiSelectModal, { type RegionObj } from "../components/CustomRegionMultiSelectModal";
 import MapMaker from "../components/MapMaker";
 import ScrollNavigator from "../components/ScrollNavigator";
 import BottomBar from "../components/ui/BottomBar";
@@ -33,6 +34,129 @@ const FORCE_POINT_EVENT_POPUP = false;
 const normalizeCity = (v?: string) =>
   v?.replace(/시|군|구/g, "");
 
+// 파란띠 표시용: 한 글자씩 띄워쓰기 (예: "경기" -> "경 기")
+// - 기존 공백은 유지하되, 과도한 연속 공백은 1개로 정리합니다.
+const spreadLabel = (s: string) => (s || "")
+  .split("")
+  .join(" ")
+  .replace(/\s+/g, " ")
+  .trim();
+
+// 맞춤.JPG 스타일 "표" 지역(복수) 빠른 선택 옵션 (상단 파란띠 아래 노출)
+// - 서버/DB/기존 지역모달과 동일하게 축약형(서울/경기/충북...)을 사용합니다.
+const QUICK_REGION_OPTIONS = [
+  "전국",
+  "서울",
+  "경기",
+  "인천",
+  "강원",
+  "제주",
+  "부산",
+  "울산",
+  "대구",
+  "광주",
+  "대전",
+  "세종",
+  "경남",
+  "경북",
+  "전남",
+  "전북",
+  "충남",
+  "충북",
+] as const;
+
+function TableGrid<T extends string>({
+  items,
+  columns,
+  isActive,
+  onToggle,
+}: {
+  items: readonly T[];
+  columns: number;
+  isActive: (v: T) => boolean;
+  onToggle: (v: T) => void;
+}) {
+  const rows = Math.max(1, Math.ceil(items.length / columns));
+  const rowSlices = Array.from({ length: rows }, (_, i) =>
+    items.slice(i * columns, i * columns + columns)
+  );
+
+  return (
+    <View
+      style={{
+        marginTop: 10,
+        borderWidth: 1,
+        borderColor: "#000",
+        borderRadius: 12,
+        overflow: "hidden",
+        backgroundColor: "#fff",
+      }}
+    >
+      {rowSlices.map((slice, rowIdx) => (
+        <View key={`row-${rowIdx}`}>
+          <View style={{ flexDirection: "row" }}>
+            {Array.from({ length: columns }, (_, colIdx) => {
+              const v = slice[colIdx];
+              const lastCol = colIdx === columns - 1;
+
+              if (!v) {
+                return (
+                  <View
+                    key={`empty-${rowIdx}-${colIdx}`}
+                    style={{
+                      flex: 1,
+                      paddingVertical: 12,
+                      borderRightWidth: lastCol ? 0 : 1,
+                      borderRightColor: "#000",
+                      backgroundColor: "#FFFFFF",
+                    }}
+                  />
+                );
+              }
+
+              const active = isActive(v);
+              return (
+                <Pressable
+                  key={v}
+                  onPress={() => onToggle(v)}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 12,
+                    paddingHorizontal: 6,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    backgroundColor: active ? "#E8EFFF" : "#FFFFFF",
+                    borderRightWidth: lastCol ? 0 : 1,
+                    borderRightColor: "#000",
+                  }}
+                >
+                  <Text
+                    numberOfLines={1}
+                    ellipsizeMode="tail"
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.85}
+                    style={{
+                      fontWeight: "900",
+                      color: "#111",
+                      fontSize: 13,
+                      includeFontPadding: false,
+                    }}
+                  >
+                    {v}
+                  </Text>
+                </Pressable>
+              );
+            })}
+          </View>
+          {rowIdx !== rowSlices.length - 1 ? (
+            <View style={{ height: 1, backgroundColor: "#000" }} />
+          ) : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
 // 서버/DB는 province를 "경기/서울/충북" 같은 축약형으로 저장/필터링하는 경우가 있어
 // 지역검색 쿼리 전송 시 축약형으로 normalize 합니다.
 const normalizeProvinceForServer = (province?: string) => {
@@ -51,6 +175,31 @@ const regionToCode = (r: { province: string; city: string }) => {
   const c = (r?.city || "").trim() || "전체";
   if (!p || p === "전체") return "전체";
   return c === "전체" ? p : `${p} ${c}`;
+};
+
+// RegionSelectModal의 축약형을 Redux의 전체명으로 변환
+const convertShortToFullProvince = (short: string): Province => {
+  const map: Record<string, Province> = {
+    전체: "전체",
+    서울: "서울특별시",
+    경기: "경기도",
+    인천: "인천광역시",
+    강원: "강원특별자치도",
+    충북: "충청북도",
+    충남: "충청남도",
+    대전: "대전광역시",
+    세종: "세종특별자치시",
+    경북: "경상북도",
+    경남: "경상남도",
+    부산: "부산광역시",
+    대구: "대구광역시",
+    전북: "전북특별자치도",
+    전남: "전라남도",
+    광주: "광주광역시",
+    울산: "울산광역시",
+    제주: "제주특별자치도",
+  };
+  return map[short] || "전체";
 };
 
 const toLocalYmd = (d: Date) => {
@@ -134,10 +283,78 @@ export default function Postlist() {
     () => (selectedRegions || []).some((r) => r.province === "전체"),
     [selectedRegions]
   );
+  const selectedProvinceShortsForQuickTable = useMemo(() => {
+    const regs = (selectedRegions || []).filter((r) => r.province !== "전체");
+    const shorts = regs.map((r) => convertRegionName(r.province));
+    return Array.from(new Set(shorts));
+  }, [selectedRegions]);
+
+  const toggleQuickRegion = useCallback(
+    (label: (typeof QUICK_REGION_OPTIONS)[number]) => {
+      // "전국"은 Redux의 "전체"로 매핑
+      if (label === "전국") {
+        dispatch(setRegions([{ province: "전체", city: "전체" }]));
+        return;
+      }
+
+      const full = convertShortToFullProvince(label);
+      const regs = (selectedRegions || []).filter((r) => r.province !== "전체");
+      const sameProv = regs.filter((r) => r.province === full);
+
+      // 동작 규칙:
+      // - 미선택: 해당 시/도를 "전체"로 추가
+      // - 선택(시/군/구만): 해당 시/도를 "전체" 1개로 승격
+      // - 선택(이미 전체): 해당 시/도 전체 해제
+      if (sameProv.length === 0) {
+        dispatch(setRegions([...regs, { province: full, city: "전체" }]));
+        return;
+      }
+      if (sameProv.some((r) => (r.city || "전체") === "전체")) {
+        const next = regs.filter((r) => r.province !== full);
+        dispatch(setRegions(next));
+        return;
+      }
+      const others = regs.filter((r) => r.province !== full);
+      dispatch(setRegions([...others, { province: full, city: "전체" }]));
+    },
+    [dispatch, selectedRegions]
+  );
   const selectedRegionsKey = useMemo(() => {
     const list = selectedRegions || [];
     return list.map((r) => `${r.province}__${r.city}`).join("|");
   }, [selectedRegions]);
+  const [regionModalOpen, setRegionModalOpen] = useState(false);
+  // 파란띠 아래 "맞춤현장 스타일" 지역 표(테이블) 열기/닫기
+  const [quickRegionTableOpen, setQuickRegionTableOpen] = useState(false);
+  const selectedRegionsForModal = useMemo<RegionObj[]>(() => {
+    // store는 정식명(서울특별시 등) → 모달은 축약형(서울 등)
+    const list =
+      selectedRegions && selectedRegions.length > 0
+        ? selectedRegions
+        : [{ province: selectedProvince, city: selectedCity }];
+
+    if (list.some((r) => r.province === "전체")) return [{ province: "전체", city: "전체" }];
+    return list.map((r) => ({
+      province: convertRegionName(r.province),
+      city: r.city || "전체",
+    }));
+  }, [selectedProvince, selectedCity, selectedRegions]);
+  const applyRegionsFromModal = useCallback(
+    (regions: RegionObj[]) => {
+      const picked = (regions || []).filter(Boolean);
+      // 빈 선택/전체 선택은 전국(전체)로 normalize
+      if (picked.length === 0) {
+        dispatch(setRegions([{ province: "전체", city: "전체" }]));
+        return;
+      }
+      const mapped = picked.map((r) => ({
+        province: convertShortToFullProvince(r.province),
+        city: (r.city || "전체").trim() || "전체",
+      }));
+      dispatch(setRegions(mapped));
+    },
+    [dispatch]
+  );
   const BOTTOM_BAR_HEIGHT = 61;
   const [mapSearchOpen, setMapSearchOpen] = useState(false);
   const [mapSelectedPostId, setMapSelectedPostId] = useState<string | null>(null);
@@ -170,8 +387,14 @@ export default function Postlist() {
   // 세로 티커: 한 줄을 "정중앙"에 안정적으로 배치하려면
   // Text에 lineHeight/height를 직접 강제하기보다, 고정 높이 래퍼(View) + justifyContent:center가 안정적입니다.
   // 상단에서 위로 올라가는 텍스트(세로 티커) 글씨 크기 조절은 여기만 변경하면 됩니다.
-  const TICKER_FONT_SIZE = 14;
-  const TICKER_HEIGHT = Math.ceil(TICKER_FONT_SIZE * 1.5);
+  // 파란띠(지역검색 안내 문구) 글씨체(크기)와 통일
+  const BLUE_STRIP_FONT_SIZE = 13;
+  // 파란띠 높이(요청): 전 화면 통일
+  const BLUE_STRIP_HEIGHT = 22;
+  const BLUE_STRIP_LINE_HEIGHT = Math.ceil(BLUE_STRIP_FONT_SIZE * 1.25);
+  // 티커 레이아웃(높이/이동량)은 파란띠 높이에 맞춰 고정
+  const TICKER_FONT_SIZE = BLUE_STRIP_FONT_SIZE;
+  const TICKER_HEIGHT = BLUE_STRIP_HEIGHT;
   // 첫 화면 파란 띠(세로 티커) 속도 조절
   // - transition(이동 시간): 텍스트가 위로 올라가는 속도
   // - dwell(머무는 시간): 한 줄이 화면에 "서있는" 시간
@@ -855,9 +1078,11 @@ export default function Postlist() {
     if (regs.length === 0) return "전국";
     if (regs.length > 1) return `${regs.length}개 지역`;
     const one = regs[0];
-    return one.city === "전체"
+    const base = one.city === "전체"
       ? convertRegionName(one.province)
       : `${convertRegionName(one.province)} ${one.city}`;
+    // 단일 지역 선택일 때만 "한 글자씩 띄워" 표시 (예: 경기 -> 경 기)
+    return spreadLabel(base);
   }, [isNationwide, selectedRegions]);
 
   useEffect(() => {
@@ -890,75 +1115,106 @@ export default function Postlist() {
       {!isNationwide && (
         <View
           style={{
+            height: BLUE_STRIP_HEIGHT,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
             paddingHorizontal: 16,
-            paddingVertical: 3,
+            paddingVertical: 0,
             backgroundColor: "#4A6CF7",
           }}
         >
-          <Text style={{ fontSize: 13, color: "#FFFFFF" }}>
-            <Text style={{ fontWeight: "800", color: "#FFFFFF" }}>
+          <Text
+            style={{
+              fontSize: BLUE_STRIP_FONT_SIZE,
+              lineHeight: BLUE_STRIP_LINE_HEIGHT,
+              color: "#FFFFFF",
+              includeFontPadding: false,
+            }}
+          >
+            <Text style={{ fontWeight: "800", color: "#FFFFFF", includeFontPadding: false }}>
               {"'" + regionLabel + "'"}
             </Text>
             {" 검색중 입니다."}
           </Text>
 
-          <Pressable
-            onPress={() => {
-              dispatch(setRegions([{ province: "전체", city: "전체" }]));
-            }}
-            style={{
-              paddingHorizontal: 0,
-              paddingVertical: 0,
-              backgroundColor: "transparent",
-              borderWidth: 0,
-              borderRadius: 0,
-              minHeight: undefined,
-              minWidth: undefined,
-              elevation: 0,
-              alignSelf: "flex-start",
-            }}
-          >
-            {/* 강조 효과를 주기 위해 Text 두 번 겹치기 */}
-            <Text
+          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+            <Pressable
+              onPress={() => setQuickRegionTableOpen((v) => !v)}
+              onLongPress={() => setRegionModalOpen(true)}
               style={{
-                position: "absolute",
-                left: 0,
-                right: 0,
-                fontSize: 13,
-                fontWeight: "800",
-                color: "#000",
-                paddingHorizontal: 5,
-                paddingVertical: 1,
-                textShadowColor: "#000",
-                textShadowOffset: { width: 0.5, height: 0.5 },
-                textShadowRadius: 1.5,
-                zIndex: 1,
-                textAlign: "center",
-                opacity: 0.38,
-                includeFontPadding: false,
-              }}
-              pointerEvents="none"
-            >
-              전체지역 보기
-            </Text>
-            <Text
-              style={{
-                fontSize: 13,
-                color: "#FF7A00", // 주황색
-                fontWeight: "800",
-                paddingHorizontal: 5,
-                paddingVertical: 1,
-                textAlign: "center",
-                zIndex: 2,
-                // 원본 텍스트가 위에 오도록 함
+                paddingHorizontal: 8,
+                paddingVertical: 0,
+                borderRadius: 10,
+                justifyContent: "center",
               }}
             >
-              전체지역 보기
-            </Text>
-          </Pressable>
+              <Text
+                style={{
+                  fontSize: BLUE_STRIP_FONT_SIZE,
+                  lineHeight: BLUE_STRIP_LINE_HEIGHT,
+                  color: "#FFFFFF",
+                  fontWeight: "900",
+                  includeFontPadding: false,
+                }}
+              >
+                {quickRegionTableOpen ? "지역닫기" : "지역열기"}
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={() => {
+                dispatch(setRegions([{ province: "전체", city: "전체" }]));
+              }}
+              style={{
+                paddingHorizontal: 8,
+                paddingVertical: 0,
+                backgroundColor: "transparent",
+                borderWidth: 0,
+                borderRadius: 0,
+                minHeight: undefined,
+                minWidth: undefined,
+                elevation: 0,
+                justifyContent: "center",
+              }}
+            >
+              {/* 강조 효과를 주기 위해 Text 두 번 겹치기 */}
+              <Text
+                style={{
+                  position: "absolute",
+                  left: 0,
+                  right: 0,
+                  fontSize: BLUE_STRIP_FONT_SIZE,
+                  lineHeight: BLUE_STRIP_LINE_HEIGHT,
+                  fontWeight: "800",
+                  color: "#000",
+                  textShadowColor: "#000",
+                  textShadowOffset: { width: 0.5, height: 0.5 },
+                  textShadowRadius: 1.5,
+                  zIndex: 1,
+                  textAlign: "center",
+                  opacity: 0.38,
+                  includeFontPadding: false,
+                }}
+                pointerEvents="none"
+              >
+                전체지역 보기
+              </Text>
+              <Text
+                style={{
+                  fontSize: BLUE_STRIP_FONT_SIZE,
+                  lineHeight: BLUE_STRIP_LINE_HEIGHT,
+                  color: "#FFFFFF",
+                  fontWeight: "800",
+                  textAlign: "center",
+                  zIndex: 2,
+                  includeFontPadding: false,
+                }}
+              >
+                전체지역 보기
+              </Text>
+            </Pressable>
+          </View>
 
         </View>
       )}
@@ -967,9 +1223,12 @@ export default function Postlist() {
       {isNationwide && (
         <View
           style={{
+            height: BLUE_STRIP_HEIGHT,
+            position: "relative",
             backgroundColor: "#4A6CF7",
             paddingHorizontal: 16,
-            paddingVertical: 3,
+            paddingVertical: 0,
+            justifyContent: "center",
           }}
         >
           {/* 세로 티커 영역 */}
@@ -977,6 +1236,8 @@ export default function Postlist() {
             style={{
               height: TICKER_HEIGHT,
               overflow: "hidden",
+              // 우측 "지역선택" 버튼 영역 겹침 방지
+              paddingRight: 86,
               // 내부(2줄) 컨텐츠를 중앙정렬하면 두 줄이 한 줄 영역에 "겹쳐" 보일 수 있어
               // 상단 정렬로 고정합니다.
               justifyContent: "flex-start",
@@ -1037,8 +1298,81 @@ export default function Postlist() {
               </View>
             </Animated.View>
           </View>
+
+          {/* 파란띠 내부 지역 선택(복수) */}
+          <Pressable
+            onPress={() => setQuickRegionTableOpen((v) => !v)}
+            onLongPress={() => setRegionModalOpen(true)}
+            hitSlop={8}
+            style={{
+              position: "absolute",
+              right: 16,
+              top: 0,
+              bottom: 0,
+              justifyContent: "center",
+              paddingHorizontal: 8,
+              borderRadius: 10,
+            }}
+          >
+            <Text style={{ fontSize: BLUE_STRIP_FONT_SIZE, color: "#FFFFFF", fontWeight: "900" }}>
+              {quickRegionTableOpen ? "지역닫기" : "지역열기"}
+            </Text>
+          </Pressable>
         </View>
       )}
+
+      {/* 파란띠 아래: 맞춤.JPG 스타일 지역(복수) 표 테이블 (기존 하단바/모달 로직과 동일 Redux setRegions로 연결) */}
+      {quickRegionTableOpen && (
+        <View style={{ paddingHorizontal: 10, paddingTop: 6, paddingBottom: 2, backgroundColor: "#E5C196" }}>
+          <View
+            style={{
+              backgroundColor: "#f9f9f9",
+              borderWidth: 1,
+              borderColor: "#000",
+              borderRadius: 14,
+              padding: 10,
+            }}
+          >
+            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+              <Text style={{ color: "#000", fontSize: 14, fontWeight: "900" }}>
+                지역 (복수선택)
+              </Text>
+              <Pressable
+                onPress={() => setRegionModalOpen(true)}
+                hitSlop={8}
+                style={{
+                  paddingHorizontal: 10,
+                  paddingVertical: 6,
+                  borderRadius: 10,
+                  borderWidth: 1,
+                  borderColor: "#000",
+                  backgroundColor: "#fff",
+                }}
+              >
+                <Text style={{ fontSize: 12, fontWeight: "900", color: "#111" }}>
+                  상세선택
+                </Text>
+              </Pressable>
+            </View>
+
+            <TableGrid
+              items={QUICK_REGION_OPTIONS}
+              columns={6}
+              isActive={(v) =>
+                v === "전국" ? isNationwide : selectedProvinceShortsForQuickTable.includes(v)
+              }
+              onToggle={(v) => toggleQuickRegion(v)}
+            />
+          </View>
+        </View>
+      )}
+
+      <CustomRegionMultiSelectModal
+        visible={regionModalOpen}
+        onClose={() => setRegionModalOpen(false)}
+        selectedRegions={selectedRegionsForModal}
+        onApply={(vals) => applyRegionsFromModal(vals)}
+      />
 
       <FlatList
         onContentSizeChange={(_, h) => {
@@ -1187,8 +1521,7 @@ export default function Postlist() {
         }
         renderItem={({ item, index }) => (
           <View>
-            {(typeMeta.has1 && typeMeta.has2 && index === typeMeta.first2) ||
-            (typeMeta.has2 && typeMeta.has3 && index === typeMeta.first3) ? (
+            {typeMeta.has2 && typeMeta.has3 && index === typeMeta.first3 ? (
               <View
                 style={{
                   height: 2,

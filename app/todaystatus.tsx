@@ -5,7 +5,19 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ScrollNavigator from "../components/ScrollNavigator";
 import { Stats, type TodayStatusResponse } from "../lib/api";
 
-function StatLine({ label, value }: { label: string; value: string }) {
+function StatLine({
+  label,
+  value,
+  color,
+  valueColor,
+  isLast,
+}: {
+  label: string;
+  value: string;
+  color: string;
+  valueColor: string;
+  isLast?: boolean;
+}) {
   return (
     <View
       style={{
@@ -14,14 +26,14 @@ function StatLine({ label, value }: { label: string; value: string }) {
         justifyContent: "space-between",
         paddingVertical: 10,
         paddingHorizontal: 12,
-        borderBottomWidth: 1,
+        borderBottomWidth: isLast ? 0 : 1,
         borderBottomColor: "rgba(0,0,0,0.08)",
       }}
     >
-      <Text style={{ fontSize: 14, color: "#111", fontWeight: "800", flex: 1 }} numberOfLines={1}>
+      <Text style={{ fontSize: 14, color, fontWeight: "800", flex: 1 }} numberOfLines={1}>
         {label}
       </Text>
-      <Text style={{ marginLeft: 12, fontSize: 15, fontWeight: "900", color: "#111" }} numberOfLines={1}>
+      <Text style={{ marginLeft: 12, fontSize: 15, fontWeight: "900", color: valueColor }} numberOfLines={1}>
         {value}
       </Text>
     </View>
@@ -133,6 +145,14 @@ export default function TodayStatusScreen() {
     ]
   );
 
+  const pairs = useMemo(() => {
+    const out: Array<{ a: { label: string; value: string }; b: { label: string; value: string } }> = [];
+    for (let i = 0; i < lines.length; i += 2) {
+      if (lines[i] && lines[i + 1]) out.push({ a: lines[i], b: lines[i + 1] });
+    }
+    return out;
+  }, [lines]);
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Animated.ScrollView
@@ -189,19 +209,21 @@ export default function TodayStatusScreen() {
               <ActivityIndicator />
             </View>
           ) : (
-            <View
-              style={{
-                marginTop: 12,
-                backgroundColor: "#f8f9fa",
-                borderRadius: 12,
-                borderWidth: 1,
-                borderColor: "#ddd",
-                overflow: "hidden",
-              }}
-            >
-              {lines.map((it, idx) => (
-                <View key={it.label} style={idx === lines.length - 1 ? { borderBottomWidth: 0 } : undefined}>
-                  <StatLine label={it.label} value={it.value} />
+            <View style={{ marginTop: 12 }}>
+              {pairs.map((p, idx) => (
+                <View
+                  key={`${p.a.label}-${p.b.label}`}
+                  style={{
+                    marginTop: idx === 0 ? 0 : 10,
+                    backgroundColor: colors.card,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: "#ddd",
+                    overflow: "hidden",
+                  }}
+                >
+                  <StatLine label={p.a.label} value={p.a.value} color="#111" valueColor="#111" />
+                  <StatLine label={p.b.label} value={p.b.value} color="#2563EB" valueColor="#2563EB" isLast />
                 </View>
               ))}
             </View>

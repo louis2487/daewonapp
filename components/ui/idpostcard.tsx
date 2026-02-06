@@ -1,4 +1,6 @@
 import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
+import { getSession } from "@/utils/session";
+import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ScrollView as RNScrollView } from "react-native";
 import {
@@ -14,7 +16,7 @@ import {
 } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Card } from "react-native-paper";
-import type { Post } from "../../lib/api";
+import { Auth, type Post } from "../../lib/api";
 import BusinessIddPicker from "../BusinessIdPicker";
 import ScrollNavigator from "../ScrollNavigator";
 import WorkIdPicker from "../workIdPicker";
@@ -27,11 +29,16 @@ export default function Postcard_detail({ post }: { post: Post }) {
   const [showWorkModal, setShowWorkModal] = useState(false);
   const [showBizModal, setShowBizModal] = useState(false);
   const [imageZoomVisible, setImageZoomVisible] = useState(false);
-  const BOTTOM_ACTION_BAR_HEIGHT = 56;
+  const BASE_ACTION_BAR_HEIGHT = 56;
+  const EDIT_ROW_HEIGHT = 46; // 40(height) + 6(gap)
+  const [me, setMe] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [canEdit, setCanEdit] = useState(false);
+  const actionBarHeight = BASE_ACTION_BAR_HEIGHT + (canEdit ? EDIT_ROW_HEIGHT : 0);
   const [showActionBar, setShowActionBar] = useState(false);
   const lastScrollYRef = useRef(0);
   const draggingRef = useRef(false);
-  const actionBarTranslateY = useRef(new Animated.Value(BOTTOM_ACTION_BAR_HEIGHT)).current;
+  const actionBarTranslateY = useRef(new Animated.Value(actionBarHeight)).current;
   const hideActionBarTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const scrollY = useRef(new Animated.Value(0)).current;
   const scrollRef = useRef<RNScrollView | null>(null);
@@ -171,15 +178,54 @@ export default function Postcard_detail({ post }: { post: Post }) {
     await Linking.openURL(url);
   };
 
+  useEffect(() => {
+    (async () => {
+      const s = await getSession();
+      if (!s.isLogin || !s.username) {
+        setMe(null);
+        setIsAdmin(false);
+        return;
+      }
+      setMe(s.username);
+    })();
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      // 비로그인/닉네임 없으면 관리자 아님
+      if (!me) {
+        setIsAdmin(false);
+        return;
+      }
+      try {
+        const res = await Auth.getMyPageSummary(me);
+        setIsAdmin(res.status === 0 && !!res.admin_acknowledged);
+      } catch {
+        setIsAdmin(false);
+      }
+    })();
+  }, [me]);
+
+  useEffect(() => {
+    const author = (post as any)?.author?.username ? String((post as any).author.username) : null;
+    const ok = !!me && (isAdmin || (!!author && me === author));
+    setCanEdit(ok);
+  }, [me, isAdmin, post]);
+
+  // 액션바 높이가 바뀌면(권한 로드 후) 숨김 위치를 동기화
+  useEffect(() => {
+    if (!showActionBar) actionBarTranslateY.setValue(actionBarHeight);
+  }, [actionBarHeight, showActionBar, actionBarTranslateY]);
+
   const animateActionBar = useCallback(
     (nextVisible: boolean) => {
       Animated.timing(actionBarTranslateY, {
-        toValue: nextVisible ? 0 : BOTTOM_ACTION_BAR_HEIGHT,
+        toValue: nextVisible ? 0 : actionBarHeight,
         duration: 180,
         useNativeDriver: true,
       }).start();
     },
-    [actionBarTranslateY, BOTTOM_ACTION_BAR_HEIGHT]
+    [actionBarTranslateY, actionBarHeight]
   );
 
   // showActionBar 상태 변경 시 애니메이션 적용
@@ -286,7 +332,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
       <Animated.ScrollView
         ref={scrollRef as any}
         style={{ backgroundColor: colors.background, paddingHorizontal: 10 }}
-        contentContainerStyle={{ paddingBottom: BOTTOM_ACTION_BAR_HEIGHT + 16 }}
+        contentContainerStyle={{ paddingBottom: actionBarHeight + 16 }}
         showsVerticalScrollIndicator={false}
         showsHorizontalScrollIndicator={false}
         onScrollBeginDrag={onScrollBeginDrag}
@@ -642,7 +688,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
           })
         }
         topOffset={0}
-        bottomOffset={BOTTOM_ACTION_BAR_HEIGHT + 8}
+        bottomOffset={actionBarHeight + 8}
         trackOpacity={0.35}
         thumbOpacity={1}
         thumbColor="#FF0000"
@@ -669,7 +715,39 @@ export default function Postcard_detail({ post }: { post: Post }) {
             {/* content (gesture-friendly) */}
             <View style={{ flex: 1, padding: 12 }}>
               <View style={{ flex: 1, borderRadius: 14, overflow: "hidden" }}>
-                {post.image_url ? <ZoomableImage uri={post.image_url} /> : null}
+                {post.image_url ? (
+                  <View style={{ flex: 1 }}>
+                    <ZoomableImage uri={post.image_url} />
+                    {/* 워터마크: 제스처/탭 방해 X */}
+                    <View
+                      pointerEvents="none"
+                      style={{
+                        position: "absolute",
+                        left: 0,
+                        right: 0,
+                        top: 0,
+                        bottom: 0,
+                        alignItems: "center",
+                        justifyContent: "center",
+                      }}
+                    >
+                      <Text
+                        style={{
+                          fontSize: 48,
+                          fontWeight: "900",
+                          color: "rgba(255,255,255,0.32)",
+                          transform: [{ rotate: "-20deg" }],
+                          textShadowColor: "rgba(0,0,0,0.38)",
+                          textShadowOffset: { width: 1, height: 1 },
+                          textShadowRadius: 4,
+                          includeFontPadding: false,
+                        }}
+                      >
+                        분양프로
+                      </Text>
+                    </View>
+                  </View>
+                ) : null}
               </View>
               <Pressable
                 onPress={() => setImageZoomVisible(false)}
@@ -700,7 +778,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
           left: 0,
           right: 0,
           bottom: 0,
-          height: BOTTOM_ACTION_BAR_HEIGHT,
+          height: actionBarHeight,
           backgroundColor: colors.card,
           borderTopWidth: 1,
           borderTopColor: "#000",
@@ -710,47 +788,70 @@ export default function Postcard_detail({ post }: { post: Post }) {
           transform: [{ translateY: actionBarTranslateY }],
         }}
       >
-        <View style={{ flexDirection: "row" }}>
-          <Pressable
-            onPress={openPhone}
-            disabled={!contactDigits}
-            style={({ pressed }) => ({
-              flex: 1,
-              marginRight: 8,
-              height: 40,
-              borderRadius: 10,
-              borderWidth: 1,
-              borderColor: "#000",
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: !contactDigits ? "#999" : "#2E7D32",
-              opacity: pressed ? 0.85 : 1,
-            })}
-          >
-            <Text style={{ color: "white", fontWeight: "700", letterSpacing: 2, fontSize: 16 }}>
-              전  화
-            </Text>
-          </Pressable>
+        <View style={{ gap: 6 }}>
+          {canEdit ? (
+            <Pressable
+              onPress={() => router.push({ pathname: "/write", params: { id: String(post.id) } })}
+              style={({ pressed }) => ({
+                width: "100%",
+                height: 40,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: "#000",
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: colors.primary,
+                opacity: pressed ? 0.85 : 1,
+              })}
+            >
+              <Text style={{ color: "white", fontWeight: "800", letterSpacing: 2, fontSize: 16 }}>
+                수  정
+              </Text>
+            </Pressable>
+          ) : null}
 
-          <Pressable
-            onPress={openSms}
-            disabled={!contactDigits}
-            style={({ pressed }) => ({
-              flex: 1,
-              height: 40,
-              borderRadius: 10,
-              borderWidth: 1,
-              borderColor: "#000",
-              alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: !contactDigits ? "#999" : "#1565C0",
-              opacity: pressed ? 0.85 : 1,
-            })}
-          >
-            <Text style={{ color: "white", fontWeight: "700", letterSpacing: 2, fontSize: 16 }}>
-              문  자
-            </Text>
-          </Pressable>
+          <View style={{ flexDirection: "row" }}>
+            <Pressable
+              onPress={openPhone}
+              disabled={!contactDigits}
+              style={({ pressed }) => ({
+                flex: 1,
+                marginRight: 8,
+                height: 40,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: "#000",
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: !contactDigits ? "#999" : "#2E7D32",
+                opacity: pressed ? 0.85 : 1,
+              })}
+            >
+              <Text style={{ color: "white", fontWeight: "700", letterSpacing: 2, fontSize: 16 }}>
+                전  화
+              </Text>
+            </Pressable>
+
+            <Pressable
+              onPress={openSms}
+              disabled={!contactDigits}
+              style={({ pressed }) => ({
+                flex: 1,
+                height: 40,
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: "#000",
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: !contactDigits ? "#999" : "#1565C0",
+                opacity: pressed ? 0.85 : 1,
+              })}
+            >
+              <Text style={{ color: "white", fontWeight: "700", letterSpacing: 2, fontSize: 16 }}>
+                문  자
+              </Text>
+            </Pressable>
+          </View>
         </View>
       </Animated.View>
     </SafeAreaView>
@@ -775,15 +876,53 @@ function DynamicImage({ uri, onPress }: { uri: string; onPress?: (e: any) => voi
       onPress={onPress}
       style={{ alignSelf: "center" }}
     >
-      <Image
-        source={{ uri }}
+      <View
         style={{
           width: cardWidth,
           height,
-          resizeMode: "cover",
           alignSelf: "center",
+          position: "relative",
         }}
-      />
+      >
+        <Image
+          source={{ uri }}
+          style={{
+            width: "100%",
+            height: "100%",
+            resizeMode: "cover",
+            alignSelf: "center",
+          }}
+        />
+
+        {/* 워터마크: 이미지 위에 오버레이 */}
+        <View
+          pointerEvents="none"
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            top: 0,
+            bottom: 0,
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <Text
+            style={{
+              fontSize: Math.max(28, Math.floor(cardWidth * 0.12)),
+              fontWeight: "900",
+              color: "rgba(255,255,255,0.32)",
+              transform: [{ rotate: "-20deg" }],
+              textShadowColor: "rgba(0,0,0,0.38)",
+              textShadowOffset: { width: 1, height: 1 },
+              textShadowRadius: 4,
+              includeFontPadding: false,
+            }}
+          >
+            분양프로
+          </Text>
+        </View>
+      </View>
     </Pressable>
   );
 }

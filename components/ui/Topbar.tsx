@@ -143,7 +143,22 @@ export default function TopBar() {
               Alert.alert("알림", "로그인이 필요합니다.");
               return;
             }
-            router.push("/write");
+            Alert.alert(
+              "안내",
+              "재등록을 위해 내 구인글 관리로 이동하시겠습니까?",
+              [
+                {
+                  text: "예",
+                  onPress: () => router.push("/mypage"),
+                },
+                {
+                  text: "아니오",
+                  style: "cancel",
+                  onPress: () => router.push("/write"),
+                },
+              ],
+              { cancelable: true },
+            );
           }}
           style={{
             flex: 1,

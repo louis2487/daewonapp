@@ -1,19 +1,17 @@
 import { router } from "expo-router";
-import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Animated,
-    RefreshControl,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  Animated,
+  RefreshControl,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import AdminUsers from "../components/AdminUsers";
 import ScrollNavigator from "../components/ScrollNavigator";
-import { Post, Posts, StatusType } from "../lib/api";
+import { Auth, Post, Posts, StatusType } from "../lib/api";
 import { getSession } from "../utils/session";
 
 const STATUS_TABS: (StatusType | "all")[] = ["all", "published", "closed"];
@@ -32,11 +30,13 @@ export default function MyPage() {
   };
 
   const [me, setMe] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [tab, setTab] = useState<(StatusType | "all")>("all");
   const [items, setItems] = useState<Post[]>([]);
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [repostingId, setRepostingId] = useState<number | null>(null);
 
   const scrollRef = useRef<any>(null);
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -59,6 +59,21 @@ export default function MyPage() {
       setMe(s.username);
     })();
   }, []);
+
+  useEffect(() => {
+    (async () => {
+      if (!me) {
+        setIsAdmin(false);
+        return;
+      }
+      try {
+        const res = await Auth.getMyPageSummary(me);
+        setIsAdmin(res.status === 0 && !!res.admin_acknowledged);
+      } catch {
+        setIsAdmin(false);
+      }
+    })();
+  }, [me]);
 
 const fetchList = useCallback(
   async (reset = false) => {
@@ -153,6 +168,34 @@ const fetchList = useCallback(
     router.push({ pathname: "/write", params: { id: String(post.id) } });
   };
 
+  const onRecreate = (post: Post) => {
+    if (!me) return;
+    Alert.alert("재등록", "동일한 글을 복사해서 새 글로 등록할까요?", [
+      { text: "취소" },
+      {
+        text: "재등록",
+        onPress: async () => {
+          setRepostingId(post.id);
+          try {
+            await Posts.recreate(post.id, me);
+            Alert.alert("완료", "재등록되었습니다.");
+            setCursor(undefined);
+            await fetchList(true);
+          } catch (e: any) {
+            const msg =
+              e?.response?.data?.detail ??
+              e?.response?.data?.message ??
+              e?.message ??
+              "재등록에 실패했습니다.";
+            Alert.alert("오류", String(msg));
+          } finally {
+            setRepostingId(null);
+          }
+        },
+      },
+    ]);
+  };
+
   const statusLabel = (s: string) => {
     if (s === "published") return "게시내역";
     if (s === "closed") return "마감내역";
@@ -181,9 +224,9 @@ const fetchList = useCallback(
 
       <View style={{ flexDirection: "row", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
         <ActionBtn
-          label="게시"
-          onPress={() => onPublish(item)}
-          disabled={item.status === "published"}
+          label={repostingId === item.id ? "재등록 중..." : "재등록"}
+          onPress={() => onRecreate(item)}
+          disabled={repostingId === item.id}
           colors={colors}
         />
         <ActionBtn label="수정" onPress={() => onEdit(item)} colors={colors} />
@@ -193,7 +236,13 @@ const fetchList = useCallback(
           disabled={item.status === "closed"}
           colors={colors}
         />
-        <ActionBtn label="삭제" danger onPress={() => onDelete(item)} colors={colors} />
+        <ActionBtn
+          label="게시"
+          onPress={() => onPublish(item)}
+          disabled={item.status === "published"}
+          colors={colors}
+        />
+       {/*  <ActionBtn label="삭제" danger onPress={() => onDelete(item)} colors={colors} /> */}
       </View>
     </View>
   );
@@ -210,7 +259,6 @@ const fetchList = useCallback(
             colors={colors}
           />
         ))}
-        {me === "Admin" && <AdminUsers />}
       </View>
 
       <Animated.FlatList

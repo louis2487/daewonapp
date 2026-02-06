@@ -221,6 +221,52 @@ export default function PostWrite() {
     지원4: { item: "", amount: "" },
   });
 
+  // -------------------- 모집/후생 선택 상태 --------------------
+  const [selected, setSelected] = useState<Set<Role>>(new Set());
+  const [fees, setFees] = useState<Record<Role, string>>({
+    총괄: "",
+    본부장: "",
+    팀장: "",
+    팀원: "",
+    본부: "",
+    팀: "",
+    각개: "",
+    기타: "",
+  });
+
+  const [selected2, setSelected2] = useState<Set<Role2>>(new Set());
+
+  const toggleRole = (role: Role) => {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      next.has(role) ? next.delete(role) : next.add(role);
+      return next;
+    });
+  };
+
+  const toggleRole2 = (role: Role2) => {
+    setSelected2((prev2) => {
+      const next = new Set(prev2);
+      next.has(role) ? next.delete(role) : next.add(role);
+      return next;
+    });
+  };
+
+  const onChangeFee = (role: Role, v: string) =>
+    setFees((prev) => ({ ...prev, [role]: comma(v) }));
+
+  const onChangeDailyFee = (v: string) =>
+    setFees2((prev) => ({ ...prev, 일비: comma(v) }));
+
+  const onChangeHouse = (v: string) =>
+    setHouse((prev) => ({ ...prev, 숙소: v }));
+
+  const onChangeExtraItem = (role: ExtraRole, v: string) =>
+    setExtraSupport((prev) => ({ ...prev, [role]: { ...prev[role], item: v } }));
+
+  const onChangeExtraAmount = (role: ExtraRole, v: string) =>
+    setExtraSupport((prev) => ({ ...prev, [role]: { ...prev[role], amount: comma(v) } }));
+
   const [regionModalVisible, setRegionModalVisible] = useState(false);
   const [selectedRegion, setSelectedRegion] = useState<{
     province: string;
@@ -247,12 +293,22 @@ export default function PostWrite() {
 
   const baseColors = [
     "black", "#E11D48", "#2563EB", "#14B8A6",
-    "#F97316", "#A855F7", "#71717A", "white",
-
+    "#F97316", "#A855F7", "#71717A",
   ];
   const tokingcolors = baseColors;
 
+  const normalizeTokingColor = (value: unknown): string => {
+    const raw = String(value ?? "").trim();
+    if (!raw) return "#111111";
+    const lower = raw.toLowerCase();
+    // 팔레트에서 "하얀색" 제거 정책: 기존 데이터/임시저장에 남아있으면 기본색으로 치환
+    if (lower === "white" || lower === "#fff" || lower === "#ffffff") return "#111111";
+    return raw;
+  };
+
   const label = { fontSize: 16, fontWeight: "bold", color: colors.text } as const;
+  // 모집/근무후생(선택 후 노출되는 입력 라벨)만 파란색으로
+  const blueLabel = { ...label, color: colors.primary } as const;
 
   const placeholder = "#666";
 
@@ -277,8 +333,25 @@ export default function PostWrite() {
     const key = draftKeyRef.current;
 
     // 입력이 거의 없으면 저장하지 않음(불필요한 복원 방지)
-    const hasAnyText = Boolean(title?.trim()) || Boolean(content?.trim()) || Boolean(onetoking?.trim());
-    if (!hasAnyText) {
+    const hasAnyData =
+      Boolean(title?.trim()) ||
+      Boolean(content?.trim()) ||
+      Boolean(onetoking?.trim()) ||
+      Boolean(imageUri) ||
+      Boolean(contractFee?.trim?.()) ||
+      Boolean(workplaceAddress?.trim?.()) ||
+      Boolean(businessAddress?.trim?.()) ||
+      Boolean(jobIndustry?.trim?.()) ||
+      Boolean(jobCategory?.trim?.()) ||
+      Boolean(companyDeveloper?.trim?.()) ||
+      Boolean(companyConstructor?.trim?.()) ||
+      Boolean(companyTrustee?.trim?.()) ||
+      Boolean(companyAgency?.trim?.()) ||
+      Boolean(agencyMan?.trim?.()) ||
+      Boolean(agencyCall?.trim?.()) ||
+      Boolean(selectedRegion?.province) ||
+      Boolean(selectedRegion?.city);
+    if (!hasAnyData) {
       await clearDraft();
       return;
     }
@@ -293,10 +366,60 @@ export default function PostWrite() {
     const payload = {
       savedAt: Date.now(),
       username: actor, // 다른 계정 로그인 시 복원 방지용
+      // --- 기본 텍스트 ---
       title: title ?? "",
       content: content ?? "",
       onetoking: onetoking ?? "",
       textColor: textColor ?? "#111111",
+
+      // --- 이미지/금액 ---
+      imageUri: imageUri ?? null,
+      contractFee: contractFee ?? "",
+
+      // --- 지도/주소 ---
+      workplaceAddress: workplaceAddress ?? "",
+      workplaceMapUrl: workplaceMapUrl ?? "",
+      businessAddress: businessAddress ?? "",
+      businessMapUrl: businessMapUrl ?? "",
+      // redux location(좌표)도 함께 저장(복원 시 지도로 돌아왔을 때 유지)
+      work_lat: work_lat ?? null,
+      work_lng: work_lng ?? null,
+      work_address: work_address ?? null,
+      business_lat: business_lat ?? null,
+      business_lng: business_lng ?? null,
+
+      // --- 업종/카테고리 ---
+      jobIndustry: jobIndustry ?? "",
+      selectedIndustries: Array.from(selectedIndustries ?? []),
+      jobCategory: jobCategory ?? "",
+
+      // --- 회사 정보 ---
+      companyDeveloper: companyDeveloper ?? "",
+      companyConstructor: companyConstructor ?? "",
+      companyTrustee: companyTrustee ?? "",
+      companyAgency: companyAgency ?? "",
+
+      // --- 담당자 ---
+      agencyMan: agencyMan ?? "",
+      agencyCall: agencyCall ?? "",
+
+      // --- 지원/후생 ---
+      paySupport: !!paySupport,
+      mealSupport: !!mealSupport,
+      houseSupport: !!houseSupport,
+      cateringYes: cateringYes ?? null,
+      fees2: fees2 ?? { 일비: "" },
+      house: House ?? { 숙소: "" },
+      selected2: Array.from(selected2 ?? []),
+      extraSupport: extraSupport ?? {},
+
+      // --- 모집 ---
+      selected: Array.from(selected ?? []),
+      fees: fees ?? {},
+      otherRoleName: otherRoleName ?? "",
+
+      // --- 지역 ---
+      selectedRegion: selectedRegion ?? null,
     };
 
     try {
@@ -304,7 +427,46 @@ export default function PostWrite() {
     } catch {
       // ignore
     }
-  }, [clearDraft, content, id, onetoking, textColor, title]);
+  }, [
+    House,
+    agencyCall,
+    agencyMan,
+    businessAddress,
+    business_lat,
+    business_lng,
+    businessMapUrl,
+    clearDraft,
+    companyAgency,
+    companyConstructor,
+    companyDeveloper,
+    companyTrustee,
+    content,
+    contractFee,
+    cateringYes,
+    extraSupport,
+    fees,
+    fees2,
+    id,
+    imageUri,
+    jobCategory,
+    jobIndustry,
+    onetoking,
+    otherRoleName,
+    paySupport,
+    mealSupport,
+    houseSupport,
+    selected,
+    selected2,
+    selectedIndustries,
+    selectedRegion,
+    textColor,
+    title,
+    work_lat,
+    work_lng,
+    work_address,
+    workplaceAddress,
+    workplaceMapUrl,
+  ]);
 
   // 최초 진입 시: 5분 이내 임시저장 복원
   useEffect(() => {
@@ -336,7 +498,91 @@ export default function PostWrite() {
           setTitle(String(parsed?.title ?? ""));
           setContent(String(parsed?.content ?? ""));
           setOneToking(String(parsed?.onetoking ?? ""));
-          setTextColor(String(parsed?.textColor ?? "#111111"));
+          setTextColor(normalizeTokingColor(parsed?.textColor ?? "#111111"));
+
+          // 이미지/금액
+          setImageUri(parsed?.imageUri ?? null);
+          setContractFee(String(parsed?.contractFee ?? "") || undefined);
+
+          // 지도/주소
+          setWorkplaceAddress(String(parsed?.workplaceAddress ?? "") || undefined);
+          setWorkplaceMapUrl(String(parsed?.workplaceMapUrl ?? "") || undefined);
+          setBusinessAddress(String(parsed?.businessAddress ?? "") || undefined);
+          setBusinessMapUrl(String(parsed?.businessMapUrl ?? "") || undefined);
+
+          // redux 좌표 복원(best-effort)
+          try {
+            const wl = {
+              work_lat: parsed?.work_lat ?? null,
+              work_lng: parsed?.work_lng ?? null,
+              work_address: parsed?.work_address ?? null,
+            };
+            if (wl.work_lat && wl.work_lng) {
+              dispatch(setWorkLocation({ lat: Number(wl.work_lat), lng: Number(wl.work_lng), address: wl.work_address || "" } as any));
+            }
+            const bl = {
+              business_lat: parsed?.business_lat ?? null,
+              business_lng: parsed?.business_lng ?? null,
+              business_address: parsed?.businessAddress ?? null,
+            };
+            if (bl.business_lat && bl.business_lng) {
+              dispatch(setBusinessLocation({ lat: Number(bl.business_lat), lng: Number(bl.business_lng), address: bl.business_address || "" } as any));
+            }
+          } catch {
+            // ignore
+          }
+
+          // 업종/카테고리
+          const inds = Array.isArray(parsed?.selectedIndustries) ? parsed.selectedIndustries.map((s: any) => String(s).trim()).filter(Boolean) : [];
+          setSelectedIndustries(new Set(inds));
+          setIndustryTempSelected(new Set(inds));
+          setJobIndustry(String(parsed?.jobIndustry ?? "") || undefined);
+          setJobCategory(String(parsed?.jobCategory ?? "") || undefined);
+
+          // 회사 정보
+          setCompanyDeveloper(String(parsed?.companyDeveloper ?? "") || undefined);
+          setCompanyConstructor(String(parsed?.companyConstructor ?? "") || undefined);
+          setCompanyTrustee(String(parsed?.companyTrustee ?? "") || undefined);
+          setCompanyAgency(String(parsed?.companyAgency ?? "") || undefined);
+
+          // 담당자
+          setAgencyMan(String(parsed?.agencyMan ?? "") || undefined);
+          setAgencyCall(String(parsed?.agencyCall ?? "") || undefined);
+
+          // 지원/후생
+          setPaySupport(!!parsed?.paySupport);
+          setMealSupport(!!parsed?.mealSupport);
+          setHouseSupport(!!parsed?.houseSupport);
+          setCateringYes((parsed?.cateringYes === "예" || parsed?.cateringYes === "아니오") ? parsed.cateringYes : null);
+          try {
+            if (parsed?.fees2 && typeof parsed.fees2 === "object") setFees2(parsed.fees2);
+          } catch {}
+          try {
+            if (parsed?.house && typeof parsed.house === "object") setHouse(parsed.house);
+          } catch {}
+          try {
+            const s2 = Array.isArray(parsed?.selected2) ? parsed.selected2 : [];
+            setSelected2(new Set(s2));
+          } catch {}
+          try {
+            if (parsed?.extraSupport && typeof parsed.extraSupport === "object") setExtraSupport(parsed.extraSupport);
+          } catch {}
+
+          // 모집
+          try {
+            const s1 = Array.isArray(parsed?.selected) ? parsed.selected : [];
+            setSelected(new Set(s1));
+          } catch {}
+          try {
+            if (parsed?.fees && typeof parsed.fees === "object") setFees(parsed.fees);
+          } catch {}
+          setOtherRoleName(String(parsed?.otherRoleName ?? ""));
+
+          // 지역
+          const sr = parsed?.selectedRegion ?? null;
+          if (sr && typeof sr === "object" && sr.province && sr.city) {
+            setSelectedRegion({ province: String(sr.province), city: String(sr.city) });
+          }
         }
       } catch {
         // ignore
@@ -410,7 +656,7 @@ export default function PostWrite() {
           setMealSupport(!!data.meal_support);
           setHouseSupport(!!data.house_support);
           setOneToking(data.highlight_content ?? undefined);
-          setTextColor(data.highlight_color ?? "#111111");
+          setTextColor(normalizeTokingColor(data.highlight_color ?? "#111111"));
           setAgencyMan(data.agent ?? undefined);
           setSelectedRegion({
             province: data.province,
@@ -779,50 +1025,6 @@ export default function PostWrite() {
     setShowBizModal(false);
   };
 
-  const [selected, setSelected] = useState<Set<Role>>(new Set());
-  const [fees, setFees] = useState<Record<Role, string>>({
-    총괄: "",
-    본부장: "",
-    팀장: "",
-    팀원: "",
-    본부: "",
-    팀: "",
-    각개: "",
-    기타: "",
-  });
-
-  const [selected2, setSelected2] = useState<Set<Role2>>(new Set());
-  const toggleRole = (role: Role) => {
-    setSelected(prev => {
-      const next = new Set(prev);
-      next.has(role) ? next.delete(role) : next.add(role);
-      return next;
-    });
-  };
-
-  const onChangeDailyFee = (v: string) =>
-    setFees2(prev => ({ ...prev, 일비: comma(v) }));
-
-  const onChangeHouse = (v: string) =>
-    setFees2(prev => ({ ...prev, 숙소: v }));
-
-  const onChangeExtraItem = (role: ExtraRole, v: string) =>
-    setExtraSupport(prev => ({ ...prev, [role]: { ...prev[role], item: v } }));
-
-  const onChangeExtraAmount = (role: ExtraRole, v: string) =>
-    setExtraSupport(prev => ({ ...prev, [role]: { ...prev[role], amount: comma(v) } }));
-
-  const toggleRole2 = (role: Role2) => {
-    setSelected2(prev2 => {
-      const next = new Set(prev2);
-      next.has(role) ? next.delete(role) : next.add(role);
-      return next;
-    });
-  };
-
-  const onChangeFee = (role: Role, v: string) =>
-    setFees(prev => ({ ...prev, [role]: comma(v) }));
-
   // --- Start of RELEVANT UI Rewrite ---
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
@@ -849,7 +1051,7 @@ export default function PostWrite() {
         >
 
           <Text style={{ fontSize: 18, fontWeight: "bold", marginBottom: 10, color: colors.text }}>
-            구인등록을 위해 입력해주세요
+          구인등록은 하루 1회 가능합니다.
           </Text>
 
           {/* 소개 이미지 */}
@@ -897,13 +1099,13 @@ export default function PostWrite() {
                 justifyContent: "center",
               }}
             >
-              <Text style={{ color: "#fff", fontWeight: "bold" }}>이미지 선택</Text>
+              <Text style={{ color: "#fff", fontWeight: "bold" }}>사진을 올려주세요. ( 클 릭 ) </Text>
             </TouchableOpacity>
           </View>
 
           {/* 제목 */}
           <View>
-            <Text style={[label, { marginTop: 10, marginBottom: 10 }]}>제목</Text>
+            <Text style={[label, { marginTop: 10, marginBottom: 10 }]}>제목 (필수)</Text>
             <TextInput
               placeholderTextColor={placeholder}
               value={title}
@@ -1177,7 +1379,7 @@ export default function PostWrite() {
               selected.has(role) ? (
                 role === "기타" ? (
                   <View key={role} style={{ marginBottom: 12 }}>
-                    <Text style={[label, { marginBottom: 6 }]}>직접입력</Text>
+                    <Text style={[blueLabel, { marginBottom: 6 }]}>직접입력</Text>
                     <TextInput
                       placeholder="예) 층별, 기본급"
                       placeholderTextColor={placeholder}
@@ -1186,7 +1388,7 @@ export default function PostWrite() {
                       style={inputStyle}
                     />
 
-                    <Text style={[label, { marginBottom: 6, marginTop: 10 }]}>
+                    <Text style={[blueLabel, { marginBottom: 6, marginTop: 10 }]}>
                       수수료
                     </Text>
                     <TextInput
@@ -1201,7 +1403,7 @@ export default function PostWrite() {
                   </View>
                 ) : (
                   <View key={role} style={{ marginBottom: 12 }}>
-                    <Text style={[label, { marginBottom: 6 }]}>
+                    <Text style={[blueLabel, { marginBottom: 6 }]}>
                       {role === "본부장"
                         ? "본부장 수수료"
                         : role === "본부"
@@ -1323,7 +1525,7 @@ export default function PostWrite() {
             <View>
               {selected2.has("일비") && (
                 <View style={{ marginBottom: 12 }}>
-                  <Text style={[label, { marginBottom: 6 }]}>일비 지원</Text>
+                  <Text style={[blueLabel, { marginBottom: 6 }]}>일비 지원</Text>
                   <TextInput
                     placeholder="예) 10,000"
                     placeholderTextColor={placeholder}
@@ -1336,7 +1538,7 @@ export default function PostWrite() {
               )}
               {selected2.has("케터링") && (
                 <View style={{ marginBottom: 12 }}>
-                  <Text style={[label, { marginBottom: 6 }]}>케터링 지원</Text>
+                  <Text style={[blueLabel, { marginBottom: 6 }]}>케터링 지원</Text>
                   <View style={{ flexDirection: "row", gap: 8 }}>
                     {(["예", "아니오"] as const).map(opt => {
                       const active = cateringYes === opt;
@@ -1365,7 +1567,7 @@ export default function PostWrite() {
 
             {selected2.has("숙소") && (
               <View style={{ marginBottom: 12 }}>
-                <Text style={[label, { marginBottom: 6 }]}>숙소 지원</Text>
+                <Text style={[blueLabel, { marginBottom: 6 }]}>숙소 지원</Text>
 
                 <TextInput
                   placeholder="예) 지원비 30만"
@@ -1382,7 +1584,7 @@ export default function PostWrite() {
               {EXTRA_ROLES.map((role) =>
                 selected2.has(role) ? (
                   <View key={role} style={{ marginBottom: 12 }}>
-                    <Text style={[label, { marginBottom: 6 }]}>{role}</Text>
+                    <Text style={[blueLabel, { marginBottom: 6 }]}>{role}</Text>
                     <View style={{ gap: 8 }}>
                       <TextInput
                         placeholder="항목 [예) 교통비]"
@@ -1408,7 +1610,7 @@ export default function PostWrite() {
 
           {/* 상세 내용 */}
           <View>
-            <Text style={[label, { marginBottom: 12 }]}>상세 내용</Text>
+            <Text style={[label, { marginBottom: 12 }]}>상세 내용 (필수)</Text>
             <TextInput
               placeholder="내용을 입력하세요"
               placeholderTextColor={placeholder}

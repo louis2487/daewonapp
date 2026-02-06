@@ -74,6 +74,7 @@ const REGION_MAP: Record<string, string[]> = {
     "고양시",
     "과천시",
     "광명시",
+    "광주시",
     "구리시",
     "군포시",
     "김포시",

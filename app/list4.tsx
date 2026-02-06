@@ -21,7 +21,10 @@ import { getSession } from "../utils/session";
 
 const { width } = Dimensions.get("window");
 
-const MAIN_CATEGORIES = ["광고", "대출", "급매물","중고장터"] as const;
+// NOTE:
+// - 요구사항(2026-02-06): "광고" 카테고리명을 "광고업체"로 변경
+// - 기존 데이터(job_industry="광고")는 하위호환으로 "광고업체"로 매핑
+const MAIN_CATEGORIES = ["광고업체", "대출", "급매물", "중고장터"] as const;
 const SPECIAL_CATEGORY = "광고하기";
 
 type MainCategory = (typeof MAIN_CATEGORIES)[number];
@@ -29,15 +32,19 @@ type SpecialCategory = (typeof SPECIAL_CATEGORY)[number];
 type Category = MainCategory | SpecialCategory;
 
 function mapJobToCategory(job?: string | null): MainCategory {
-  if (MAIN_CATEGORIES.includes(job as MainCategory)) {
-    return job as MainCategory;
+  const v = String(job ?? "").trim();
+  // legacy → new name
+  if (v === "광고") return "광고업체";
+  if (MAIN_CATEGORIES.includes(v as MainCategory)) {
+    return v as MainCategory;
   }
-  return "광고";
+  return "광고업체";
 }
 export default function AdScreen() {
   const [isLogin, setIsLogin] = useState(false);
   const [username, setUsername] = useState<string | null>(null);
-  const [activeCategory, setActiveCategory] = useState<MainCategory>("광고");
+  const [categoryIndex, setCategoryIndex] = useState(0);
+  const activeCategory = MAIN_CATEGORIES[categoryIndex];
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -45,7 +52,7 @@ export default function AdScreen() {
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const loadingMoreRef = useRef(false);
   const insets = useSafeAreaInsets();
-  const scrollRef = useRef<Animated.ScrollView | null>(null);
+  const scrollRef = useRef<any>(null);
   const scrollY = useRef(new Animated.Value(0)).current;
   const [contentHeight, setContentHeight] = useState(1);
   const [layoutHeight, setLayoutHeight] = useState(1);
@@ -116,9 +123,9 @@ export default function AdScreen() {
     }
   }, [cursor, hasMore]);
 
-
-  const filteredItems = items.filter(
-    (p) => mapJobToCategory(p.job_industry) === activeCategory
+  const filteredItems = React.useMemo(
+    () => items.filter((p) => mapJobToCategory(p.job_industry) === activeCategory),
+    [items, activeCategory]
   );
 
   // 광고글(post_type=4): 1유형-2유형 경계선 + 유형별 정렬
@@ -128,28 +135,25 @@ export default function AdScreen() {
     const type3 = filteredItems.filter((p) => p.card_type === 3);
     return [...type1, ...type2, ...type3];
   }, [filteredItems]);
-  const firstType2Index = React.useMemo(() => {
-    for (let i = 0; i < orderedFilteredItems.length; i++) {
-      if (orderedFilteredItems[i]?.card_type === 2) return i;
-    }
-    return -1;
-  }, [orderedFilteredItems]);
-  const hasType1 = React.useMemo(
-    () => orderedFilteredItems.some((p) => p.card_type === 1),
-    [orderedFilteredItems]
-  );
-  const hasType2 = firstType2Index >= 0;
 
-  const handleChangeCategory = (c: Category) => {
-    if (c === "광고하기") {
-      if (!isLogin || !username) {
-        Alert.alert("알림", "로그인이 필요합니다.");
+  const handleChangeCategory = useCallback(
+    (c: Category) => {
+      if (c === "광고하기") {
+        if (!isLogin || !username) {
+          Alert.alert("알림", "로그인이 필요합니다.");
+          return;
+        }
+        router.push("/write4");
         return;
       }
-      router.push("/write4");
-    }
-    setActiveCategory(c as MainCategory);
-  };
+      const idx = MAIN_CATEGORIES.indexOf(c as MainCategory);
+      if (idx >= 0) {
+        setCategoryIndex(idx);
+        scrollRef.current?.scrollTo?.({ y: 0, animated: true });
+      }
+    },
+    [isLogin, username]
+  );
 
   const handleSwipeCategory = useCallback(
     (e: PanGestureHandlerStateChangeEvent) => {
@@ -157,32 +161,27 @@ export default function AdScreen() {
       const { translationX, translationY } = e.nativeEvent;
 
       // 세로 스크롤 제스처는 무시
-      // - 너무 큰 임계값이면 스와이프가 "안 먹는" 느낌이 나서 감도를 조금 더 민감하게 조정
-      const MIN_SWIPE_X = 38; // px
-      const HORIZONTAL_DOMINANCE_RATIO = 1.05; // x가 y보다 충분히 커야 스와이프로 판정
+      // 감도 개선: 조금 더 쉽게 좌/우 스와이프로 판정
+      const MIN_SWIPE_X = 30; // px (기존 38)
+      const HORIZONTAL_DOMINANCE_RATIO = 0.9; // x가 y보다 어느 정도만 크면 스와이프로 판정 (기존 1.05)
       if (Math.abs(translationX) < MIN_SWIPE_X) return;
       if (Math.abs(translationX) < Math.abs(translationY) * HORIZONTAL_DOMINANCE_RATIO) return;
 
-      const idx = MAIN_CATEGORIES.indexOf(activeCategory);
-      if (idx < 0) return;
+      setCategoryIndex((prev) => {
+        const len = MAIN_CATEGORIES.length;
+        let next = prev;
+        if (translationX < 0) next = Math.min(len - 1, prev + 1); // left swipe => next
+        else next = Math.max(0, prev - 1); // right swipe => prev
 
-      // 왼쪽으로 스와이프: 다음 카테고리
-      if (translationX < 0) {
-        if (idx < MAIN_CATEGORIES.length - 1) {
-          setActiveCategory(MAIN_CATEGORIES[idx + 1]);
+        if (next !== prev) {
           scrollRef.current?.scrollTo?.({ y: 0, animated: true });
         }
-        return;
-      }
-
-      // 오른쪽으로 스와이프: 이전 카테고리
-      if (idx > 0) {
-        setActiveCategory(MAIN_CATEGORIES[idx - 1]);
-        scrollRef.current?.scrollTo?.({ y: 0, animated: true });
-      }
+        return next;
+      });
     },
-    [activeCategory]
+    []
   );
+
   interface CategoryTabsProps {
     active: Category;
     onChange: (c: Category) => void;
@@ -192,54 +191,51 @@ export default function AdScreen() {
     return (
       <View style={styles.tabsWrapper}>
         <View style={styles.tabsRow}>
-            {MAIN_CATEGORIES.map((c) => {
-              const isActive = c === active;
-              return (
-                <TouchableOpacity
-                  key={c}
-                  style={[styles.mainTab, isActive && styles.mainTabActive]}
-                  onPress={() => onChange(c)}
-                >
-                  <Text style={[styles.mainTabText, isActive && styles.mainTabTextActive]}>
-                    {c}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
+          {MAIN_CATEGORIES.map((c) => {
+            const isActive = c === active;
+            return (
+              <TouchableOpacity
+                key={c}
+                style={[styles.mainTab, isActive && styles.mainTabActive]}
+                onPress={() => onChange(c)}
+              >
+                <Text style={[styles.mainTabText, isActive && styles.mainTabTextActive]}>
+                  {c}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
 
           {/* 광고등록 버튼 */}
           <TouchableOpacity
             style={styles.specialTabItem}
             onPress={() => onChange(SPECIAL_CATEGORY)}
           >
-            <Text style={{
-              color: "#FF8A3D",
-              fontWeight: "bold",
-              fontSize: 16,
-            }}>
+            <Text
+              style={{
+                color: "#FF8A3D",
+                fontWeight: "bold",
+                fontSize: 16,
+              }}
+            >
               글작성
             </Text>
           </TouchableOpacity>
-
         </View>
       </View>
     );
   }
+
   return (
     <View style={styles.container}>
-      <CategoryTabs
-        active={activeCategory}              // 광고 / 인테리어 / 대출 중 하나
-        onChange={handleChangeCategory}
-      />
+      <CategoryTabs active={activeCategory} onChange={handleChangeCategory} />
 
-
-      {/* 스크롤 전체 영역 */}
+      {/* 프리뷰/슬라이드 없이: 스와이프 시 즉시 카테고리만 변경 */}
       <PanGestureHandler
         onHandlerStateChange={handleSwipeCategory}
-        // 가로 이동은 더 민감하게(작은 슬라이딩에도 반응),
-        // 세로 스크롤은 쉽게 넘겨주기(스크롤과 충돌 최소화)
-        activeOffsetX={[-10, 10]}
-        failOffsetY={[-12, 12]}
+        // 스와이프가 더 잘 "먹게" 조정
+        activeOffsetX={[-8, 8]}
+        failOffsetY={[-18, 18]}
       >
         <Animated.View style={styles.scroll}>
           <Animated.ScrollView
@@ -263,9 +259,6 @@ export default function AdScreen() {
             )}
             scrollEventThrottle={16}
           >
-
-
-            {/* 광고 카드 리스트 */}
             {loading && items.length === 0 ? (
               <ActivityIndicator style={{ marginTop: 20 }} />
             ) : (
@@ -273,26 +266,9 @@ export default function AdScreen() {
                 data={orderedFilteredItems}
                 keyExtractor={(item) => String(item.id)}
                 scrollEnabled={false}
-                renderItem={({ item, index }) => (
+                renderItem={({ item }) => (
                   <View>
-                    {hasType1 && hasType2 && index === firstType2Index ? (
-                      <View
-                        style={{
-                          height: 2,
-                          backgroundColor: "#000",
-                          marginHorizontal: 10,
-                          marginTop: 10,
-                          marginBottom: -4,
-                          borderRadius: 2,
-                        }}
-                      />
-                    ) : null}
-
-                    {item.card_type === 3 ? (
-                      <AdCardTitleOnly item={item} />
-                    ) : (
-                      <AdCardSlim item={item} />
-                    )}
+                    {item.card_type === 3 ? <AdCardTitleOnly item={item} /> : <AdCardSlim item={item} />}
                   </View>
                 )}
                 ListFooterComponent={
@@ -359,11 +335,6 @@ function AdCardSlim({ item }: AdCardProps) {
     ? { uri: item.image_url }
     : require("../assets/images/brend1.png");
 
-  const tags: string[] = [];
-  if (item.job_industry) tags.push(item.job_industry);
-  if (item.province && item.city) tags.push(`${item.province} ${item.city}`);
-  if (item.highlight_content) tags.push("현장 한마디");
-
   return (
     <TouchableOpacity
       style={styles.cardSlim}
@@ -378,12 +349,15 @@ function AdCardSlim({ item }: AdCardProps) {
       <Image source={source} style={styles.cardSlimImage} />
 
       <View style={styles.cardSlimContent}>
+        {!!item.company_agency && (
+          <Text style={styles.cardAgency} numberOfLines={1}>
+            {item.company_agency}
+          </Text>
+        )}
 
         <Text style={styles.cardTitle} numberOfLines={1}>
           {item.title}
         </Text>
-
-
 
       </View>
     </TouchableOpacity>
@@ -404,8 +378,8 @@ const styles = StyleSheet.create({
     marginTop: 14,
     marginHorizontal: 10,
     backgroundColor: "white",
-    borderWidth: 1,
-    borderColor: "#000",
+    borderWidth: 0,
+    borderColor: "transparent",
     borderRadius: 14,
     overflow: "hidden",
     elevation: 2,
@@ -427,8 +401,8 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     paddingHorizontal: 14,
     backgroundColor: "white",
-    borderWidth: 1,
-    borderColor: "#000",
+    borderWidth: 0,
+    borderColor: "transparent",
     borderRadius: 12,
     elevation: 1,
     justifyContent: "center",

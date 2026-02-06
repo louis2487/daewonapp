@@ -1,19 +1,17 @@
 import { router } from "expo-router";
-import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    Animated,
-    RefreshControl,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  Animated,
+  RefreshControl,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import AdminUsers from "../components/AdminUsers";
 import ScrollNavigator from "../components/ScrollNavigator";
-import { Post, Posts, StatusType } from "../lib/api";
+import { Auth, Post, Posts, StatusType } from "../lib/api";
 import { getSession } from "../utils/session";
 
 const STATUS_TABS: (StatusType | "all")[] = ["all", "published", "closed"];
@@ -32,6 +30,7 @@ export default function MyPage() {
   };
 
   const [me, setMe] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [tab, setTab] = useState<(StatusType | "all")>("all");
   const [items, setItems] = useState<Post[]>([]);
   const [cursor, setCursor] = useState<string | undefined>(undefined);
@@ -59,6 +58,21 @@ export default function MyPage() {
       setMe(s.username);
     })();
   }, []);
+
+  useEffect(() => {
+    (async () => {
+      if (!me) {
+        setIsAdmin(false);
+        return;
+      }
+      try {
+        const res = await Auth.getMyPageSummary(me);
+        setIsAdmin(res.status === 0 && !!res.admin_acknowledged);
+      } catch {
+        setIsAdmin(false);
+      }
+    })();
+  }, [me]);
 
 const fetchList = useCallback(
   async (reset = false) => {
@@ -180,12 +194,6 @@ const fetchList = useCallback(
       </Text>
 
       <View style={{ flexDirection: "row", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
-        <ActionBtn
-          label="게시"
-          onPress={() => onPublish(item)}
-          disabled={item.status === "published"}
-          colors={colors}
-        />
         <ActionBtn label="수정" onPress={() => onEdit(item)} colors={colors} />
         <ActionBtn
           label="마감"
@@ -193,7 +201,13 @@ const fetchList = useCallback(
           disabled={item.status === "closed"}
           colors={colors}
         />
-        <ActionBtn label="삭제" danger onPress={() => onDelete(item)} colors={colors} />
+        <ActionBtn
+          label="게시"
+          onPress={() => onPublish(item)}
+          disabled={item.status === "published"}
+          colors={colors}
+        />
+       {/*  <ActionBtn label="삭제" danger onPress={() => onDelete(item)} colors={colors} /> */}
       </View>
     </View>
   );
@@ -210,7 +224,6 @@ const fetchList = useCallback(
             colors={colors}
           />
         ))}
-        {me === "Admin" && <AdminUsers />}
       </View>
 
       <Animated.FlatList

@@ -42,6 +42,14 @@ function formatNumberWithComma(value: unknown): string {
   return new Intl.NumberFormat("ko-KR").format(n);
 }
 
+function formatListPreview(items: string[], maxItems = 6): string {
+  const arr = (items || []).map((s) => String(s || "").trim()).filter(Boolean);
+  if (arr.length === 0) return "-";
+  const head = arr.slice(0, maxItems).join(", ");
+  if (arr.length <= maxItems) return head;
+  return `${head} 외 ${arr.length - maxItems}개`;
+}
+
 function formatKoreanPhone(value: unknown): string {
   const raw = String(value ?? "").trim();
   if (!raw) return "-";
@@ -111,6 +119,12 @@ export default function AdminUserDetailReadonlyScreen() {
   const restrictions: { post_type: number; restricted_until: string | null }[] = Array.isArray(data?.restrictions)
     ? data.restrictions
     : [];
+  const referredItems: Array<{
+    id: number;
+    referred_username: string;
+    referred_referral_code?: string | null;
+    created_at: string | null;
+  }> = Array.isArray(data?.referred_items) ? data.referred_items : [];
   const postItems = (data?.post_items ?? null) as
     | {
         type1: Array<{ id: number; title: string; created_at: string | null; status?: string | null }>;
@@ -118,6 +132,14 @@ export default function AdminUserDetailReadonlyScreen() {
         type4: Array<{ id: number; title: string; created_at: string | null; status?: string | null }>;
       }
     | null;
+
+  const referredByLabel = useMemo(() => {
+    const name = String(user?.referred_by_username ?? "").trim();
+    if (name) return name;
+    const id = user?.referred_by_user_id;
+    if (typeof id === "number" && Number.isFinite(id)) return `ID ${id}`;
+    return "-";
+  }, [user?.referred_by_username, user?.referred_by_user_id]);
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background, padding: 16 }}>
@@ -151,7 +173,8 @@ export default function AdminUserDetailReadonlyScreen() {
 
           <Card title="추천">
             <Row label="추천인코드" value={String(user?.referral_code ?? "-")} />
-            <Row label="추천한 회원 수" value={String(user?.referral_count ?? 0)} />
+            <Row label="추천한 사람" value={referredByLabel} />
+            <Row label="추천인 수" value={`${formatNumberWithComma(user?.referral_count ?? 0)}명`} />
           </Card>
 
           <Card title="제재(작성 제한)">

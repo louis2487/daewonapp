@@ -1,10 +1,10 @@
+import { Auth } from "@/lib/api";
 import type { RootState } from "@/store";
 import { Province, setRegions } from "@/store/regionSlice";
+import { getSession } from "@/utils/session";
 import { Ionicons } from '@expo/vector-icons';
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
-import { Auth } from "@/lib/api";
-import { getSession } from "@/utils/session";
 
 import React, { useMemo, useState } from "react";
 import { Alert, Pressable, Text, View } from "react-native";
@@ -301,10 +301,10 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, open
             }}
           >
             <Ionicons
-              name="star"
+              name="options-outline"
               size={TAB_ICON_SIZE}
               color="white"
-              style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE,marginTop: 0 }}
+              style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE, marginTop: 0 }}
             />
           </View>
           <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
