@@ -3,13 +3,16 @@ import {
     Animated,
     Dimensions,
     Image,
+    Pressable,
     SafeAreaView,
     Text,
     View,
 } from "react-native";
 import { Card } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import type { Post } from "../../lib/api";
+import { router } from "expo-router";
+import { getSession } from "@/utils/session";
+import { Auth, type Post } from "../../lib/api";
 import BusinessIddPicker from "../BusinessIdPicker";
 
 import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
@@ -68,6 +71,49 @@ export default function IdPostCard4({ post }: Props) {
     [contentHeight, layoutHeight]
   );
 
+  // 수정 권한: (관리자) 또는 (작성자 본인)
+  const [me, setMe] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+  const [canEdit, setCanEdit] = useState(false);
+
+  useEffect(() => {
+    (async () => {
+      const s = await getSession();
+      if (!s.isLogin || !s.username) {
+        setMe(null);
+        setIsAdmin(false);
+        return;
+      }
+      setMe(s.username);
+    })();
+  }, []);
+
+  useEffect(() => {
+    (async () => {
+      if (!me) {
+        setIsAdmin(false);
+        return;
+      }
+      try {
+        const res = await Auth.getMyPageSummary(me);
+        setIsAdmin(res.status === 0 && !!res.admin_acknowledged);
+      } catch {
+        setIsAdmin(false);
+      }
+    })();
+  }, [me]);
+
+  useEffect(() => {
+    const author = (post as any)?.author?.username
+      ? String((post as any).author.username)
+      : null;
+    const ok = !!me && (isAdmin || (!!author && me === author));
+    setCanEdit(ok);
+  }, [me, isAdmin, post]);
+
+  const ACTION_BAR_HEIGHT = 56;
+  const actionBarHeight = canEdit ? ACTION_BAR_HEIGHT : 0;
+
   const colors = {
     // write4.tsx와 동일 톤
     background: "#E5C196",
@@ -106,7 +152,7 @@ export default function IdPostCard4({ post }: Props) {
       <Animated.ScrollView
         ref={scrollRef}
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: 120 + actionBarHeight + insets.bottom }}
         showsVerticalScrollIndicator={false}
         onContentSizeChange={(_, h) => setContentHeight(h)}
         onLayout={(e) => setLayoutHeight(e.nativeEvent.layout.height)}
@@ -385,28 +431,66 @@ export default function IdPostCard4({ post }: Props) {
             zoom: 15,
           }}
         />
-
-        {/* 커스텀 스크롤(우측 스크롤바 + 상/하 이동 버튼) */}
-        <ScrollNavigator
-          scrollY={scrollY}
-          getMetrics={getMetrics}
-          rightOffset={0}
-          onTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
-          onBottom={() =>
-            scrollRef.current?.scrollTo({
-              y: Math.max(contentHeight - layoutHeight, 0),
-              animated: true,
-            })
-          }
-          bottomOffset={insets.bottom + 8}
-          topOffset={0}
-          trackOpacity={0.22}
-          thumbOpacity={0.9}
-          thumbColor="#FF0000"
-          barWidth={4}
-        />
-
       </Animated.ScrollView>
+
+      {/* 커스텀 스크롤(우측 스크롤바 + 상/하 이동 버튼) - ScrollView 밖에서 고정 */}
+      <ScrollNavigator
+        scrollY={scrollY}
+        getMetrics={getMetrics}
+        rightOffset={0}
+        onTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+        onBottom={() =>
+          scrollRef.current?.scrollTo({
+            y: Math.max(Math.ceil(contentHeight - layoutHeight), 0),
+            animated: true,
+          })
+        }
+        bottomOffset={actionBarHeight + insets.bottom + 8}
+        topOffset={0}
+        trackOpacity={0.22}
+        thumbOpacity={0.9}
+        thumbColor="#FF0000"
+        barWidth={4}
+        showButtons={true}
+      />
+
+      {/* 하단 액션바: 광고 상세는 "수정"만 구현 */}
+      {canEdit ? (
+        <View
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: ACTION_BAR_HEIGHT + insets.bottom,
+            paddingBottom: insets.bottom,
+            backgroundColor: colors.card,
+            borderTopWidth: 1,
+            borderTopColor: "#000",
+            paddingHorizontal: 12,
+            justifyContent: "center",
+          }}
+        >
+          <Pressable
+            onPress={() => router.push({ pathname: "/write4", params: { id: String(post.id) } })}
+            style={({ pressed }) => ({
+              width: "100%",
+              height: 40,
+              borderRadius: 10,
+              borderWidth: 1,
+              borderColor: "#000",
+              alignItems: "center",
+              justifyContent: "center",
+              backgroundColor: colors.primary,
+              opacity: pressed ? 0.85 : 1,
+            })}
+          >
+            <Text style={{ color: "white", fontWeight: "800", letterSpacing: 2, fontSize: 16 }}>
+              수  정
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }

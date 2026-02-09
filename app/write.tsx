@@ -1,6 +1,7 @@
 import RegionSelectModal from "@/components/RegionSelectModal";
 import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 import { useFocusEffect } from "@react-navigation/native";
+import { Asset } from "expo-asset";
 import * as FileSystem from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
@@ -97,6 +98,10 @@ const comma = (value: string) => {
   if (!digits) return "";
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 };
+
+// 이미지 미선택 시 기본 이미지
+const DEFAULT_IMAGE = require("../assets/images/Imagedefault.png");
+
 export default function PostWrite() {
   const dispatch = useDispatch();
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -179,6 +184,7 @@ export default function PostWrite() {
   // 업종 모달 사용 위한 상태
   const [industryModalVisible, setIndustryModalVisible] = useState(false);
   const [industryTempSelected, setIndustryTempSelected] = useState<Set<string>>(new Set()); // 임시 선택 저장
+  const [otherIndustryName, setOtherIndustryName] = useState(""); // 업종(기타) 직접 입력
 
   // 모집 항목(요구사항 배치)
   // 1줄: 총괄 / 본부장 / 팀장 / 팀원
@@ -831,7 +837,26 @@ export default function PostWrite() {
 
       let imageUrl: string | undefined;
 
-      if (imageUri && !imageUri.startsWith("http")) {
+      if (!imageUri) {
+        // 기본 이미지도 서버에 업로드해서 image_url로 저장
+        const asset = Asset.fromModule(DEFAULT_IMAGE);
+        try {
+          await asset.downloadAsync();
+        } catch {
+          // ignore (asset.uri가 바로 사용 가능할 수 있음)
+        }
+        const uri = asset.localUri ?? asset.uri;
+        const b64 = await FileSystem.readAsStringAsync(uri, { encoding: "base64" });
+        const upload = await fetch("https://api.smartgauge.co.kr/upload/base64", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ filename: `default_${Date.now()}.png`, base64: b64 }),
+        });
+        const data = await upload.json();
+        imageUrl = data.url;
+      } else if (imageUri && !imageUri.startsWith("http")) {
         const b64 = await FileSystem.readAsStringAsync(imageUri, { encoding: "base64" });
         const upload = await fetch("https://api.smartgauge.co.kr/upload/base64", {
           method: "POST",
@@ -1050,26 +1075,26 @@ export default function PostWrite() {
           scrollEventThrottle={16}
         >
 
-          <Text style={{ fontSize: 18, fontWeight: "bold", marginBottom: 10, color: colors.text }}>
-          구인등록은 하루 1회 가능합니다.
+          <Text style={{ fontSize: 18, fontWeight: "bold", marginBottom: 10, color: "#666" }}>
+            ※ 구인등록은 하루 1회 가능합니다.
           </Text>
 
           {/* 소개 이미지 */}
           <View>
             <Text style={[label, { marginBottom: 12, marginTop: 10 }]}>소개 이미지</Text>
-            {imageUri && (
-              <View style={{ marginBottom: 8 }}>
-                <Image
-                  source={{ uri: imageUri }}
-                  style={{
-                    width: "100%",
-                    height: 180,
-                    borderRadius: 12,
-                  }}
-                  resizeMode="cover"
-                />
+            <View style={{ marginBottom: 8 }}>
+              <Image
+                source={imageUri ? { uri: imageUri } : DEFAULT_IMAGE}
+                style={{
+                  width: "100%",
+                  height: imageUri ? 180 : 260,
+                  borderRadius: 12,
+                }}
+                resizeMode="cover"
+              />
 
-                {/* X 버튼 */}
+              {/* X 버튼: 사용자가 선택한 이미지가 있을 때만 */}
+              {imageUri ? (
                 <TouchableOpacity
                   onPress={() => setImageUri(null)}
                   style={{
@@ -1086,8 +1111,8 @@ export default function PostWrite() {
                 >
                   <Text style={{ color: "#fff", fontSize: 18, fontWeight: "bold" }}>×</Text>
                 </TouchableOpacity>
-              </View>
-            )}
+              ) : null}
+            </View>
             <TouchableOpacity
               onPress={pickImage}
               style={{
@@ -1099,7 +1124,7 @@ export default function PostWrite() {
                 justifyContent: "center",
               }}
             >
-              <Text style={{ color: "#fff", fontWeight: "bold" }}>사진을 올려주세요. ( 클 릭 ) </Text>
+              <Text style={{ color: "#fff", fontWeight: "bold" }}>이미지를 선택해주세요. ( 클 릭 ) </Text>
             </TouchableOpacity>
           </View>
 
@@ -1160,7 +1185,24 @@ export default function PostWrite() {
             <Text style={label}>업종</Text>
             <TouchableOpacity
               onPress={() => {
-                setIndustryTempSelected(new Set(selectedIndustries)); // 현재 선택 복사
+                // 현재 선택 복사 + "기타(직접입력)" 복원
+                const current = new Set(selectedIndustries);
+                const presetSet = new Set(INDUSTRY_ITEMS as unknown as string[]);
+
+                // 기존 저장값에 "기타"가 문자열로 들어간 레거시 케이스도 지원
+                const hasLegacyEtc = current.has("기타");
+
+                // 프리셋 목록에 없는 값은 "직접 입력 업종"으로 간주(첫 1개만)
+                const custom = Array.from(current).find((v) => v && !presetSet.has(v));
+                setOtherIndustryName(custom ? String(custom) : "");
+
+                const nextTemp = new Set<string>();
+                for (const v of current) {
+                  if (presetSet.has(v) && v !== "기타") nextTemp.add(v);
+                }
+                if (hasLegacyEtc || !!custom) nextTemp.add("기타");
+
+                setIndustryTempSelected(nextTemp);
                 setIndustryModalVisible(true);
               }}
               style={{
@@ -1238,6 +1280,7 @@ export default function PostWrite() {
                             const next = new Set(prev);
                             if (next.has(industry)) {
                               next.delete(industry);
+                              if (industry === "기타") setOtherIndustryName("");
                             } else {
                               next.add(industry);
                             }
@@ -1275,6 +1318,35 @@ export default function PostWrite() {
                   })}
                 </View>
 
+                {/* 기타 선택 시 직접 입력 */}
+                {industryTempSelected.has("기타") && (
+                  <View style={{ marginTop: 10 }}>
+                    <Text style={{ fontSize: 13, fontWeight: "700", color: colors.text, marginBottom: 6 }}>
+                      기타 업종 직접입력
+                    </Text>
+                    <TextInput
+                      value={otherIndustryName}
+                      onChangeText={setOtherIndustryName}
+                      placeholder="예) 공장, 물류센터, 연립/빌라..."
+                      placeholderTextColor={placeholder}
+                      style={[
+                        inputStyle,
+                        {
+                          borderWidth: 1,
+                          borderColor: colors.border,
+                          borderRadius: 10,
+                          paddingVertical: 10,
+                          paddingHorizontal: 12,
+                          backgroundColor: "#fff",
+                        },
+                      ]}
+                    />
+                    <Text style={{ fontSize: 12, color: colors.subText, marginTop: 6 }}>
+                      쉼표(,)는 저장 시 공백으로 변환됩니다.
+                    </Text>
+                  </View>
+                )}
+
                 {/* 버튼 */}
                 <View style={{ flexDirection: "row", justifyContent: "flex-end", marginTop: 12, gap: 8 }}>
                   <Pressable
@@ -1291,7 +1363,24 @@ export default function PostWrite() {
                   </Pressable>
                   <Pressable
                     onPress={() => {
-                      setSelectedIndustries(new Set(industryTempSelected));
+                      // "기타"는 화면용 토글. 저장은 직접 입력값으로 치환
+                      const picked = new Set(industryTempSelected);
+                      const next = new Set<string>();
+                      for (const v of picked) {
+                        if (v && v !== "기타") next.add(v);
+                      }
+
+                      if (picked.has("기타")) {
+                        const customRaw = (otherIndustryName || "").trim();
+                        const custom = customRaw.replace(/,/g, " ").trim();
+                        if (!custom) {
+                          Alert.alert("알림", "기타 업종을 입력해 주세요.");
+                          return;
+                        }
+                        next.add(custom);
+                      }
+
+                      setSelectedIndustries(next);
                       setIndustryModalVisible(false);
                     }}
                     style={{
@@ -1323,7 +1412,7 @@ export default function PostWrite() {
               }}
               onPress={() => setRegionModalVisible(true)}
             >
-              <Text style={{ fontSize: 14, color: colors.text }}>
+              <Text style={{ fontSize: 14, color: selectedRegion ? colors.text : placeholder }}>
                 {selectedRegion
                   ? `${selectedRegion.province} ${selectedRegion.city}`
                   : "지역을 선택하세요"}
@@ -1365,7 +1454,6 @@ export default function PostWrite() {
                       }}
                     >
                       <Text style={{ color: active ? "#fff" : colors.text, fontWeight: "600" }}>
-                        {active ? "✓ " : ""}
                         {roleLabel[role]}
                       </Text>
                     </TouchableOpacity>
@@ -1491,7 +1579,6 @@ export default function PostWrite() {
                     }}
                   >
                     <Text style={{ color: active ? "#fff" : colors.text, fontWeight: "600" }}>
-                      {active ? "✓ " : ""}
                       {role}
                     </Text>
                   </TouchableOpacity>
@@ -1515,7 +1602,6 @@ export default function PostWrite() {
                     }}
                   >
                     <Text style={{ color: active ? "#fff" : colors.text, fontWeight: "600" }}>
-                      {active ? "✓ " : ""}
                       {role}
                     </Text>
                   </TouchableOpacity>
@@ -1636,22 +1722,22 @@ export default function PostWrite() {
             />
           </View>
 
-          <View>
-            <Text style={[label, { marginBottom: 12, marginTop: 10 }]}>연락처</Text>
+          <View style={{ marginTop: 10 }}>
+            <Text style={[label, { marginBottom: 12 }]}>연락처</Text>
             <TextInput
               placeholder="예) 010-1234-5678"
               placeholderTextColor={placeholder}
               value={agencyCall}
               onChangeText={(v) => setAgencyCall(mobile(v))}
               keyboardType="phone-pad"
-              style={[inputStyle, { marginBottom: 12 }]}
+              style={[inputStyle, { marginBottom: 10 }]}
             />
           </View>
 
-          <View style={{ marginTop: 15, marginBottom: 6 }}>
+          <View style={{ marginTop: 5, marginBottom: 10 }}>
             <NaverMap
-              title="근무지 주소"
-              placeholder="도로명 주소"
+              title="모델하우스 주소"
+              placeholder="주소입력 또는 지도를 터치하세요."
               address={work_address}
               lat={work_lat}
               lng={work_lng}
@@ -1660,10 +1746,10 @@ export default function PostWrite() {
             />
           </View>
 
-          <View>
+          <View style={{ marginTop: 10, marginBottom: 10 }}>
             <NaverMap
-              title="사업지 주소"
-              placeholder="도로명 주소"
+              title="현장사업지 주소"
+              placeholder="주소입력 또는 지도를 터치하세요."
               address={business_address}
               lat={business_lat}
               lng={business_lng}

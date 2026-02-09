@@ -532,7 +532,10 @@ export default function MyPagePreview() {
                         />
                         <View style={{ flex: 1 }}>
                             <Text style={{ fontSize: 14, color: colors.text }}>
-                                추천하기 (추천인코드 {summary?.referral_code || "없음"})
+                                추천하기{" "}
+                                <Text style={{ color: colors.subText }}>
+                                    (추천인코드 {summary?.referral_code || "없음"})
+                                </Text>
                             </Text>
                         </View>
                         <Ionicons
@@ -566,7 +569,8 @@ export default function MyPagePreview() {
                         />
                         <View style={{ flex: 1 }}>
                             <Text style={{ fontSize: 14, color: colors.text }}>
-                                내가 추천한 회원 ({referralCount}명)
+                                내가 추천한 회원{" "}
+                                <Text style={{ color: colors.subText }}>({referralCount}명)</Text>
                             </Text>
                         </View>
                         <Ionicons
@@ -629,7 +633,8 @@ export default function MyPagePreview() {
                         />
                         <View style={{ flex: 1 }}>
                             <Text style={{ fontSize: 14, color: colors.text }}>
-                                나의 추천인 인맥 ({referralNetworkCount}명)
+                                나의 추천인 인맥{" "}
+                                <Text style={{ color: colors.subText }}>({referralNetworkCount}명)</Text>
                             </Text>
                         </View>
                         <Ionicons name="chevron-forward" size={18} color={colors.subText} />
@@ -810,7 +815,7 @@ export default function MyPagePreview() {
                         />
                         <View style={{ flex: 1 }}>
                             <Text style={{ fontSize: 14, color: colors.text }}>
-                                내 구인글 ({mockCounts.jobs})
+                                내 구인글 <Text style={{ color: colors.subText }}>({mockCounts.jobs})</Text>
                             </Text>
                         </View>
                         <Ionicons name="chevron-forward" size={18} color={colors.subText} />
@@ -835,7 +840,7 @@ export default function MyPagePreview() {
                         />
                         <View style={{ flex: 1 }}>
                             <Text style={{ fontSize: 14, color: colors.text }}>
-                                내 수다글 ({mockCounts.talks})
+                                내 수다글 <Text style={{ color: colors.subText }}>({mockCounts.talks})</Text>
                             </Text>
                         </View>
                         <Ionicons name="chevron-forward" size={18} color={colors.subText} />
@@ -860,7 +865,7 @@ export default function MyPagePreview() {
                         />
                         <View style={{ flex: 1 }}>
                             <Text style={{ fontSize: 14, color: colors.text }}>
-                                내 광고글 ({mockCounts.ads})
+                                내 광고글 <Text style={{ color: colors.subText }}>({mockCounts.ads})</Text>
                             </Text>
                         </View>
                         <Ionicons name="chevron-forward" size={18} color={colors.subText} />
@@ -885,7 +890,7 @@ export default function MyPagePreview() {
                         />
                         <View style={{ flex: 1 }}>
                             <Text style={{ fontSize: 14, color: colors.text }}>
-                                내 문의글 ({mockCounts.inquiries})
+                                내 문의글 <Text style={{ color: colors.subText }}>({mockCounts.inquiries})</Text>
                             </Text>
                         </View>
                         <Ionicons name="chevron-forward" size={18} color={colors.subText} />
@@ -1273,7 +1278,7 @@ export default function MyPagePreview() {
                             />
                             <View style={{ flex: 1 }}>
                                 <Text style={{ fontSize: 14, color: colors.text }}>
-                                    회원 관리 (관리자용)
+                                    회원 관리 <Text style={{ color: colors.subText }}>(관리자용)</Text>
                                 </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={18} color={colors.subText} />
@@ -1397,7 +1402,7 @@ export default function MyPagePreview() {
                             />
                             <View style={{ flex: 1 }}>
                                 <Text style={{ fontSize: 14, color: colors.text }}>
-                                    회원 관리 (오너용)
+                                    회원 관리 <Text style={{ color: colors.subText }}>(오너용)</Text>
                                 </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={18} color={colors.subText} />

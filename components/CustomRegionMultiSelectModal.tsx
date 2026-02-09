@@ -431,7 +431,7 @@ export default function CustomRegionMultiSelectModal({
                         selected && styles.rowSelected,
                       ]}
                     >
-                      <Text style={[styles.rowText, active && styles.rowTextActive]}>
+                      <Text style={[styles.rowText, active && styles.rowTextActive, selected && styles.rowTextSelected]}>
                         {p}
                         {p !== "전체" && count > 0 ? ` (${count})` : ""}
                       </Text>
@@ -454,7 +454,7 @@ export default function CustomRegionMultiSelectModal({
                       onPress={() => toggle(activeProvince, c)}
                       style={[styles.row, selected && styles.rowSelected]}
                     >
-                      <Text style={styles.rowText}>{c}</Text>
+                      <Text style={[styles.rowText, selected && styles.rowTextSelected]}>{c}</Text>
                     </Pressable>
                   );
                 })}
@@ -535,7 +535,7 @@ const makeStyles = () =>
     chipText: {
       fontSize: 12,
       fontWeight: "800",
-      color: "#111",
+      color: "#4A6CF7",
     },
     chipX: {
       fontSize: 16,
@@ -573,18 +573,21 @@ const makeStyles = () =>
       borderBottomColor: "#f0f0f0",
     },
     rowActive: {
-      backgroundColor: "#f5f7ff",
+      backgroundColor: "#4A6CF7",
     },
     rowSelected: {
-      backgroundColor: "#e8efff",
+      backgroundColor: "#4A6CF7",
     },
     rowText: {
       fontSize: 13,
       color: "#111",
       fontWeight: "700",
     },
+    rowTextSelected: {
+      color: "#fff",
+    },
     rowTextActive: {
-      color: "#1f3cff",
+      color: "#fff",
     },
     footer: {
       marginTop: 12,

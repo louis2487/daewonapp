@@ -4,15 +4,15 @@ import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ScrollView as RNScrollView } from "react-native";
 import {
-    Animated,
-    Dimensions,
-    Image,
-    Linking,
-    Modal,
-    Pressable,
-    SafeAreaView,
-    Text,
-    View,
+  Animated,
+  Dimensions,
+  Image,
+  Linking,
+  Modal,
+  Pressable,
+  SafeAreaView,
+  Text,
+  View,
 } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { Card } from "react-native-paper";
@@ -627,7 +627,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
                   color: colors.text,
                 }}
               >
-                근무지 주소
+                모델하우스 주소
               </Text>
 
               <NaverMap
@@ -660,7 +660,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
                   color: colors.text,
                 }}
               >
-                사업지 주소
+                현장사업지 주소
               </Text>
 
               <NaverMap
@@ -733,17 +733,19 @@ export default function Postcard_detail({ post }: { post: Post }) {
                     >
                       <Text
                         style={{
-                          fontSize: 48,
+                          fontSize: 40,
+                          lineHeight: 44,
                           fontWeight: "900",
-                          color: "rgba(255,255,255,0.32)",
-                          transform: [{ rotate: "-20deg" }],
+                          color: "rgba(255,255,255,0.85)",
+                          textAlign: "center",
+                        
                           textShadowColor: "rgba(0,0,0,0.38)",
                           textShadowOffset: { width: 1, height: 1 },
                           textShadowRadius: 4,
                           includeFontPadding: false,
                         }}
                       >
-                        분양프로
+                        {"분양\n프로"}
                       </Text>
                     </View>
                   </View>
@@ -909,17 +911,18 @@ function DynamicImage({ uri, onPress }: { uri: string; onPress?: (e: any) => voi
         >
           <Text
             style={{
-              fontSize: Math.max(28, Math.floor(cardWidth * 0.12)),
-              fontWeight: "900",
-              color: "rgba(255,255,255,0.32)",
-              transform: [{ rotate: "-20deg" }],
+              fontSize: Math.max(22, Math.floor(cardWidth * 0.09)),
+              lineHeight: Math.ceil(Math.max(22, Math.floor(cardWidth * 0.09)) * 1.06),
+              fontWeight: "300",
+              color: "rgba(255,255,255,0.55)",
+              textAlign: "center",
               textShadowColor: "rgba(0,0,0,0.38)",
               textShadowOffset: { width: 1, height: 1 },
               textShadowRadius: 4,
               includeFontPadding: false,
             }}
           >
-            분양프로
+            {"분양\n프로"}
           </Text>
         </View>
       </View>

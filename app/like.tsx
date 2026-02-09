@@ -27,11 +27,20 @@ export default function LikedPostsScreen() {
   const HEADER_COLOR = "#2F6BFF";
   // list.tsx 파란띠 텍스트 기준
   const HEADER_FONT_SIZE = 13;
-  const HEADER_FONT_WEIGHT = "600" as const;
+  const HEADER_FONT_WEIGHT = "800" as const;
+  const HEADER_LINE_HEIGHT = Math.ceil(HEADER_FONT_SIZE * 1.25);
 
   const HeaderText = (
     <Text
-      style={{ color: "#fff", fontWeight: HEADER_FONT_WEIGHT, fontSize: HEADER_FONT_SIZE }}
+      style={{
+        fontSize: HEADER_FONT_SIZE,
+        lineHeight: HEADER_LINE_HEIGHT,
+        color: "#FFFFFF",
+        fontWeight: HEADER_FONT_WEIGHT,
+        textAlign: "center",
+        zIndex: 2,
+        includeFontPadding: false,
+      }}
       numberOfLines={1}
       ellipsizeMode="tail"
     >

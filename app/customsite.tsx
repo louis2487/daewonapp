@@ -75,14 +75,14 @@ export default function CustomSiteSettingsScreen() {
         "아파트",
         "상가",
         "오피스",
-        "지식산업센터",
         "오피스텔",
-        "레지던스",
-        "타운하우스",
-        "토지",
         "도시형생활주택",
+        "레지던스",
         "호텔",
         "리조트",
+        "지식산업센터",
+        "타운하우스",
+        "토지",
         "기타",
       ] as const,
     []
@@ -279,7 +279,7 @@ export default function CustomSiteSettingsScreen() {
                       paddingHorizontal: 6,
                       alignItems: "center",
                       justifyContent: "center",
-                      backgroundColor: active ? "#E8EFFF" : "#FFFFFF",
+                      backgroundColor: active ? colors.primary : "#FFFFFF",
                       borderRightWidth: lastCol ? 0 : 1,
                       borderRightColor: colors.border,
                     }}
@@ -289,7 +289,7 @@ export default function CustomSiteSettingsScreen() {
                       ellipsizeMode="tail"
                       adjustsFontSizeToFit
                       minimumFontScale={0.8}
-                      style={{ fontWeight: "900", color: "#111", fontSize: 13 }}
+                      style={{ fontWeight: "900", color: active ? "#fff" : "#111", fontSize: 13 }}
                     >
                       {v}
                     </Text>
@@ -316,31 +316,42 @@ export default function CustomSiteSettingsScreen() {
         onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], { useNativeDriver: false })}
         scrollEventThrottle={16}
       >
-        {/* 제목 텍스트(헤더 바 제거) */}
-        <Text style={{ color: colors.text, fontSize: 18, fontWeight: "900", textAlign: "center" }}>
-          맞춤현장 설정
-        </Text>
-
-        {/* 지역 → 업종 → 모집 순서 */}
-        <View style={{ padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}>
-          <Text style={{ color: colors.text, fontSize: 15, fontWeight: "900" }}>지역 (복수 선택)</Text>
-
-          {/* 칸막이 표(6칸 x 3줄) */}
+        {/* 지역 / 업종 / 모집 / 저장하기: 하나의 카드로 묶음 */}
+        <View
+          style={{
+            padding: 14,
+            borderRadius: 14,
+            borderWidth: 1,
+            borderColor: colors.border,
+            backgroundColor: "#fff",
+          }}
+        >
+          {/* 지역 */}
+          <Text style={{ color: colors.text, fontSize: 15, fontWeight: "900" }}>
+            지역{" "}
+            <Text style={{ color: colors.subText, fontSize: 10, fontWeight: "500" }}>
+              (복수선택 가능 / 미선택시 모두 선택됨)
+            </Text>
+          </Text>
           <TableGrid
             items={REGION_OPTIONS}
             columns={6}
             isActive={(v) => (v === "전국" ? hasNationwide : selectedProvinces.includes(v))}
             onToggle={(v) => toggleRegion(v)}
           />
-        </View>
 
-        <View style={{ padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}>
-          <Text style={{ color: colors.text, fontSize: 15, fontWeight: "900" }}>업종 (복수 선택)</Text>
+          <View style={{ marginTop: 14, height: 1, backgroundColor: "rgba(0,0,0,0.12)" }} />
 
-          {/* 칸막이 표(4칸 x 3줄) */}
+          {/* 업종 */}
+          <Text style={{ marginTop: 14, color: colors.text, fontSize: 15, fontWeight: "900" }}>
+            업종{" "}
+            <Text style={{ color: colors.subText, fontSize: 10, fontWeight: "500" }}>
+              (복수선택 가능 / 미선택시 모두 선택됨)
+            </Text>
+          </Text>
           <TableGrid
             items={INDUSTRY_OPTIONS}
-            columns={4}
+            columns={3}
             isActive={(v) => industries.includes(v)}
             onToggle={(v) => toggleIndustry(v)}
           />
@@ -358,11 +369,16 @@ export default function CustomSiteSettingsScreen() {
               </View>
             </View>
           )}
-        </View>
 
-        <View style={{ padding: 14, borderRadius: 14, borderWidth: 1, borderColor: colors.border, backgroundColor: colors.card }}>
-          <Text style={{ color: colors.text, fontSize: 15, fontWeight: "900" }}>모집 (복수 선택)</Text>
+          <View style={{ marginTop: 14, height: 1, backgroundColor: "rgba(0,0,0,0.12)" }} />
 
+          {/* 모집 */}
+          <Text style={{ marginTop: 14, color: colors.text, fontSize: 15, fontWeight: "900" }}>
+            모집{" "}
+            <Text style={{ color: colors.subText, fontSize: 10, fontWeight: "500" }}>
+              (복수선택 가능 / 미선택시 모두 선택됨)
+            </Text>
+          </Text>
           <View
             style={{
               marginTop: 12,
@@ -380,43 +396,42 @@ export default function CustomSiteSettingsScreen() {
                 return (
                   <Pressable
                     key={r}
-                    onPress={() =>
-                      setRoles((prev) => (prev.includes(r) ? prev.filter((x) => x !== r) : [...prev, r]))
-                    }
+                    onPress={() => setRoles((prev) => (prev.includes(r) ? prev.filter((x) => x !== r) : [...prev, r]))}
                     style={{
                       flex: 1,
                       paddingVertical: 12,
                       alignItems: "center",
                       justifyContent: "center",
-                      backgroundColor: active ? "#E8EFFF" : "#FFFFFF",
+                      backgroundColor: active ? colors.primary : "#FFFFFF",
                       borderRightWidth: last ? 0 : 1,
                       borderRightColor: colors.border,
                     }}
                   >
-                    <Text style={{ fontWeight: "900", color: "#111" }}>{r}</Text>
+                    <Text style={{ fontWeight: "900", color: active ? "#fff" : "#111" }}>{r}</Text>
                   </Pressable>
                 );
               })}
             </View>
           </View>
-        </View>
 
-        <TouchableOpacity
-          onPress={save}
-          disabled={loading}
-          style={{
-            marginTop: 6,
-            backgroundColor: colors.primary,
-            borderRadius: 14,
-            paddingVertical: 14,
-            alignItems: "center",
-            opacity: loading ? 0.6 : 1,
-          }}
-        >
-          <Text style={{ color: "#fff", fontWeight: "900", fontSize: 16 }}>
-            {loading ? "저장 중..." : "저장하기"}
-          </Text>
-        </TouchableOpacity>
+          {/* 저장하기 */}
+          <TouchableOpacity
+            onPress={save}
+            disabled={loading}
+            style={{
+              marginTop: 16,
+              backgroundColor: colors.primary,
+              borderRadius: 14,
+              paddingVertical: 14,
+              alignItems: "center",
+              opacity: loading ? 0.6 : 1,
+            }}
+          >
+            <Text style={{ color: "#fff", fontWeight: "900", fontSize: 16 }}>
+              {loading ? "저장 중..." : "저  장"}
+            </Text>
+          </TouchableOpacity>
+        </View>
       </Animated.ScrollView>
 
       {/* 커스텀 스크롤(우측 스크롤바 + 상/하 이동 버튼) */}

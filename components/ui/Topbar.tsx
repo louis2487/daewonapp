@@ -1,7 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Notifications from "expo-notifications";
 import { router, usePathname } from "expo-router";
-import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, View } from "react-native";
 import { Appbar, Portal } from "react-native-paper";
@@ -148,11 +147,12 @@ export default function TopBar() {
               "재등록을 위해 내 구인글 관리로 이동하시겠습니까?",
               [
                 {
-                  text: "예",
+                  text: "재등록",
                   onPress: () => router.push("/mypage"),
                 },
                 {
-                  text: "아니오",
+                  text: "신규등록",
+                
                   style: "cancel",
                   onPress: () => router.push("/write"),
                 },
@@ -285,7 +285,7 @@ export default function TopBar() {
         >
           <Ionicons name="person" size={TAB_ICON_SIZE} color="white" />
           <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
-            {isLogin ? "내정보" : "회원가입"}
+            {isLogin ? "마이메뉴" : "회원가입"}
           </Text>
         </Pressable>
 

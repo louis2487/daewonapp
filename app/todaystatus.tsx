@@ -218,7 +218,7 @@ export default function TodayStatusScreen() {
                     backgroundColor: colors.card,
                     borderRadius: 12,
                     borderWidth: 1,
-                    borderColor: "#ddd",
+                    borderColor: colors.border,
                     overflow: "hidden",
                   }}
                 >

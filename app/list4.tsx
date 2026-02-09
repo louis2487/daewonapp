@@ -1,6 +1,6 @@
 // app/list4.tsx
 import { router } from "expo-router";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useRef, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
@@ -14,6 +14,7 @@ import {
     View,
 } from "react-native";
 import { PanGestureHandler, State, type PanGestureHandlerStateChangeEvent } from "react-native-gesture-handler";
+import { useFocusEffect } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ScrollNavigator from "../components/ScrollNavigator";
 import { Posts, type Post } from "../lib/api";
@@ -22,23 +23,23 @@ import { getSession } from "../utils/session";
 const { width } = Dimensions.get("window");
 
 // NOTE:
-// - 요구사항(2026-02-06): "광고" 카테고리명을 "광고업체"로 변경
-// - 기존 데이터(job_industry="광고")는 하위호환으로 "광고업체"로 매핑
-const MAIN_CATEGORIES = ["광고업체", "대출", "급매물", "중고장터"] as const;
+// - 표준 카테고리: "광고"
+// - 레거시 데이터(job_industry="광고업체")는 하위호환으로 "광고"로 매핑
+const MAIN_CATEGORIES = ["광고", "대출", "급매물", "중고장터"] as const;
 const SPECIAL_CATEGORY = "광고하기";
 
 type MainCategory = (typeof MAIN_CATEGORIES)[number];
-type SpecialCategory = (typeof SPECIAL_CATEGORY)[number];
+type SpecialCategory = typeof SPECIAL_CATEGORY;
 type Category = MainCategory | SpecialCategory;
 
 function mapJobToCategory(job?: string | null): MainCategory {
   const v = String(job ?? "").trim();
   // legacy → new name
-  if (v === "광고") return "광고업체";
+  if (v === "광고업체") return "광고";
   if (MAIN_CATEGORIES.includes(v as MainCategory)) {
     return v as MainCategory;
   }
-  return "광고업체";
+  return "광고";
 }
 export default function AdScreen() {
   const [isLogin, setIsLogin] = useState(false);
@@ -61,30 +62,49 @@ export default function AdScreen() {
     [contentHeight, layoutHeight]
   );
 
-  useEffect(() => {
-    (async () => {
-      const s = await getSession();
-      setIsLogin(s.isLogin);
-      setUsername(s.username);
-    })();
+  // list4 화면에 "들어올 때/돌아올 때"마다 신규글이 보이도록 포커스 기반으로 재조회
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
 
-    (async () => {
-      try {
-        setLoading(true);
-        const res = await Posts.listByType(4, {
-          status: "published",
-          limit: 100,
-        });
-        setItems(res.items ?? []);
-        setCursor(res.next_cursor || undefined);
-        setHasMore(Boolean(res.next_cursor));
-      } catch (e) {
-        console.log(e);
-      } finally {
-        setLoading(false);
-      }
-    })();
-  }, []);
+      (async () => {
+        try {
+          const s = await getSession();
+          if (!alive) return;
+          setIsLogin(s.isLogin);
+          setUsername(s.username);
+
+          // 더보기 상태 초기화(등록 후 복귀 시 cursor가 stale일 수 있음)
+          loadingMoreRef.current = false;
+          setLoadingMore(false);
+          setCursor(undefined);
+          setHasMore(true);
+
+          setLoading(true);
+          const res = await Posts.listByType(4, {
+            status: "published",
+            limit: 100,
+          });
+          if (!alive) return;
+          setItems(res.items ?? []);
+          setCursor(res.next_cursor || undefined);
+          setHasMore(Boolean(res.next_cursor));
+
+          // 신규글이 보이도록 최상단으로 이동
+          scrollRef.current?.scrollTo?.({ y: 0, animated: false });
+        } catch (e) {
+          console.log(e);
+        } finally {
+          if (!alive) return;
+          setLoading(false);
+        }
+      })();
+
+      return () => {
+        alive = false;
+      };
+    }, [])
+  );
 
   const loadMore = useCallback(async () => {
     if (!hasMore) return;
@@ -130,9 +150,18 @@ export default function AdScreen() {
 
   // 광고글(post_type=4): 1유형-2유형 경계선 + 유형별 정렬
   const orderedFilteredItems = React.useMemo(() => {
-    const type1 = filteredItems.filter((p) => p.card_type === 1);
-    const type2 = filteredItems.filter((p) => p.card_type === 2);
-    const type3 = filteredItems.filter((p) => p.card_type === 3);
+    const toTime = (v: any) => {
+      const t = Date.parse(String(v ?? ""));
+      return Number.isFinite(t) ? t : 0;
+    };
+    const byNewest = (a: Post, b: Post) => {
+      const diff = toTime(b.created_at) - toTime(a.created_at);
+      return diff !== 0 ? diff : (b.id ?? 0) - (a.id ?? 0);
+    };
+
+    const type1 = filteredItems.filter((p) => p.card_type === 1).sort(byNewest);
+    const type2 = filteredItems.filter((p) => p.card_type === 2).sort(byNewest);
+    const type3 = filteredItems.filter((p) => p.card_type === 3).sort(byNewest);
     return [...type1, ...type2, ...type3];
   }, [filteredItems]);
 
@@ -143,7 +172,11 @@ export default function AdScreen() {
           Alert.alert("알림", "로그인이 필요합니다.");
           return;
         }
-        router.push("/write4");
+        // 현재 탭(업무분류)을 write4에 전달 → 작성 후 돌아오면 같은 탭에서 신규글이 바로 보임
+        router.push({
+          pathname: "/write4",
+          params: { job_industry: activeCategory },
+        });
         return;
       }
       const idx = MAIN_CATEGORIES.indexOf(c as MainCategory);
@@ -152,7 +185,7 @@ export default function AdScreen() {
         scrollRef.current?.scrollTo?.({ y: 0, animated: true });
       }
     },
-    [isLogin, username]
+    [activeCategory, isLogin, username]
   );
 
   const handleSwipeCategory = useCallback(
@@ -199,7 +232,9 @@ export default function AdScreen() {
                 style={[styles.mainTab, isActive && styles.mainTabActive]}
                 onPress={() => onChange(c)}
               >
-                <Text style={[styles.mainTabText, isActive && styles.mainTabTextActive]}>
+                <Text
+                  style={[styles.mainTabText, isActive && styles.mainTabTextActive]}
+                >
                   {c}
                 </Text>
               </TouchableOpacity>
@@ -378,8 +413,8 @@ const styles = StyleSheet.create({
     marginTop: 14,
     marginHorizontal: 10,
     backgroundColor: "white",
-    borderWidth: 0,
-    borderColor: "transparent",
+    borderWidth: 1,
+    borderColor: "#000",
     borderRadius: 14,
     overflow: "hidden",
     elevation: 2,
@@ -401,8 +436,8 @@ const styles = StyleSheet.create({
     paddingVertical: 18,
     paddingHorizontal: 14,
     backgroundColor: "white",
-    borderWidth: 0,
-    borderColor: "transparent",
+    borderWidth: 1,
+    borderColor: "#000",
     borderRadius: 12,
     elevation: 1,
     justifyContent: "center",
@@ -554,7 +589,7 @@ const styles = StyleSheet.create({
   },
 
   mainTabActive: {
-    borderBottomWidth: 2,
+    borderBottomWidth: 3,
     borderBottomColor: PRIMARY,
   },
 
@@ -565,7 +600,7 @@ const styles = StyleSheet.create({
 
   mainTabTextActive: {
     color: PRIMARY,
-    fontWeight: "600",
+    fontWeight: "900",
   },
 
   /* 광고등록 버튼 */

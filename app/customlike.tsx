@@ -29,16 +29,20 @@ export default function CustomLikeScreen() {
   const HEADER_COLOR = "#2F6BFF";
   // list.tsx 파란띠 텍스트 기준
   const HEADER_FONT_SIZE = 13;
-  const HEADER_FONT_WEIGHT = "600" as const;
+  const HEADER_FONT_WEIGHT = "800" as const;
+  const HEADER_LINE_HEIGHT = Math.ceil(HEADER_FONT_SIZE * 1.25);
 
   const HeaderBar = (
     <View style={{ position: "relative", width: "100%", paddingHorizontal: 16, justifyContent: "center" }}>
       <Text
         style={{
-          color: "#fff",
+          color: "#FFFFFF",
           fontWeight: HEADER_FONT_WEIGHT,
           fontSize: HEADER_FONT_SIZE,
+          lineHeight: HEADER_LINE_HEIGHT,
           textAlign: "left",
+          zIndex: 2,
+          includeFontPadding: false,
           // 우측 버튼 영역만큼 여백을 줘서 겹침 방지
           paddingRight: 96,
         }}
@@ -273,6 +277,76 @@ export default function CustomLikeScreen() {
             ListFooterComponent={loading && items.length > 0 ? <ActivityIndicator style={{ margin: 20 }} /> : null}
           />
         )}
+      </View>
+
+      {/* 맞춤설정 플로팅 버튼 (파란 배경, 하얀 글씨) */}
+      <View
+        pointerEvents="box-none"
+        style={{
+          position: "absolute",
+          right: 23,
+          bottom: BOTTOM_BAR_HEIGHT + 14 + 80,
+          zIndex: 80,
+        }}
+      >
+        <Pressable
+          onPress={() => router.push("/customsite")}
+          hitSlop={8}
+          style={({ pressed }) => ({
+            width: 54,
+            height: 54,
+            borderRadius: 27,
+            alignItems: "center",
+            justifyContent: "center",
+            backgroundColor: "#2F6BFF",
+            borderWidth: 1,
+            borderColor: "rgba(0,0,0,0.25)",
+            opacity: pressed ? 0.9 : 1,
+            shadowColor: "#000",
+            shadowOpacity: 0.25,
+            shadowRadius: 8,
+            shadowOffset: { width: 0, height: 4 },
+            elevation: 6,
+          })}
+          accessibilityRole="button"
+          accessibilityLabel="맞춤 설정"
+        >
+          <View style={{ alignItems: "center" }}>
+            <Text
+              style={{
+                textAlign: "center",
+                fontWeight: "900",
+                fontFamily: "PlusFont1",
+                color: "#fff",
+                fontSize: 13,
+                lineHeight: 14,
+                includeFontPadding: false,
+                textShadowColor: "rgba(0,0,0,0.35)",
+                textShadowOffset: { width: 0, height: 1 },
+                textShadowRadius: 1,
+              }}
+            >
+              맞춤
+            </Text>
+            <Text
+              style={{
+                textAlign: "center",
+                fontWeight: "900",
+                fontFamily: "PlusFont1",
+                color: "#fff",
+                fontSize: 12,
+                lineHeight: 13,
+                includeFontPadding: false,
+                marginTop: 1,
+                textShadowColor: "rgba(0,0,0,0.35)",
+                textShadowOffset: { width: 0, height: 1 },
+                textShadowRadius: 1,
+              }}
+            >
+              설정
+            </Text>
+          </View>
+        </Pressable>
       </View>
 
       <ScrollNavigator

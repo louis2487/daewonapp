@@ -144,11 +144,11 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, open
       ? selectedRegions
       : [{ province: selectedProvince, city: selectedCity }];
 
-    if (list.some((r) => r.province === "전체")) return "지역검색";
+    if (list.some((r) => r.province === "전체")) return "지역현장";
     if (list.length > 1) return `지역 ${list.length}개`;
 
     // 1개 선택일 때만 기존 표기 유지
-    if (selectedProvince === "전체") return "지역검색";
+    if (selectedProvince === "전체") return "지역현장";
     if (selectedCity === "전체") return convertRegionName(selectedProvince);
     return `${convertRegionName(selectedProvince)} ${selectedCity}`;
   }, [selectedProvince, selectedCity, selectedRegions]);
@@ -170,48 +170,6 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, open
         backgroundColor: "#4B5A2A",
         justifyContent: "space-around",
       }}>
-        <Pressable
-          onPress={() => {
-            if (!isLogin) {
-              Alert.alert("알림", "로그인이 필요합니다.");
-              return;
-            }
-            if (onPressRegionSearch) {
-              onPressRegionSearch();
-              return;
-            }
-            setVisible(true);
-          }}
-
-          style={{
-            flex: 1,
-            alignItems: "center",
-            justifyContent: "center",
-            paddingVertical: 10,
-            marginTop: selectedProvince === "전체" ? -16 : -20,
-          }}
-        >
-          {selectedProvince === "전체" && (
-            <View style={{ height: TAB_ICON_BOX_HEIGHT, justifyContent: "center" }}>
-              <Ionicons
-                name="location"
-                size={TAB_ICON_SIZE}
-                color="white"
-                style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE }}
-              />
-            </View>
-          )}
-          <Text style={{ 
-            fontSize: TAB_LABEL_FONT_SIZE, 
-            fontWeight: "bold", 
-            color: "white",
-            marginTop: selectedProvince === "전체" ? 0 : -8,
-          }}>
-            {regionButtonLabel}
-          </Text>
-        </Pressable>
-
-
         <Pressable
           onPress={() => {
             if (!isLogin) {
@@ -267,6 +225,47 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch, open
           </View>
           <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
             제목검색
+          </Text>
+        </Pressable>
+
+        <Pressable
+          onPress={() => {
+            if (!isLogin) {
+              Alert.alert("알림", "로그인이 필요합니다.");
+              return;
+            }
+            if (onPressRegionSearch) {
+              onPressRegionSearch();
+              return;
+            }
+            setVisible(true);
+          }}
+
+          style={{
+            flex: 1,
+            alignItems: "center",
+            justifyContent: "center",
+            paddingVertical: 10,
+            marginTop: selectedProvince === "전체" ? -16 : -20,
+          }}
+        >
+          {selectedProvince === "전체" && (
+            <View style={{ height: TAB_ICON_BOX_HEIGHT, justifyContent: "center" }}>
+              <Ionicons
+                name="location"
+                size={TAB_ICON_SIZE}
+                color="white"
+                style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE }}
+              />
+            </View>
+          )}
+          <Text style={{ 
+            fontSize: TAB_LABEL_FONT_SIZE, 
+            fontWeight: "bold", 
+            color: "white",
+            marginTop: selectedProvince === "전체" ? 0 : -8,
+          }}>
+            {regionButtonLabel}
           </Text>
         </Pressable>
 

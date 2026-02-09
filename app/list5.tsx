@@ -157,7 +157,7 @@ export default function NoticeList() {
             borderRadius: 6,
             backgroundColor: currentPage === page ? colors.primary : colors.card,
             borderWidth: 1,
-            borderColor: colors.border,
+            borderColor: "#000",
           }}
         >
           <Text style={{ color: currentPage === page ? "#fff" : colors.text, fontWeight: "600" }}>

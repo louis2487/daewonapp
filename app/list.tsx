@@ -125,7 +125,7 @@ function TableGrid<T extends string>({
                     paddingHorizontal: 6,
                     alignItems: "center",
                     justifyContent: "center",
-                    backgroundColor: active ? "#E8EFFF" : "#FFFFFF",
+                    backgroundColor: active ? "#2F6BFF" : "#FFFFFF",
                     borderRightWidth: lastCol ? 0 : 1,
                     borderRightColor: "#000",
                   }}
@@ -137,7 +137,7 @@ function TableGrid<T extends string>({
                     minimumFontScale={0.85}
                     style={{
                       fontWeight: "900",
-                      color: "#111",
+                      color: active ? "#FFFFFF" : "#111",
                       fontSize: 13,
                       includeFontPadding: false,
                     }}
@@ -326,6 +326,60 @@ export default function Postlist() {
   const [regionModalOpen, setRegionModalOpen] = useState(false);
   // 파란띠 아래 "맞춤현장 스타일" 지역 표(테이블) 열기/닫기
   const [quickRegionTableOpen, setQuickRegionTableOpen] = useState(false);
+  // "제스처로 잠깐 뜨는" 지역(복수선택) 패널: idpostcard 하단 액션바 패턴을 그대로 적용
+  const lastScrollYRef = useRef(0);
+  const draggingRef = useRef(false);
+  const quickRegionOpenedByGestureRef = useRef(false);
+
+  const showQuickRegionTemporarily = useCallback(() => {
+    // 제스처로 한 번 열리면 "영구" 유지 (아래로 스크롤하면 닫힘)
+    quickRegionOpenedByGestureRef.current = true;
+    setQuickRegionTableOpen(true);
+  }, []);
+
+  const onListScrollBeginDrag = useCallback(() => {
+    draggingRef.current = true;
+  }, []);
+
+  const onListScrollEndDrag = useCallback(() => {
+    draggingRef.current = false;
+  }, []);
+
+  const onListMomentumScrollEnd = useCallback(() => {
+    // no-op: 제스처로 열린 패널은 자동으로 숨기지 않음
+  }, []);
+
+  const onListScroll = useCallback(
+    (e: any) => {
+      const y = Number(e?.nativeEvent?.contentOffset?.y ?? 0);
+      const prev = lastScrollYRef.current;
+      lastScrollYRef.current = y;
+
+      // 손가락 드래그 중에만 제스처 처리 (모멘텀은 제외)
+      if (!draggingRef.current) return;
+
+      const dy = y - prev;
+
+      // 손을 아래로 내리는 제스처(스크롤은 위로 올라감: dy<0)에서
+      // 지역 패널을 "일시적으로" 띄움 (위치 제한 없음)
+      if (dy < -4) {
+        if (!quickRegionTableOpen) {
+          showQuickRegionTemporarily();
+        } else {
+          // 이미 열려있으면 유지
+        }
+      }
+
+      // 스크롤을 아래로 내릴 땐(컨텐츠 아래로: dy>0) 제스처 패널은 방해되지 않게 숨김
+      if (dy > 6) {
+        if (quickRegionOpenedByGestureRef.current && quickRegionTableOpen) {
+          setQuickRegionTableOpen(false);
+          quickRegionOpenedByGestureRef.current = false;
+        }
+      }
+    },
+    [quickRegionTableOpen, showQuickRegionTemporarily]
+  );
   const selectedRegionsForModal = useMemo<RegionObj[]>(() => {
     // store는 정식명(서울특별시 등) → 모달은 축약형(서울 등)
     const list =
@@ -358,7 +412,7 @@ export default function Postlist() {
   const BOTTOM_BAR_HEIGHT = 61;
   const [mapSearchOpen, setMapSearchOpen] = useState(false);
   const [mapSelectedPostId, setMapSelectedPostId] = useState<string | null>(null);
-  // 지도검색 진입 시 디폴트는 "근무지 기준"
+  // 지도검색 진입 시 디폴트는 "모델하우스 기준"
   const [mapMarkerMode, setMapMarkerMode] = useState<"business" | "workplace">("workplace");
   const mapViewRef = useRef<{ lat: number; lng: number; level: number } | null>(null);
   const getRestoreViewState = useCallback(() => mapViewRef.current, []);
@@ -392,6 +446,21 @@ export default function Postlist() {
   // 파란띠 높이(요청): 전 화면 통일
   const BLUE_STRIP_HEIGHT = 22;
   const BLUE_STRIP_LINE_HEIGHT = Math.ceil(BLUE_STRIP_FONT_SIZE * 1.25);
+  // 파란띠(Text) 스타일 통일(기준: "전체지역 보기")
+  const BLUE_STRIP_TEXT_STYLE = {
+    fontSize: BLUE_STRIP_FONT_SIZE,
+    lineHeight: BLUE_STRIP_LINE_HEIGHT,
+    color: "#FFFFFF",
+    fontWeight: "800" as const,
+    textAlign: "center" as const,
+    zIndex: 2,
+    includeFontPadding: false,
+  };
+  // 전국검색 파란띠 티커 문구만 예외로 왼쪽 정렬
+  const BLUE_STRIP_TICKER_TEXT_STYLE = {
+    ...BLUE_STRIP_TEXT_STYLE,
+    textAlign: "left" as const,
+  };
   // 티커 레이아웃(높이/이동량)은 파란띠 높이에 맞춰 고정
   const TICKER_FONT_SIZE = BLUE_STRIP_FONT_SIZE;
   const TICKER_HEIGHT = BLUE_STRIP_HEIGHT;
@@ -631,6 +700,20 @@ export default function Postlist() {
       setReferralModalVisible(false);
     }
   }, [Alert, Linking, Platform, buildReferralMessage, referralCode]);
+
+  const handleOpenKakaoOpenChat = useCallback(async () => {
+    const url = "https://open.kakao.com/o/gWwAD7bi";
+    try {
+      const supported = await Linking.canOpenURL(url);
+      if (!supported) {
+        Alert.alert("오류", "해당 링크를 열 수 없습니다.");
+        return;
+      }
+      await Linking.openURL(url);
+    } catch (e) {
+      Alert.alert("오류", "링크를 열 수 없습니다.");
+    }
+  }, [Alert, Linking]);
 
   const openReferralModalFromBanner = useCallback(async () => {
     if (!storedIsLogin || !username) {
@@ -1020,6 +1103,37 @@ export default function Postlist() {
     return [...type1Items, ...type2Items, ...type3Items];
   }, [items]);
 
+  // 구인글(1유형) 특정 위치에 배너를 끼워넣기 위한 리스트 데이터
+  // - FlatList 가상화 때문에 renderItem에서 순차 카운트로 처리하면 위치가 틀어질 수 있어
+  //   data 자체를 가공해서 안정적으로 삽입합니다.
+  type ListFeedItem =
+    | Post
+    | { kind: "referral_banner"; key: string } // 10/20
+    | { kind: "openchat_banner"; key: string } // 30
+    | { kind: "share_referral_banner"; key: string }; // 40
+  const listFeedItems = useMemo<ListFeedItem[]>(() => {
+    if (!orderedItems || orderedItems.length === 0) return [];
+    const out: ListFeedItem[] = [];
+    let jobCount = 0; // 구인글(1유형) 카운트
+
+    for (const p of orderedItems) {
+      out.push(p);
+      if (p?.card_type === 1) {
+        jobCount += 1;
+        if (jobCount === 10 || jobCount === 20) {
+          out.push({ kind: "referral_banner", key: `referral_banner_${jobCount}` });
+        }
+        if (jobCount === 30) {
+          out.push({ kind: "openchat_banner", key: "openchat_banner_30" });
+        }
+        if (jobCount === 40) {
+          out.push({ kind: "share_referral_banner", key: "share_referral_banner_40" });
+        }
+      }
+    }
+    return out;
+  }, [orderedItems]);
+
   const mapMarkers = useMemo(() => {
     const isBiz = mapMarkerMode === "business";
     return (mapItems || [])
@@ -1072,6 +1186,15 @@ export default function Postlist() {
     return { has1, has2, has3, first2, first3 };
   }, [orderedItems]);
 
+  // 배너 삽입으로 FlatList index가 바뀌어도 경계선이 정확히 나오도록
+  // "첫 3유형 글"을 index가 아닌 id로 추적합니다.
+  const firstType3PostId = useMemo(() => {
+    if (!typeMeta?.has3) return null;
+    if (typeMeta.first3 < 0) return null;
+    const p = orderedItems?.[typeMeta.first3];
+    return p ? String((p as any).id) : null;
+  }, [orderedItems, typeMeta.first3, typeMeta?.has3]);
+
   const regionLabel = useMemo(() => {
     if (isNationwide) return "전국";
     const regs = (selectedRegions || []).filter((r) => r.province !== "전체");
@@ -1119,28 +1242,22 @@ export default function Postlist() {
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
-            paddingHorizontal: 16,
+            paddingHorizontal: 16, 
             paddingVertical: 0,
             backgroundColor: "#4A6CF7",
           }}
         >
-          <Text
-            style={{
-              fontSize: BLUE_STRIP_FONT_SIZE,
-              lineHeight: BLUE_STRIP_LINE_HEIGHT,
-              color: "#FFFFFF",
-              includeFontPadding: false,
-            }}
-          >
-            <Text style={{ fontWeight: "800", color: "#FFFFFF", includeFontPadding: false }}>
-              {"'" + regionLabel + "'"}
-            </Text>
-            {" 검색중 입니다."}
+          <Text style={BLUE_STRIP_TEXT_STYLE}>
+            {"※ '" + regionLabel + "' 검색중 입니다."}
           </Text>
 
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
             <Pressable
-              onPress={() => setQuickRegionTableOpen((v) => !v)}
+              onPress={() => {
+                // 버튼으로 열면 "고정" (제스처 자동 숨김 제외)
+                quickRegionOpenedByGestureRef.current = false;
+                setQuickRegionTableOpen((v) => !v);
+              }}
               onLongPress={() => setRegionModalOpen(true)}
               style={{
                 paddingHorizontal: 8,
@@ -1149,15 +1266,7 @@ export default function Postlist() {
                 justifyContent: "center",
               }}
             >
-              <Text
-                style={{
-                  fontSize: BLUE_STRIP_FONT_SIZE,
-                  lineHeight: BLUE_STRIP_LINE_HEIGHT,
-                  color: "#FFFFFF",
-                  fontWeight: "900",
-                  includeFontPadding: false,
-                }}
-              >
+              <Text style={BLUE_STRIP_TEXT_STYLE}>
                 {quickRegionTableOpen ? "지역닫기" : "지역열기"}
               </Text>
             </Pressable>
@@ -1178,38 +1287,9 @@ export default function Postlist() {
                 justifyContent: "center",
               }}
             >
-              {/* 강조 효과를 주기 위해 Text 두 번 겹치기 */}
+
               <Text
-                style={{
-                  position: "absolute",
-                  left: 0,
-                  right: 0,
-                  fontSize: BLUE_STRIP_FONT_SIZE,
-                  lineHeight: BLUE_STRIP_LINE_HEIGHT,
-                  fontWeight: "800",
-                  color: "#000",
-                  textShadowColor: "#000",
-                  textShadowOffset: { width: 0.5, height: 0.5 },
-                  textShadowRadius: 1.5,
-                  zIndex: 1,
-                  textAlign: "center",
-                  opacity: 0.38,
-                  includeFontPadding: false,
-                }}
-                pointerEvents="none"
-              >
-                전체지역 보기
-              </Text>
-              <Text
-                style={{
-                  fontSize: BLUE_STRIP_FONT_SIZE,
-                  lineHeight: BLUE_STRIP_LINE_HEIGHT,
-                  color: "#FFFFFF",
-                  fontWeight: "800",
-                  textAlign: "center",
-                  zIndex: 2,
-                  includeFontPadding: false,
-                }}
+                style={BLUE_STRIP_TEXT_STYLE}
               >
                 전체지역 보기
               </Text>
@@ -1251,13 +1331,7 @@ export default function Postlist() {
               <View>
                 <View style={{ height: TICKER_HEIGHT, justifyContent: "center" }}>
                   <Text
-                    style={{
-                      fontSize: TICKER_FONT_SIZE,
-                      lineHeight: TICKER_HEIGHT,
-                      fontWeight: "600",
-                      color: "#FFFFFF",
-                      includeFontPadding: false,
-                    }}
+                    style={BLUE_STRIP_TICKER_TEXT_STYLE}
                     numberOfLines={1}
                     ellipsizeMode="tail"
                   >
@@ -1266,13 +1340,7 @@ export default function Postlist() {
                 </View>
                 <View style={{ height: TICKER_HEIGHT, justifyContent: "center" }}>
                   <Text
-                    style={{
-                      fontSize: TICKER_FONT_SIZE,
-                      lineHeight: TICKER_HEIGHT,
-                      fontWeight: "600",
-                      color: "#FFFFFF",
-                      includeFontPadding: false,
-                    }}
+                    style={BLUE_STRIP_TICKER_TEXT_STYLE}
                     numberOfLines={1}
                     ellipsizeMode="tail"
                   >
@@ -1282,13 +1350,7 @@ export default function Postlist() {
                 {/* A를 한 번 더 복제해서 (B -> A) 전환도 위로 올라가며 자연스럽게 보이도록 함 */}
                 <View style={{ height: TICKER_HEIGHT, justifyContent: "center" }}>
                   <Text
-                    style={{
-                      fontSize: TICKER_FONT_SIZE,
-                      lineHeight: TICKER_HEIGHT,
-                      fontWeight: "600",
-                      color: "#FFFFFF",
-                      includeFontPadding: false,
-                    }}
+                    style={BLUE_STRIP_TICKER_TEXT_STYLE}
                     numberOfLines={1}
                     ellipsizeMode="tail"
                   >
@@ -1301,7 +1363,11 @@ export default function Postlist() {
 
           {/* 파란띠 내부 지역 선택(복수) */}
           <Pressable
-            onPress={() => setQuickRegionTableOpen((v) => !v)}
+            onPress={() => {
+              // 버튼으로 열면 "고정" (제스처 자동 숨김 제외)
+              quickRegionOpenedByGestureRef.current = false;
+              setQuickRegionTableOpen((v) => !v);
+            }}
             onLongPress={() => setRegionModalOpen(true)}
             hitSlop={8}
             style={{
@@ -1314,7 +1380,7 @@ export default function Postlist() {
               borderRadius: 10,
             }}
           >
-            <Text style={{ fontSize: BLUE_STRIP_FONT_SIZE, color: "#FFFFFF", fontWeight: "900" }}>
+            <Text style={BLUE_STRIP_TEXT_STYLE}>
               {quickRegionTableOpen ? "지역닫기" : "지역열기"}
             </Text>
           </Pressable>
@@ -1323,38 +1389,19 @@ export default function Postlist() {
 
       {/* 파란띠 아래: 맞춤.JPG 스타일 지역(복수) 표 테이블 (기존 하단바/모달 로직과 동일 Redux setRegions로 연결) */}
       {quickRegionTableOpen && (
-        <View style={{ paddingHorizontal: 10, paddingTop: 6, paddingBottom: 2, backgroundColor: "#E5C196" }}>
+        <View style={{ paddingHorizontal: 10, paddingTop: 0, paddingBottom: 0, backgroundColor: "#E5C196"}}>
           <View
             style={{
               backgroundColor: "#f9f9f9",
               borderWidth: 1,
               borderColor: "#000",
               borderRadius: 14,
-              padding: 10,
+              paddingHorizontal: 6,
+              paddingTop: 0,
+              paddingBottom: 5,
+              marginTop: 0,           
             }}
           >
-            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
-              <Text style={{ color: "#000", fontSize: 14, fontWeight: "900" }}>
-                지역 (복수선택)
-              </Text>
-              <Pressable
-                onPress={() => setRegionModalOpen(true)}
-                hitSlop={8}
-                style={{
-                  paddingHorizontal: 10,
-                  paddingVertical: 6,
-                  borderRadius: 10,
-                  borderWidth: 1,
-                  borderColor: "#000",
-                  backgroundColor: "#fff",
-                }}
-              >
-                <Text style={{ fontSize: 12, fontWeight: "900", color: "#111" }}>
-                  상세선택
-                </Text>
-              </Pressable>
-            </View>
-
             <TableGrid
               items={QUICK_REGION_OPTIONS}
               columns={6}
@@ -1390,18 +1437,30 @@ export default function Postlist() {
         showsVerticalScrollIndicator={false}
         style={{ flex: 1, backgroundColor: "#E5C196", paddingHorizontal: 10, paddingTop: 3 }}
         contentContainerStyle={{ paddingBottom: BOTTOM_BAR_HEIGHT + 2 }}
-        data={orderedItems}
+        data={listFeedItems}
         ref={listRef}
-        keyExtractor={(p) => String(p.id)}
+        keyExtractor={(it: any) =>
+          it?.kind === "referral_banner" ||
+          it?.kind === "openchat_banner" ||
+          it?.kind === "share_referral_banner"
+            ? String(it.key)
+            : String(it.id)
+        }
         onEndReached={() => {
           if (!hasNextPage) return;
           if (loading) return;
           loadMore();
         }}
         onEndReachedThreshold={0.6}
+        onScrollBeginDrag={onListScrollBeginDrag}
+        onScrollEndDrag={onListScrollEndDrag}
+        onMomentumScrollEnd={onListMomentumScrollEnd}
         onScroll={Animated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: false }
+          {
+            useNativeDriver: false,
+            listener: onListScroll,
+          }
         )
         }
         scrollEventThrottle={16}
@@ -1410,11 +1469,9 @@ export default function Postlist() {
         ListHeaderComponent={
           <View>
 
-
+{/* 
             <Pressable
-              onPress={() => {
-                router.push("/write");
-              }}
+              onPress={handleOpenKakaoOpenChat}
               style={{
                 top: 0,
                 left: 0,
@@ -1448,6 +1505,7 @@ export default function Postlist() {
                 <Text style={{ color: "red" }}>이벤트 </Text>
                 <Text style={{ color: "#000", fontSize: 18 }}>(클릭)</Text>
               </Text>
+              
 
               <Text
                 style={{
@@ -1462,6 +1520,61 @@ export default function Postlist() {
                 포인트 적립 1000점
               </Text>
 
+            </Pressable> */}
+
+
+
+            <Pressable
+              onPress={handleOpenKakaoOpenChat}
+              style={{
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 70,
+                backgroundColor: "#FFF6D2",
+                borderWidth: 1,
+                borderColor: "black",
+                zIndex: 20,
+                justifyContent: "center",
+                elevation: 4,
+                shadowColor: "#000",
+                borderRadius: 6,
+                shadowOpacity: 0.2,
+                marginBottom: 5,
+                shadowRadius: 4,
+              }}
+            >
+              <Text
+                style={{
+                  color: "black",
+                  fontSize: 25,
+                  textAlign: "center",
+                  fontFamily: "PlusFont1",
+                  marginTop: 0,
+                  lineHeight: 28,
+                }}
+              >
+                <Text style={{ color: "black", fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
+                <Text style={{ color: "black" }}>분양상담사</Text>
+                <Text style={{ color: "red" }}> 단톡방</Text>
+                <Text style={{ color: "#888888", fontSize: 18 }}>
+                  {" "}
+                  (클릭)
+                </Text>
+              </Text>
+
+              <Text
+                style={{
+                  color: "blue",
+                  fontSize: 17,
+                  textAlign: "center",
+                  fontFamily: "PlusFont1",
+                  marginTop: 0,
+                  lineHeight: 28,
+                }}
+              >
+                분양현장 구인구직 광고방 입니다
+              </Text>
             </Pressable>
 
 
@@ -1498,7 +1611,7 @@ export default function Postlist() {
                 <Text style={{ fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
                 공유하기 추천{" "}
                 <Text style={{ color: "red" }}>이벤트 </Text>
-                <Text style={{ color: "#000", fontSize: 18 }}>(클릭)</Text>
+                <Text style={{ color: "#888888", fontSize: 18 }}>(클릭)</Text>
               </Text>
 
               <Text
@@ -1519,41 +1632,238 @@ export default function Postlist() {
             <NewsPreviewSection />
           </View>
         }
-        renderItem={({ item, index }) => (
-          <View>
-            {typeMeta.has2 && typeMeta.has3 && index === typeMeta.first3 ? (
-              <View
+        renderItem={({ item }: { item: any; index: number }) => {
+          // 구인글 10/20번째 위치 배너
+          // - 10번째: 기존 "맞춤현장" 배너 유지 (customlike로 라우팅)
+          // - 20번째: 지역설정 안내 문구로 텍스트만 변경 (클릭 동작은 유지)
+          if (item?.kind === "referral_banner") {
+            const is20thBanner = String(item?.key || "") === "referral_banner_20";
+            return (
+              <Pressable
+                onPress={is20thBanner ? openReferralModalFromBanner : () => router.push("/customlike")}
                 style={{
-                  height: 2,
-                  backgroundColor: "#000",
-                  marginVertical: 8,
-                  borderRadius: 2,
-                }}
-              />
-            ) : null}
-
-            <View
-              style={{
-                backgroundColor: "#fff",
-                borderRadius: 15,
-                marginBottom: 4,
-                overflow: "hidden",
-                padding: 1,
-                borderWidth: 1,
-                borderColor: "black",
-              }}
-            >
-              <GuardedTouch
-                enabled={!Boolean(storedIsLogin)}
-                onRequireLogin={() => {
-                  Alert.alert("알림", "로그인이 필요합니다.");
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 80, // 높이 살짝 증가
+                  backgroundColor: "#FFF6D2",
+                  borderWidth: 1,
+                  borderColor: "black",
+                  zIndex: 20,
+                  justifyContent: "center",
+                  elevation: 4,
+                  shadowColor: "#000",
+                  borderRadius: 6,
+                  shadowOpacity: 0.2,
+                  marginBottom: 5,
+                  shadowRadius: 4,
+                  paddingVertical: 8, // 상하 여백 추가
                 }}
               >
-                {renderListCard(item)}
-              </GuardedTouch>
+                <View style={{ flex: 1, justifyContent: "center" }}>
+                  <Text
+                    style={{
+                      color: "black",
+                      fontSize: 22,
+                      textAlign: "center",
+                      fontFamily: "PlusFont1",
+                      marginTop: 0,
+                      lineHeight: 28, // lineHeight 증가로 한 줄씩 더 간격
+                      letterSpacing: 0.5,
+                    }}
+                  >
+                    <Text style={{ fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
+                    {is20thBanner ? (
+                      <>
+                        내가 <Text style={{ color: "red" }}>원하는 지역</Text>만 골라서 한번에!
+                      </>
+                    ) : (
+                      <>
+                        내게 <Text style={{ color: "red" }}>딱 맞는 현장</Text>을 찾고 계세요?
+                      </>
+                    )}
+                  </Text>
+                  <Text
+                    style={{
+                      color: "black",
+                      fontSize: 20,
+                      textAlign: "center",
+                      fontFamily: "PlusFont1",
+                      marginTop: 4, // 두번째 줄 위로 여백 추가
+                      lineHeight: 26, // 기존보다 lineHeight 증가
+                      letterSpacing: 0.5,
+                    }}
+                  >
+                    {is20thBanner ? (
+                      <>
+                        "<Text style={{ color: "blue" }}>지역설정</Text>"을 이용해보세요^^{" "}
+                        <Text style={{ color: "#888888", fontSize: 15 }}>(클릭)</Text>
+                      </>
+                    ) : (
+                      <>
+                        "<Text style={{ color: "blue" }}>맞춤현장</Text>"을 이용해보세요^^{" "}
+                        <Text style={{ color: "#888888", fontSize: 15 }}>(클릭)</Text>
+                      </>
+                    )}
+                  </Text>
+                </View>
+              </Pressable>
+            );
+          }
+
+          // 구인글 30번째 위치: 분양상담사 단톡방 배너 (상단 배너와 동일)
+          if (item?.kind === "openchat_banner") {
+            return (
+              <Pressable
+                onPress={handleOpenKakaoOpenChat}
+                style={{
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 70,
+                  backgroundColor: "#FFF6D2",
+                  borderWidth: 1,
+                  borderColor: "black",
+                  zIndex: 20,
+                  justifyContent: "center",
+                  elevation: 4,
+                  shadowColor: "#000",
+                  borderRadius: 6,
+                  shadowOpacity: 0.2,
+                  marginBottom: 5,
+                  shadowRadius: 4,
+                }}
+              >
+                <Text
+                  style={{
+                    color: "black",
+                    fontSize: 25,
+                    textAlign: "center",
+                    fontFamily: "PlusFont1",
+                    marginTop: 0,
+                    lineHeight: 28,
+                  }}
+                >
+                  <Text style={{ color: "black", fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
+                  <Text style={{ color: "black" }}>분양상담사</Text>
+                  <Text style={{ color: "red" }}> 단톡방</Text>
+                  <Text style={{ color: "#888888", fontSize: 18 }}> (클릭)</Text>
+                </Text>
+
+                <Text
+                  style={{
+                    color: "blue",
+                    fontSize: 17,
+                    textAlign: "center",
+                    fontFamily: "PlusFont1",
+                    marginTop: 0,
+                    lineHeight: 28,
+                  }}
+                >
+                  분양현장 구인구직 광고방 입니다
+                </Text>
+              </Pressable>
+            );
+          }
+
+          // 구인글 40번째 위치: 공유하기 추천 이벤트 배너 (상단 배너와 동일)
+          if (item?.kind === "share_referral_banner") {
+            return (
+              <Pressable
+                onPress={openReferralModalFromBanner}
+                style={{
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  height: 70,
+                  backgroundColor: "#FFF6D2",
+                  borderWidth: 1,
+                  borderColor: "black",
+                  zIndex: 20,
+                  justifyContent: "center",
+                  elevation: 4,
+                  shadowColor: "#000",
+                  borderRadius: 6,
+                  shadowOpacity: 0.2,
+                  marginBottom: 5,
+                  shadowRadius: 4,
+                }}
+              >
+                <Text
+                  style={{
+                    color: "black",
+                    fontSize: 25,
+                    textAlign: "center",
+                    fontFamily: "PlusFont1",
+                    marginTop: 0,
+                    lineHeight: 28,
+                  }}
+                >
+                  <Text style={{ fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
+                  공유하기 추천{" "}
+                  <Text style={{ color: "red" }}>이벤트 </Text>
+                  <Text style={{ color: "#888888", fontSize: 18 }}>(클릭)</Text>
+                </Text>
+
+                <Text
+                  style={{
+                    color: "blue",
+                    fontSize: 15,
+                    textAlign: "center",
+                    fontFamily: "PlusFont1",
+                    marginTop: 0,
+                    lineHeight: 28,
+                  }}
+                >
+                  추천한 회원 1000점 / 추천받은 회원 1000점
+                </Text>
+              </Pressable>
+            );
+          }
+
+          const post = item as Post;
+          const shouldShowType3Separator =
+            typeMeta.has2 &&
+            typeMeta.has3 &&
+            firstType3PostId &&
+            String((post as any).id) === String(firstType3PostId);
+
+          return (
+            <View>
+              {shouldShowType3Separator ? (
+                <View
+                  style={{
+                    height: 2,
+                    backgroundColor: "#000",
+                    marginVertical: 8,
+                    borderRadius: 2,
+                  }}
+                />
+              ) : null}
+
+              <View
+                style={{
+                  backgroundColor: "#fff",
+                  borderRadius: 15,
+                  marginBottom: 4,
+                  overflow: "hidden",
+                  padding: 1,
+                  borderWidth: 1,
+                  borderColor: "black",
+                }}
+              >
+                <GuardedTouch
+                  enabled={!Boolean(storedIsLogin)}
+                  onRequireLogin={() => {
+                    Alert.alert("알림", "로그인이 필요합니다.");
+                  }}
+                >
+                  {renderListCard(post)}
+                </GuardedTouch>
+              </View>
             </View>
-          </View>
-        )}
+          );
+        }}
 
         refreshControl={
           <RefreshControl
@@ -1979,7 +2289,7 @@ export default function Postlist() {
                     fontSize: 13,
                   }}
                 >
-                  근무지 기준
+                  모델하우스 기준
                 </Text>
               </Pressable>
 
@@ -2003,7 +2313,7 @@ export default function Postlist() {
                     fontSize: 13,
                   }}
                 >
-                  사업지 기준
+                  현장사업지 기준
                 </Text>
               </Pressable>
             </View>

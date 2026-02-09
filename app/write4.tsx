@@ -69,8 +69,8 @@ const mobile = (value: string) => {
 
 // 업무 분류 배열 (원하는 값으로 수정 가능)
 const JOB_INDUSTRIES = [
-    // 요구사항(2026-02-06): "광고" -> "광고업체"
-    "광고업체",
+    // 표준 카테고리: "광고" (레거시: "광고업체")
+    "광고",
     "대출",
     "급매물",
     "중고장터"
@@ -119,7 +119,7 @@ type LocationSel = {
 };
 
 export default function AdPostWrite() {
-    const { id } = useLocalSearchParams<{ id?: string }>();
+    const { id, job_industry } = useLocalSearchParams<{ id?: string; job_industry?: string }>();
     const isEdit = !!id;
     const insets = useSafeAreaInsets();
     const { width: screenWidth } = useWindowDimensions();
@@ -192,6 +192,7 @@ export default function AdPostWrite() {
 
     // 카테고리(업무 분류): 스와이프로 전체 페이지 전환
     const [categoryIndex, setCategoryIndex] = useState(0);
+    const didInitCategoryRef = useRef(false);
     const jobIndustry = JOB_INDUSTRIES[categoryIndex];
     const [showBizModal, setShowBizModal] = useState(false);
     // 업무 1~4 동적폼
@@ -225,6 +226,19 @@ export default function AdPostWrite() {
         province: string;
         city: string;
     } | null>(null);
+
+    // list4.tsx에서 "글작성" 진입 시 현재 탭(업무분류)을 전달받아 초기값으로 반영
+    useEffect(() => {
+        if (didInitCategoryRef.current) return;
+        didInitCategoryRef.current = true;
+        if (isEdit) return;
+
+        const raw = String(job_industry ?? "").trim();
+        if (!raw) return;
+        const normalized = raw === "광고업체" ? "광고" : raw;
+        const idx = JOB_INDUSTRIES.indexOf(normalized as any);
+        if (idx >= 0) setCategoryIndex(idx);
+    }, [isEdit, job_industry]);
 
     // ---- swipe pager (Reanimated) ----
     const swipeX = useSharedValue(0);
@@ -529,7 +543,7 @@ export default function AdPostWrite() {
 
                 // 업무 분류(카테고리) 복원
                 if (post.job_industry) {
-                    const normalizedIndustry = post.job_industry === "광고" ? "광고업체" : post.job_industry;
+                    const normalizedIndustry = post.job_industry === "광고업체" ? "광고" : post.job_industry;
                     const idx = JOB_INDUSTRIES.indexOf(normalizedIndustry);
                     if (idx >= 0) setCategoryIndex(idx);
                 }
@@ -609,10 +623,10 @@ export default function AdPostWrite() {
                         fontSize: 18,
                         fontWeight: "bold",
                         marginBottom: 10,
-                        color: colors.text,
+                        color: "#666",
                     }}
                 >
-                    광고글을 등록해주세요
+                    ※ 광고글을 등록해주세요
                 </Text>
 
                 {/* 이미지 업로드 */}
@@ -661,7 +675,7 @@ export default function AdPostWrite() {
                             opacity: isPreview ? 0.7 : 1,
                         }}
                     >
-                        <Text style={{ color: "#fff", fontWeight: "600" }}>이미지 선택</Text>
+                        <Text style={{ color: "#fff", fontWeight: "600" }}>이미지를 선택해주세요. ( 클 릭 )</Text>
                     </TouchableOpacity>
                 </View>
 
@@ -756,7 +770,6 @@ export default function AdPostWrite() {
                                             fontWeight: active ? "800" : "600",
                                         }}
                                     >
-                                        {active ? "✓ " : ""}
                                         {job}
                                     </Text>
                                 </TouchableOpacity>
@@ -792,7 +805,6 @@ export default function AdPostWrite() {
                                             fontWeight: active ? "800" : "600",
                                         }}
                                     >
-                                        {active ? "✓ " : ""}
                                         {role}
                                     </Text>
                                 </TouchableOpacity>
@@ -806,7 +818,7 @@ export default function AdPostWrite() {
                                 <View key={role} style={{ marginBottom: 12 }}>
                                     <Text style={[blueLabel, { marginBottom: 6 }]}>{role}</Text>
                                     <TextInput
-                                        placeholder="업무 내용을 입력하세요 (예: 온라인 광고 집행, DM 발송 등)"
+                                        placeholder="예) 온라인 광고 집행, DM 발송 등"
                                         placeholderTextColor={colors.subText}
                                         value={workText[role]}
                                         onChangeText={text =>
@@ -851,7 +863,7 @@ export default function AdPostWrite() {
                 <View style={cardBox}>
                     <NaverMap
                         title="사업지 주소"
-                        placeholder="도로명 주소를 선택하세요"
+                        placeholder="주소를 입력하세요."
                         address={businessAddress}
                         lat={businessLat}
                         lng={businessLng}
