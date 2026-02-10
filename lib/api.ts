@@ -83,6 +83,8 @@ export type User = {
   // community_users 신규 필드(2026-01)
   custom_industry_codes: string[];
   custom_region_codes: string[];
+  // 지역현장: 선호지역(세부지역 포함)
+  area_region_codes: string[];
   // 맞춤현장: 모집(총괄/본부장/팀장/팀원/기타) 필터(2026-02)
   custom_role_codes: string[];
   popup_last_seen_at: string | null;
@@ -317,6 +319,7 @@ export const Auth = {
     marketing_consent?: boolean,
     custom_industry_codes?: string[],
     custom_region_codes?: string[],
+    area_region_codes?: string[],
     custom_role_codes?: string[],
   ) => {
     const { data } = await api.post("/community/signup", {
@@ -331,6 +334,7 @@ export const Auth = {
       marketing_consent: !!marketing_consent,
       custom_industry_codes: custom_industry_codes ?? [],
       custom_region_codes: custom_region_codes ?? [],
+      area_region_codes: area_region_codes ?? [],
       custom_role_codes: custom_role_codes ?? [],
     });
     return data;
@@ -363,6 +367,7 @@ export const Auth = {
       marketing_consent?: boolean;
       custom_industry_codes?: string[];
       custom_region_codes?: string[];
+      area_region_codes?: string[];
       custom_role_codes?: string[];
     }
   ) => {

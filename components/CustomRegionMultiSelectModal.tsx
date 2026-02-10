@@ -14,7 +14,27 @@ type Props = {
   visible: boolean;
   onClose: () => void;
   selectedRegions?: RegionObj[];
-  onApply: (regions: RegionObj[]) => void;
+  onApply: (regions: RegionObj[]) => void | Promise<void>;
+  /**
+   * modal: 기존 방식(딤 + Modal)
+   * inline: 화면에 고정된 메뉴처럼 렌더(딤/배경클릭 닫기 없음)
+   */
+  presentation?: "modal" | "inline";
+  /** header의 "닫기" 버튼 노출 여부 */
+  showCloseButton?: boolean;
+  /** (modal일 때) 배경 딤(어두운 오버레이) 노출 여부 */
+  showBackdrop?: boolean;
+  /** (modal일 때) 배경 클릭으로 닫기 */
+  closeOnBackdropPress?: boolean;
+  /** (inline일 때) 컨테이너 좌우 패딩 */
+  inlinePaddingHorizontal?: number;
+  /** (inline일 때) 컨테이너 상단 패딩 */
+  inlinePaddingTop?: number;
+  /** (inline일 때) 컨테이너 하단 패딩 */
+  inlinePaddingBottom?: number;
+  /** 카드 테두리(옵션). 기본은 기존 스타일 유지 */
+  cardBorderWidth?: number;
+  cardBorderColor?: string;
 };
 
 const PROVINCES = [
@@ -299,6 +319,15 @@ export default function CustomRegionMultiSelectModal({
   onClose,
   selectedRegions = [],
   onApply,
+  presentation = "modal",
+  showCloseButton = true,
+  showBackdrop = true,
+  closeOnBackdropPress = true,
+  inlinePaddingHorizontal = 10,
+  inlinePaddingTop = 10,
+  inlinePaddingBottom = 10,
+  cardBorderWidth = 0,
+  cardBorderColor = "transparent",
 }: Props) {
   const styles = useMemo(() => makeStyles(), []);
 
@@ -362,115 +391,141 @@ export default function CustomRegionMultiSelectModal({
   const reset = () => setLocalSelected([]);
 
   const apply = () => {
-    onApply(localSelected);
-    onClose();
+    try {
+      const maybePromise = onApply(localSelected);
+      if (maybePromise && typeof (maybePromise as any)?.then === "function") {
+        (maybePromise as Promise<void>).then(onClose).catch(() => {
+          // 저장 실패 등 에러는 호출측에서 처리(Alert 등). 여기서는 닫지 않음.
+        });
+        return;
+      }
+      onClose();
+    } catch {
+      // 호출측에서 처리. 여기서는 닫지 않음.
+    }
   };
 
   const cities = REGION_MAP[activeProvince] || ["전체"];
 
-  return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+  const CardContent = (
+    <View style={[styles.card, { borderWidth: cardBorderWidth, borderColor: cardBorderColor }]}>
+      <View style={styles.header}>
+        <Text style={styles.title}>지역 선택(복수)</Text>
+        {showCloseButton ? (
+          <Pressable onPress={onClose} hitSlop={10}>
+            <Text style={styles.close}>닫기</Text>
+          </Pressable>
+        ) : null}
+      </View>
 
-        <View style={styles.card}>
-          <View style={styles.header}>
-            <Text style={styles.title}>지역 선택(복수)</Text>
-            <Pressable onPress={onClose} hitSlop={10}>
-              <Text style={styles.close}>닫기</Text>
-            </Pressable>
-          </View>
+      <Text style={styles.sub}>
+        선택: {localSelected.length}개 {hasAll ? "(전체 선택됨)" : ""}
+      </Text>
 
-          <Text style={styles.sub}>
-            선택: {localSelected.length}개 {hasAll ? "(전체 선택됨)" : ""}
-          </Text>
+      {/* 선택된 항목 칩 */}
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipsRow}>
+        {localSelected.length === 0 ? (
+          <Text style={styles.emptyChipText}>선택된 지역이 없습니다.</Text>
+        ) : (
+          localSelected.map((r) => {
+            const label = r.province === "전체" ? "전체" : r.city === "전체" ? r.province : `${r.province} ${r.city}`;
+            return (
+              <View key={keyOf(r)} style={styles.chip}>
+                <Text style={styles.chipText}>{label}</Text>
+                <Pressable onPress={() => removeOne(r)} hitSlop={8}>
+                  <Text style={styles.chipX}>×</Text>
+                </Pressable>
+              </View>
+            );
+          })
+        )}
+      </ScrollView>
 
-          {/* 선택된 항목 칩 */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.chipsRow}
-          >
-            {localSelected.length === 0 ? (
-              <Text style={styles.emptyChipText}>선택된 지역이 없습니다.</Text>
-            ) : (
-              localSelected.map((r) => {
-                const label =
-                  r.province === "전체" ? "전체" : r.city === "전체" ? r.province : `${r.province} ${r.city}`;
-                return (
-                  <View key={keyOf(r)} style={styles.chip}>
-                    <Text style={styles.chipText}>{label}</Text>
-                    <Pressable onPress={() => removeOne(r)} hitSlop={8}>
-                      <Text style={styles.chipX}>×</Text>
-                    </Pressable>
-                  </View>
-                );
-              })
-            )}
+      {/* 2열 선택 UI */}
+      <View style={styles.body}>
+        <View style={styles.col}>
+          <Text style={styles.colTitle}>시/도</Text>
+          <ScrollView>
+            {PROVINCES.map((p) => {
+              const active = activeProvince === p;
+              const count = provinceSelectedCount.get(p) || 0;
+              const selected = p === "전체" ? hasAll : count > 0;
+              return (
+                <Pressable
+                  key={p}
+                  onPress={() => {
+                    setActiveProvince(p);
+                    if (p === "전체") toggle("전체", "전체");
+                  }}
+                  style={[styles.row, active && styles.rowActive, selected && styles.rowSelected]}
+                >
+                  <Text style={[styles.rowText, active && styles.rowTextActive, selected && styles.rowTextSelected]}>
+                    {p}
+                    {p !== "전체" && count > 0 ? ` (${count})` : ""}
+                  </Text>
+                </Pressable>
+              );
+            })}
           </ScrollView>
-
-          {/* 2열 선택 UI */}
-          <View style={styles.body}>
-            <View style={styles.col}>
-              <Text style={styles.colTitle}>시/도</Text>
-              <ScrollView>
-                {PROVINCES.map((p) => {
-                  const active = activeProvince === p;
-                  const count = provinceSelectedCount.get(p) || 0;
-                  const selected = p === "전체" ? hasAll : count > 0;
-                  return (
-                    <Pressable
-                      key={p}
-                      onPress={() => {
-                        setActiveProvince(p);
-                        if (p === "전체") toggle("전체", "전체");
-                      }}
-                      style={[
-                        styles.row,
-                        active && styles.rowActive,
-                        selected && styles.rowSelected,
-                      ]}
-                    >
-                      <Text style={[styles.rowText, active && styles.rowTextActive, selected && styles.rowTextSelected]}>
-                        {p}
-                        {p !== "전체" && count > 0 ? ` (${count})` : ""}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-
-            <View style={styles.col}>
-              <Text style={styles.colTitle}>시/군/구</Text>
-              <ScrollView>
-                {cities.map((c) => {
-                  const selected = localSelected.some(
-                    (r) => r.province === activeProvince && r.city === (c || "전체")
-                  );
-                  return (
-                    <Pressable
-                      key={c}
-                      onPress={() => toggle(activeProvince, c)}
-                      style={[styles.row, selected && styles.rowSelected]}
-                    >
-                      <Text style={[styles.rowText, selected && styles.rowTextSelected]}>{c}</Text>
-                    </Pressable>
-                  );
-                })}
-              </ScrollView>
-            </View>
-          </View>
-
-          <View style={styles.footer}>
-            <Pressable onPress={reset} style={styles.btnGhost}>
-              <Text style={styles.btnGhostText}>초기화</Text>
-            </Pressable>
-            <Pressable onPress={apply} style={styles.btnPrimary}>
-              <Text style={styles.btnPrimaryText}>적용 ({localSelected.length})</Text>
-            </Pressable>
-          </View>
         </View>
+
+        <View style={styles.col}>
+          <Text style={styles.colTitle}>시/군/구</Text>
+          <ScrollView>
+            {cities.map((c) => {
+              const selected = localSelected.some((r) => r.province === activeProvince && r.city === (c || "전체"));
+              return (
+                <Pressable key={c} onPress={() => toggle(activeProvince, c)} style={[styles.row, selected && styles.rowSelected]}>
+                  <Text style={[styles.rowText, selected && styles.rowTextSelected]}>{c}</Text>
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      </View>
+
+      <View style={styles.footer}>
+        <Pressable onPress={reset} style={styles.btnGhost}>
+          <Text style={styles.btnGhostText}>초기화</Text>
+        </Pressable>
+        <Pressable onPress={apply} style={styles.btnPrimary}>
+          <Text style={styles.btnPrimaryText}>저장 ({localSelected.length})</Text>
+        </Pressable>
+      </View>
+    </View>
+  );
+
+  if (presentation === "inline") {
+    if (!visible) return null;
+    return (
+      <View
+        style={[
+          styles.overlay,
+          styles.inlineOverlay,
+          {
+            paddingHorizontal: inlinePaddingHorizontal,
+            paddingTop: inlinePaddingTop,
+            paddingBottom: inlinePaddingBottom,
+          },
+        ]}
+      >
+        {CardContent}
+      </View>
+    );
+  }
+
+  return (
+    <Modal
+      visible={visible}
+      transparent
+      animationType="fade"
+      onRequestClose={onClose}
+    >
+      <View style={[styles.overlay, !showBackdrop && styles.overlayNoBackdrop]}>
+        {closeOnBackdropPress ? (
+          <Pressable style={StyleSheet.absoluteFill} onPress={onClose} />
+        ) : null}
+        {CardContent}
       </View>
     </Modal>
   );
@@ -484,6 +539,18 @@ const makeStyles = () =>
       justifyContent: "center",
       alignItems: "center",
       paddingHorizontal: 14,
+    },
+    overlayNoBackdrop: {
+      backgroundColor: "transparent",
+    },
+    inlineOverlay: {
+      // inline에서는 모달 딤 없이, 화면에 고정된 메뉴 느낌으로
+      backgroundColor: "transparent",
+      justifyContent: "flex-start",
+      alignItems: "stretch",
+      paddingHorizontal: 10,
+      paddingTop: 10,
+      paddingBottom: 10,
     },
     card: {
       width: "100%",

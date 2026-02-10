@@ -185,9 +185,6 @@ export default function SearchScreen() {
         barWidth={4}
       />
       <BottomBar
-        onPressRegionSearch={() =>
-          router.push({ pathname: "/list", params: { openRegion: "1" } })
-        }
         onToggleMapSearch={() =>
           router.push({ pathname: "/list", params: { openMap: "1" } })
         }

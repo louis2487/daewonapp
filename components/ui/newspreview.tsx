@@ -68,7 +68,7 @@ export default function NewsPreviewSection() {
       style={{
         marginHorizontal: 0,
         marginTop: 0,
-        marginBottom: 6, // 10 → 6으로 줄임
+        marginBottom: 0, 
       }}
     >
       <Card

@@ -56,7 +56,15 @@ export default function CustomLikeScreen() {
         hitSlop={8}
         style={{ position: "absolute", right: 16, top: 0, bottom: 0, justifyContent: "center" }}
       >
-        <Text style={{ color: "#fff", fontSize: HEADER_FONT_SIZE, fontWeight: "800" }}>
+        <Text
+          style={{
+            color: "#fff",
+            fontSize: HEADER_FONT_SIZE,
+            fontWeight: HEADER_FONT_WEIGHT,
+            lineHeight: HEADER_LINE_HEIGHT,
+            includeFontPadding: false,
+          }}
+        >
           맞춤설정 하기
         </Text>
       </Pressable>
@@ -188,7 +196,6 @@ export default function CustomLikeScreen() {
           </Text>
         </View>
         <BottomBar
-          onPressRegionSearch={() => router.push("/list")}
           onToggleMapSearch={() =>
             router.push({ pathname: "/list", params: { openMap: "1" } })
           }
@@ -334,8 +341,8 @@ export default function CustomLikeScreen() {
                 fontWeight: "900",
                 fontFamily: "PlusFont1",
                 color: "#fff",
-                fontSize: 12,
-                lineHeight: 13,
+                fontSize: 13,
+                lineHeight: 14,
                 includeFontPadding: false,
                 marginTop: 1,
                 textShadowColor: "rgba(0,0,0,0.35)",
@@ -367,7 +374,6 @@ export default function CustomLikeScreen() {
         barWidth={4}
       />
       <BottomBar
-        onPressRegionSearch={() => router.push("/list")}
         onToggleMapSearch={() =>
           router.push({ pathname: "/list", params: { openMap: "1" } })
         }

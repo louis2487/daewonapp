@@ -957,6 +957,37 @@ export default function MyPagePreview() {
                         <Ionicons name="chevron-forward" size={18} color={colors.subText} />
                     </Pressable>
 
+                    {/* 지역현장 설정 */}
+                    <Pressable
+                        style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            paddingVertical: 10,
+                            borderTopWidth: 1,
+                            borderTopColor: colors.border,
+                        }}
+                        onPress={() => {
+                            if (!username) {
+                                Alert.alert("알림", "로그인이 필요합니다.");
+                                return;
+                            }
+                            router.push("/areasite");
+                        }}
+                    >
+                        <Ionicons
+                            name="location-outline"
+                            size={20}
+                            color={colors.primary}
+                            style={{ marginRight: 10 }}
+                        />
+                        <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 14, color: colors.text }}>
+                                지역현장 설정
+                            </Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                    </Pressable>
+
                     {/* 맞춤현장 설정 */}
                     <Pressable
                         style={{
@@ -978,7 +1009,7 @@ export default function MyPagePreview() {
                         }}
                     >
                         <Ionicons
-                            name="location-outline"
+                            name="options-outline"
                             size={20}
                             color={colors.primary}
                             style={{ marginRight: 10 }}

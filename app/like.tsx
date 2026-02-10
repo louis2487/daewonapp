@@ -142,7 +142,6 @@ export default function LikedPostsScreen() {
           </Text>
         </View>
         <BottomBar
-          onPressRegionSearch={() => router.push("/list")}
           onToggleMapSearch={() =>
             router.push({ pathname: "/list", params: { openMap: "1" } })
           }
@@ -243,7 +242,6 @@ export default function LikedPostsScreen() {
         barWidth={4}
       />
       <BottomBar
-        onPressRegionSearch={() => router.push("/list")}
         onToggleMapSearch={() =>
           router.push({ pathname: "/list", params: { openMap: "1" } })
         }
