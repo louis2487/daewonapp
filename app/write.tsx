@@ -1738,6 +1738,7 @@ export default function PostWrite() {
             <NaverMap
               title="모델하우스 주소"
               placeholder="주소입력 또는 지도를 터치하세요."
+              placeholderTextColor={placeholder}
               address={work_address}
               lat={work_lat}
               lng={work_lng}
@@ -1750,6 +1751,7 @@ export default function PostWrite() {
             <NaverMap
               title="현장사업지 주소"
               placeholder="주소입력 또는 지도를 터치하세요."
+              placeholderTextColor={placeholder}
               address={business_address}
               lat={business_lat}
               lng={business_lng}

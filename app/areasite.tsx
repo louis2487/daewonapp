@@ -1,5 +1,5 @@
 import { router } from "expo-router";
-import React, { useCallback, useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { ActivityIndicator, Alert, Text, View } from "react-native";
 import CustomRegionMultiSelectModal, { type RegionObj } from "../components/CustomRegionMultiSelectModal";
 import BottomBar from "../components/ui/BottomBar";
@@ -30,34 +30,6 @@ export default function AreaSiteSettingsScreen() {
   const [username, setUsername] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [selectedRegions, setSelectedRegions] = useState<RegionObj[]>([]);
-
-  const HEADER_HEIGHT = 22;
-  const HEADER_COLOR = "#2F6BFF";
-  const HEADER_FONT_SIZE = 13;
-  const HEADER_LINE_HEIGHT = Math.ceil(HEADER_FONT_SIZE * 1.25);
-
-  const header = useMemo(
-    () => (
-      <View style={{ position: "relative", width: "100%", paddingHorizontal: 16, justifyContent: "center" }}>
-        <Text
-          style={{
-            color: "#FFFFFF",
-            fontWeight: "800",
-            fontSize: HEADER_FONT_SIZE,
-            lineHeight: HEADER_LINE_HEIGHT,
-            textAlign: "left",
-            includeFontPadding: false,
-            paddingRight: 96,
-          }}
-          numberOfLines={1}
-          ellipsizeMode="tail"
-        >
-          ※ '지 역 현 장 설 정' 입니다.
-        </Text>
-      </View>
-    ),
-    [HEADER_FONT_SIZE, HEADER_LINE_HEIGHT]
-  );
 
   const load = useCallback(async () => {
     const s = await getSession();
@@ -97,8 +69,9 @@ export default function AreaSiteSettingsScreen() {
       try {
         setLoading(true);
         await Auth.updateUser(username, { area_region_codes: codes });
-        // 적용 후 바로 지역현장 화면으로 이동
-        router.replace("/arealike");
+        Alert.alert("완료", "지역저장 설정이 저장되었습니다.", [
+          { text: "확인", onPress: () => router.replace("/arealike") },
+        ]);
       } catch (e: any) {
         const msg = e?.response?.data?.detail || e?.message || "잠시 후 다시 시도해주세요.";
         Alert.alert("저장 실패", msg);
@@ -122,9 +95,6 @@ export default function AreaSiteSettingsScreen() {
   if (!username) {
     return (
       <View style={{ flex: 1, backgroundColor: "#E5C196" }}>
-        <View style={{ height: HEADER_HEIGHT, backgroundColor: HEADER_COLOR, alignItems: "center", justifyContent: "center" }}>
-          {header}
-        </View>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 16 }}>
           <Text style={{ fontSize: 18, fontWeight: "bold", color: "gray", textAlign: "center" }}>
             로그인 후 지역현장 설정을 할 수 있습니다.
@@ -137,10 +107,6 @@ export default function AreaSiteSettingsScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: "#E5C196" }}>
-      <View style={{ height: HEADER_HEIGHT, backgroundColor: HEADER_COLOR, alignItems: "center", justifyContent: "center" }}>
-        {header}
-      </View>
-
       <CustomRegionMultiSelectModal
         visible={true}
         presentation="inline"
@@ -162,7 +128,7 @@ export default function AreaSiteSettingsScreen() {
 
       {/* 저장/조회 중 상태 표시(모달 뒤에서라도 진행을 알 수 있게 유지) */}
       {loading ? (
-        <View style={{ position: "absolute", left: 0, right: 0, top: HEADER_HEIGHT + 10, alignItems: "center" }}>
+        <View style={{ position: "absolute", left: 0, right: 0, top: 10, alignItems: "center" }}>
           <ActivityIndicator />
         </View>
       ) : null}

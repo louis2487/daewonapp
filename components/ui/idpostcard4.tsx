@@ -112,7 +112,14 @@ export default function IdPostCard4({ post }: Props) {
   }, [me, isAdmin, post]);
 
   const ACTION_BAR_HEIGHT = 56;
-  const actionBarHeight = canEdit ? ACTION_BAR_HEIGHT : 0;
+  const actionBarHeight = canEdit ? ACTION_BAR_HEIGHT + insets.bottom : 0;
+
+  // 제스처(스크롤) 동작에 따라 하단 "수정" 액션바를 노출/숨김
+  const [showActionBar, setShowActionBar] = useState(false);
+  const lastScrollYRef = useRef(0);
+  const draggingRef = useRef(false);
+  const actionBarTranslateY = useRef(new Animated.Value(actionBarHeight)).current;
+  const hideActionBarTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const colors = {
     // write4.tsx와 동일 톤
@@ -147,19 +154,121 @@ export default function IdPostCard4({ post }: Props) {
     ? new Date(post.created_at).toLocaleString("ko-KR")
     : undefined;
 
+  // 액션바 높이가 바뀌면(권한 로드/인셋) 숨김 위치를 동기화
+  useEffect(() => {
+    if (!showActionBar) actionBarTranslateY.setValue(actionBarHeight);
+  }, [actionBarHeight, showActionBar, actionBarTranslateY]);
+
+  const animateActionBar = useCallback(
+    (nextVisible: boolean) => {
+      Animated.timing(actionBarTranslateY, {
+        toValue: nextVisible ? 0 : actionBarHeight,
+        duration: 180,
+        useNativeDriver: true,
+      }).start();
+    },
+    [actionBarTranslateY, actionBarHeight]
+  );
+
+  useEffect(() => {
+    animateActionBar(showActionBar);
+  }, [animateActionBar, showActionBar]);
+
+  useEffect(() => {
+    return () => {
+      if (hideActionBarTimerRef.current) clearTimeout(hideActionBarTimerRef.current);
+    };
+  }, []);
+
+  const isNearBottom = useCallback((e: any) => {
+    const { contentOffset, layoutMeasurement, contentSize } = e?.nativeEvent ?? {};
+    const y = Number(contentOffset?.y ?? 0);
+    const h = Number(layoutMeasurement?.height ?? 0);
+    const ch = Number(contentSize?.height ?? 0);
+    return y + h >= ch - 24;
+  }, []);
+
+  const onScrollBeginDrag = useCallback(() => {
+    draggingRef.current = true;
+    if (hideActionBarTimerRef.current) {
+      clearTimeout(hideActionBarTimerRef.current);
+      hideActionBarTimerRef.current = null;
+    }
+  }, []);
+
+  const onScrollEndDrag = useCallback(
+    (e: any) => {
+      draggingRef.current = false;
+      if (isNearBottom(e)) {
+        setShowActionBar(true);
+        return;
+      }
+      if (hideActionBarTimerRef.current) clearTimeout(hideActionBarTimerRef.current);
+      hideActionBarTimerRef.current = setTimeout(() => {
+        setShowActionBar(false);
+      }, 1200);
+    },
+    [isNearBottom]
+  );
+
+  const onMomentumScrollEnd = useCallback(
+    (e: any) => {
+      if (isNearBottom(e)) {
+        setShowActionBar(true);
+        return;
+      }
+      if (hideActionBarTimerRef.current) clearTimeout(hideActionBarTimerRef.current);
+      hideActionBarTimerRef.current = setTimeout(() => {
+        setShowActionBar(false);
+      }, 1200);
+    },
+    [isNearBottom]
+  );
+
+  const onScroll = useCallback(
+    (e: any) => {
+      const y = Number(e?.nativeEvent?.contentOffset?.y ?? 0);
+      const prev = lastScrollYRef.current;
+      lastScrollYRef.current = y;
+
+      if (isNearBottom(e)) {
+        if (!showActionBar) setShowActionBar(true);
+        return;
+      }
+
+      if (!draggingRef.current) return;
+
+      const dy = y - prev;
+      if (dy < -4) {
+        if (!showActionBar) setShowActionBar(true);
+        if (hideActionBarTimerRef.current) {
+          clearTimeout(hideActionBarTimerRef.current);
+          hideActionBarTimerRef.current = null;
+        }
+      }
+      if (dy > 6) {
+        if (showActionBar) setShowActionBar(false);
+      }
+    },
+    [isNearBottom, showActionBar]
+  );
+
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <Animated.ScrollView
         ref={scrollRef}
         style={{ backgroundColor: colors.background }}
-        contentContainerStyle={{ paddingBottom: 120 + actionBarHeight + insets.bottom }}
+        contentContainerStyle={{ paddingBottom: 120 + actionBarHeight }}
         showsVerticalScrollIndicator={false}
+        onScrollBeginDrag={onScrollBeginDrag}
+        onScrollEndDrag={onScrollEndDrag}
+        onMomentumScrollEnd={onMomentumScrollEnd}
         onContentSizeChange={(_, h) => setContentHeight(h)}
         onLayout={(e) => setLayoutHeight(e.nativeEvent.layout.height)}
-        onScroll={Animated.event(
-          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-          { useNativeDriver: false }
-        )}
+        onScroll={Animated.event([{ nativeEvent: { contentOffset: { y: scrollY } } }], {
+          useNativeDriver: false,
+          listener: onScroll,
+        })}
         scrollEventThrottle={16}
       >
         <Card
@@ -445,7 +554,7 @@ export default function IdPostCard4({ post }: Props) {
             animated: true,
           })
         }
-        bottomOffset={actionBarHeight + insets.bottom + 8}
+        bottomOffset={actionBarHeight + 8}
         topOffset={0}
         trackOpacity={0.22}
         thumbOpacity={0.9}
@@ -454,21 +563,23 @@ export default function IdPostCard4({ post }: Props) {
         showButtons={true}
       />
 
-      {/* 하단 액션바: 광고 상세는 "수정"만 구현 */}
+      {/* 하단 액션바: 제스처 동작에 따라 "수정" 노출 */}
       {canEdit ? (
-        <View
+        <Animated.View
+          pointerEvents={showActionBar ? "auto" : "none"}
           style={{
             position: "absolute",
             left: 0,
             right: 0,
             bottom: 0,
-            height: ACTION_BAR_HEIGHT + insets.bottom,
+            height: actionBarHeight,
             paddingBottom: insets.bottom,
             backgroundColor: colors.card,
             borderTopWidth: 1,
             borderTopColor: "#000",
             paddingHorizontal: 12,
             justifyContent: "center",
+            transform: [{ translateY: actionBarTranslateY }],
           }}
         >
           <Pressable
@@ -489,7 +600,7 @@ export default function IdPostCard4({ post }: Props) {
               수  정
             </Text>
           </Pressable>
-        </View>
+        </Animated.View>
       ) : null}
     </SafeAreaView>
   );

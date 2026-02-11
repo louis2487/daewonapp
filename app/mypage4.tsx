@@ -31,11 +31,13 @@ export default function MyPage4() {
 
   const [me, setMe] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
+  const [actorIsOwner, setActorIsOwner] = useState(false);
   const [tab, setTab] = useState<(StatusType | "all")>("all");
   const [items, setItems] = useState<Post[]>([]);
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
+  const [repostingId, setRepostingId] = useState<number | null>(null);
 
   const scrollRef = useRef<any>(null);
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -63,13 +65,16 @@ export default function MyPage4() {
     (async () => {
       if (!me) {
         setIsAdmin(false);
+        setActorIsOwner(false);
         return;
       }
       try {
         const res = await Auth.getMyPageSummary(me);
         setIsAdmin(res.status === 0 && !!res.admin_acknowledged);
+        setActorIsOwner(res.status === 0 && !!res.is_owner);
       } catch {
         setIsAdmin(false);
+        setActorIsOwner(false);
       }
     })();
   }, [me]);
@@ -167,50 +172,100 @@ const fetchList = useCallback(
     router.push({ pathname: "/write4", params: { id: String(post.id) } });
   };
 
+  const onRecreate = (post: Post) => {
+    if (!me) return;
+    Alert.alert("재등록", "동일한 글을 복사해서 새 글로 등록할까요?", [
+      { text: "취소" },
+      {
+        text: "재등록",
+        onPress: async () => {
+          setRepostingId(post.id);
+          try {
+            await Posts.recreate(post.id, me);
+            Alert.alert("완료", "재등록되었습니다.");
+            setCursor(undefined);
+            await fetchList(true);
+          } catch (e: any) {
+            const msg =
+              e?.response?.data?.detail ??
+              e?.response?.data?.message ??
+              e?.message ??
+              "재등록에 실패했습니다.";
+            Alert.alert("오류", String(msg));
+          } finally {
+            setRepostingId(null);
+          }
+        },
+      },
+    ]);
+  };
+
   const statusLabel = (s: string) => {
     if (s === "published") return "게시내역";
     if (s === "closed") return "마감내역";
     return s;
   };
 
-  const renderItem = ({ item }: { item: Post }) => (
-    <View
-      style={{
-        backgroundColor: colors.card,
-        borderRadius: 16,
-        padding: 16,
-        marginVertical: 8,
-        gap: 8,
-        borderWidth: 1,
-        borderColor: colors.border,
-      }}
-    >
-      <Text style={{ fontSize: 16, fontWeight: "bold", color: colors.text }}>{item.title}</Text>
-      <Text numberOfLines={2} style={{ color: colors.text }}>
-        {item.content}
-      </Text>
-      <Text style={{ fontSize: 12, color: colors.text }}>
-        상태: {statusLabel(item.status)}
-      </Text>
+  const renderItem = ({ item }: { item: Post }) => {
+    const ownerFromItem = item.community?.is_owner;
+    const canDelete =
+      typeof ownerFromItem === "boolean" ? ownerFromItem : Boolean(item.is_owner ?? actorIsOwner);
 
-      <View style={{ flexDirection: "row", gap: 8, marginTop: 8, flexWrap: "wrap" }}>
-        <ActionBtn label="수정" onPress={() => onEdit(item)} colors={colors} />
-        <ActionBtn
-          label="마감"
-          onPress={() => onClose(item)}
-          disabled={item.status === "closed"}
-          colors={colors}
-        />
-        <ActionBtn
-          label="게시"
-          onPress={() => onPublish(item)}
-          disabled={item.status === "published"}
-          colors={colors}
-        />
-       {/*  <ActionBtn label="삭제" danger onPress={() => onDelete(item)} colors={colors} /> */}
+    return (
+      <View
+        style={{
+          backgroundColor: colors.card,
+          borderRadius: 16,
+          padding: 16,
+          marginVertical: 8,
+          gap: 8,
+          borderWidth: 1,
+          borderColor: colors.border,
+        }}
+      >
+        <Text style={{ fontSize: 16, fontWeight: "bold", color: colors.text }}>{item.title}</Text>
+        <Text numberOfLines={2} style={{ color: colors.text }}>
+          {item.content}
+        </Text>
+        <Text style={{ fontSize: 12, color: colors.text }}>
+          상태: {statusLabel(item.status)}
+        </Text>
+
+        <View
+          style={{
+            flexDirection: "row",
+            gap: 4,
+            marginTop: 8,
+            flexWrap: "nowrap",
+            justifyContent: "space-between",
+          }}
+        >
+          <ActionBtn
+            label={repostingId === item.id ? "재등록 중..." : "재등록"}
+            onPress={() => onRecreate(item)}
+            disabled={repostingId === item.id}
+            colors={colors}
+          />
+          <ActionBtn label="수정" onPress={() => onEdit(item)} colors={colors} />
+          <ActionBtn
+            label="마감"
+            onPress={() => onClose(item)}
+            disabled={item.status === "closed"}
+            colors={colors}
+          />
+          <ActionBtn
+            label="게시"
+            onPress={() => onPublish(item)}
+            disabled={item.status === "published"}
+            colors={colors}
+          />
+          {canDelete && (
+            <ActionBtn label="삭제" danger onPress={() => onDelete(item)} colors={colors} />
+          )}
+        </View>
       </View>
-    </View>
-  );
+    );
+  };
 
   return (
     <View style={{ flex: 1, padding: 16, backgroundColor: colors.background }}>
@@ -330,16 +385,21 @@ function ActionBtn({
       onPress={disabled ? undefined : onPress}
       activeOpacity={disabled ? 1 : 0.2}
       style={{
-        paddingVertical: 8,
-        paddingHorizontal: 12,
-        borderRadius: 10,
+        flex: 1,
+        minWidth: 0,
+        paddingVertical: 6,
+        paddingHorizontal: 8,
+        borderRadius: 8,
         backgroundColor: bg,
         borderWidth: 1,
         borderColor: border,
         opacity: disabled ? 0.35 : 1,
+        alignItems: "center",
       }}
     >
-      <Text style={{ color: textColor, fontWeight: "600" }}>{label}</Text>
+      <Text numberOfLines={1} ellipsizeMode="tail" style={{ color: textColor, fontWeight: "600", fontSize: 12 }}>
+        {label}
+      </Text>
     </TouchableOpacity>
   );
 }

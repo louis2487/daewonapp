@@ -180,6 +180,12 @@ export default function CustomSiteSettingsScreen() {
     setIndustries((prev) => (prev.includes(v) ? prev.filter((x) => x !== v) : [...prev, v]));
   };
 
+  const resetAll = useCallback(() => {
+    setIndustries([]);
+    setRegions([]);
+    setRoles([]);
+  }, []);
+
   const save = async () => {
     if (!username) {
       Alert.alert("알림", "로그인이 필요합니다.");
@@ -193,7 +199,7 @@ export default function CustomSiteSettingsScreen() {
         custom_region_codes: regionCodes,
         custom_role_codes: roles,
       });
-      Alert.alert("완료", "맞춤현장 설정이 저장되었습니다.", [{ text: "확인", onPress: () => router.back() }]);
+      Alert.alert("완료", "맞춤저장 설정이 저장되었습니다.", [{ text: "확인", onPress: () => router.back() }]);
     } catch (e: any) {
       const msg = e?.response?.data?.detail || e?.message || "잠시 후 다시 시도해주세요.";
       Alert.alert("저장 실패", msg);
@@ -415,22 +421,41 @@ export default function CustomSiteSettingsScreen() {
           </View>
 
           {/* 저장하기 */}
-          <TouchableOpacity
-            onPress={save}
-            disabled={loading}
-            style={{
-              marginTop: 16,
-              backgroundColor: colors.primary,
-              borderRadius: 14,
-              paddingVertical: 14,
-              alignItems: "center",
-              opacity: loading ? 0.6 : 1,
-            }}
-          >
-            <Text style={{ color: "#fff", fontWeight: "900", fontSize: 16 }}>
-              {loading ? "저장 중..." : "저  장"}
-            </Text>
-          </TouchableOpacity>
+          <View style={{ flexDirection: "row", gap: 10, marginTop: 16 }}>
+            <TouchableOpacity
+              onPress={resetAll}
+              disabled={loading}
+              style={{
+                flex: 1,
+                backgroundColor: "#FFFFFF",
+                borderRadius: 14,
+                paddingVertical: 14,
+                alignItems: "center",
+                borderWidth: 1,
+                borderColor: colors.border,
+                opacity: loading ? 0.6 : 1,
+              }}
+            >
+              <Text style={{ color: "#111", fontWeight: "900", fontSize: 16 }}>초기화</Text>
+            </TouchableOpacity>
+
+            <TouchableOpacity
+              onPress={save}
+              disabled={loading}
+              style={{
+                flex: 1,
+                backgroundColor: colors.primary,
+                borderRadius: 14,
+                paddingVertical: 14,
+                alignItems: "center",
+                opacity: loading ? 0.6 : 1,
+              }}
+            >
+              <Text style={{ color: "#fff", fontWeight: "900", fontSize: 16 }}>
+                {loading ? "저장 중..." : "저  장"}
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
       </Animated.ScrollView>
 

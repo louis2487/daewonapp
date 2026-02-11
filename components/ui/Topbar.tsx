@@ -29,6 +29,7 @@ export default function TopBar() {
   const pathname = usePathname();
   const [list, setList] = useState<NotificationItem[]>([]);
   const [unreadCount, setUnreadCount] = useState(0);
+  const [markingAll, setMarkingAll] = useState(false);
   // 상단바 탭(아이콘/라벨) 크기 통일: 기존(대부분 24/13)에서 -1
   const TAB_ICON_SIZE = 23;
   const TAB_LABEL_FONT_SIZE = 12;
@@ -109,6 +110,37 @@ export default function TopBar() {
     setOpen(false);
     loadNotifications();
   };
+
+  const onPressMarkAllRead = useCallback(async () => {
+    if (!isLogin || !username) {
+      Alert.alert("알림", "로그인이 필요합니다.");
+      setOpen(false);
+      return;
+    }
+    if (markingAll) return;
+    if (!list || list.length === 0) return;
+
+    setMarkingAll(true);
+    try {
+      await Notify.markAllNotificationsRead(list.map((v) => v.id));
+      setList([]);
+      setUnreadCount(0);
+      await Notifications.setBadgeCountAsync(0);
+    } catch (e) {
+      console.warn("모두 확인 처리 실패:", e);
+    } finally {
+      setMarkingAll(false);
+      // 서버 카운트와 동기화(부분 실패 케이스 대비)
+      try {
+        const count = await Notify.getUnreadCount(username);
+        setUnreadCount(count);
+        await Notifications.setBadgeCountAsync(count);
+        await loadNotifications();
+      } catch {
+        // ignore
+      }
+    }
+  }, [isLogin, username, list, markingAll]);
 
   useEffect(() => {
     if (isLogin && username) {
@@ -320,9 +352,41 @@ export default function TopBar() {
                 elevation: 12,
               }}
             >
-              <Text style={{ fontSize: 15, fontWeight: "600", marginBottom: 8 }}>
-                알림
-              </Text>
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  marginBottom: 8,
+                }}
+              >
+                <Text style={{ fontSize: 15, fontWeight: "600" }}>
+                  알림
+                </Text>
+
+                <Pressable
+                  onPress={onPressMarkAllRead}
+                  disabled={markingAll || list.length === 0}
+                  style={({ pressed }) => ({
+                    paddingHorizontal: 10,
+                    paddingVertical: 6,
+                    borderRadius: 8,
+                    backgroundColor: (markingAll || list.length === 0)
+                      ? "#E5E5E5"
+                      : (pressed ? "#1E5BFF" : "#2F6BFF"),
+                  })}
+                >
+                  <Text
+                    style={{
+                      fontSize: 12,
+                      fontWeight: "700",
+                      color: (markingAll || list.length === 0) ? "#9A9A9A" : "#FFFFFF",
+                    }}
+                  >
+                    모두 확인
+                  </Text>
+                </Pressable>
+              </View>
 
               <View
                 style={{

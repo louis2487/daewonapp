@@ -6,6 +6,7 @@ import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 type Props = {
   title: string;               
   placeholder?: string;       
+  placeholderTextColor?: string;
   address?: string | null;
   lat?: number | null;
   lng?: number | null;
@@ -16,6 +17,7 @@ type Props = {
 export default function AddressSection({
   title,
   placeholder = "주소",
+  placeholderTextColor,
   address,
   lat,
   lng,
@@ -26,7 +28,8 @@ export default function AddressSection({
     text: "#000000",
     background: "#FFFFFF",
     border: "#000",
-    placeholder: "#888",
+    // write/list 등 다른 입력칸 placeholder 톤과 맞춤
+    placeholder: "#666",
   };
   
   return (
@@ -38,7 +41,7 @@ export default function AddressSection({
           value={address ?? ""}
           editable={false}
           pointerEvents="none"
-          placeholderTextColor="#000000"
+          placeholderTextColor={placeholderTextColor ?? colors.placeholder}
           style={{
             borderWidth: 1,
             borderColor: colors.border,

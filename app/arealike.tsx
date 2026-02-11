@@ -54,13 +54,14 @@ export default function AreaLikeScreen() {
   // 파란띠 높이 통일(list/like/customlike/arealike 공통)
   const HEADER_HEIGHT = 22;
   const HEADER_COLOR = "#2F6BFF";
-  const HEADER_FONT_SIZE = 13;
+  const HEADER_FONT_SIZE = 15;
   const HEADER_FONT_WEIGHT = "800" as const;
   const HEADER_LINE_HEIGHT = Math.ceil(HEADER_FONT_SIZE * 1.25);
 
   const HeaderBar = (
     <View style={{ position: "relative", width: "100%", paddingHorizontal: 16, justifyContent: "center" }}>
       <Text
+        allowFontScaling={false}
         style={{
           color: "#FFFFFF",
           fontWeight: HEADER_FONT_WEIGHT,
@@ -74,7 +75,7 @@ export default function AreaLikeScreen() {
         numberOfLines={1}
         ellipsizeMode="tail"
       >
-        ※ '지 역 현 장' 을 보고 계십니다.
+        ※ '지 역 저 장' 을 보고 계십니다.
       </Text>
       <Pressable
         onPress={() => router.push("/areasite")}
@@ -82,6 +83,7 @@ export default function AreaLikeScreen() {
         style={{ position: "absolute", right: 16, top: 0, bottom: 0, justifyContent: "center" }}
       >
         <Text
+          allowFontScaling={false}
           style={{
             color: "#fff",
             fontSize: HEADER_FONT_SIZE,
@@ -119,14 +121,14 @@ export default function AreaLikeScreen() {
         setCursor(next_cursor ?? null);
       } catch (err: any) {
         const status = err?.response?.status;
-        console.error("지역현장 로드 실패:", err?.response?.data ?? err?.message ?? err);
+        console.error("지역저장 로드 실패:", err?.response?.data ?? err?.message ?? err);
         if (status === 401) {
           Alert.alert("세션 만료", "로그인이 만료되었습니다. 다시 로그인해주세요.", [
             { text: "확인", onPress: () => router.push("/login") },
           ]);
           return;
         }
-        Alert.alert("오류", "지역현장을 불러오는 데 실패했어요.");
+        Alert.alert("오류", "지역저장을 불러오는 데 실패했어요.");
       } finally {
         setLoading(false);
       }
@@ -216,7 +218,7 @@ export default function AreaLikeScreen() {
         </View>
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 16 }}>
           <Text style={{ fontSize: 18, fontWeight: "bold", color: "gray", textAlign: "center" }}>
-            로그인 후 지역현장을 확인할 수 있습니다.
+            로그인 후 지역저장을 확인할 수 있습니다.
           </Text>
         </View>
         <BottomBar
@@ -238,8 +240,8 @@ export default function AreaLikeScreen() {
         ) : !hasAreaConditions ? (
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 18, gap: 12 }}>
             <Text style={{ textAlign: "center", color: "#555", fontWeight: "900", fontSize: 16, lineHeight: 22 }}>
-              지역현장 조건이 없습니다.
-              {"\n"}먼저 “지역현장 설정”에서 선호지역을 선택해주세요.
+              지역저장 조건이 없습니다.
+              {"\n"}먼저 “지역저장 설정”에서 선호지역을 선택해주세요.
             </Text>
             <Pressable
               onPress={() => router.push("/areasite")}
@@ -252,7 +254,7 @@ export default function AreaLikeScreen() {
                 borderColor: "#000",
               }}
             >
-              <Text style={{ color: "#fff", fontWeight: "900" }}>지역현장 설정하러 가기</Text>
+              <Text style={{ color: "#fff", fontWeight: "900" }}>지역저장 설정하러 가기</Text>
             </Pressable>
           </View>
         ) : loading && items.length === 0 ? (
@@ -292,7 +294,7 @@ export default function AreaLikeScreen() {
             ListEmptyComponent={
               !loading ? (
                 <Text style={{ textAlign: "center", marginTop: 60, color: "#777", fontWeight: "bold" }}>
-                  지역현장에 해당하는 구인글이 없습니다.
+                  지역저장에 해당하는 구인글이 없습니다.
                 </Text>
               ) : null
             }
@@ -331,7 +333,7 @@ export default function AreaLikeScreen() {
             elevation: 6,
           })}
           accessibilityRole="button"
-          accessibilityLabel="지역현장 설정"
+          accessibilityLabel="지역저장 설정"
         >
           <View style={{ alignItems: "center" }}>
             <Text

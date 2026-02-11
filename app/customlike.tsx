@@ -28,13 +28,14 @@ export default function CustomLikeScreen() {
   const HEADER_HEIGHT = 22;
   const HEADER_COLOR = "#2F6BFF";
   // list.tsx 파란띠 텍스트 기준
-  const HEADER_FONT_SIZE = 13;
+  const HEADER_FONT_SIZE = 15;
   const HEADER_FONT_WEIGHT = "800" as const;
   const HEADER_LINE_HEIGHT = Math.ceil(HEADER_FONT_SIZE * 1.25);
 
   const HeaderBar = (
     <View style={{ position: "relative", width: "100%", paddingHorizontal: 16, justifyContent: "center" }}>
       <Text
+        allowFontScaling={false}
         style={{
           color: "#FFFFFF",
           fontWeight: HEADER_FONT_WEIGHT,
@@ -49,7 +50,7 @@ export default function CustomLikeScreen() {
         numberOfLines={1}
         ellipsizeMode="tail"
       >
-        ※ '맞 춤 현 장' 을 보고 계십니다.
+        ※ '맞 춤 저 장' 을 보고 계십니다.
       </Text>
       <Pressable
         onPress={() => router.push("/customsite")}
@@ -57,6 +58,7 @@ export default function CustomLikeScreen() {
         style={{ position: "absolute", right: 16, top: 0, bottom: 0, justifyContent: "center" }}
       >
         <Text
+          allowFontScaling={false}
           style={{
             color: "#fff",
             fontSize: HEADER_FONT_SIZE,
@@ -89,14 +91,14 @@ export default function CustomLikeScreen() {
       setCursor(next_cursor ?? null);
     } catch (err: any) {
       const status = err?.response?.status;
-      console.error("맞춤현장 로드 실패:", err?.response?.data ?? err?.message ?? err);
+      console.error("맞춤저장 로드 실패:", err?.response?.data ?? err?.message ?? err);
       if (status === 401) {
         Alert.alert("세션 만료", "로그인이 만료되었습니다. 다시 로그인해주세요.", [
           { text: "확인", onPress: () => router.push("/login") },
         ]);
         return;
       }
-      Alert.alert("오류", "맞춤현장을 불러오는 데 실패했어요.");
+      Alert.alert("오류", "맞춤저장을 불러오는 데 실패했어요.");
     } finally {
       setLoading(false);
     }
@@ -192,7 +194,7 @@ export default function CustomLikeScreen() {
         </View>
         <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 16 }}>
           <Text style={{ fontSize: 18, fontWeight: "bold", color: "gray", textAlign: "center" }}>
-            로그인 후 맞춤현장을 확인할 수 있습니다.
+            로그인 후 맞춤저장을 확인할 수 있습니다.
           </Text>
         </View>
         <BottomBar
@@ -223,8 +225,8 @@ export default function CustomLikeScreen() {
         ) : !hasCustomConditions ? (
           <View style={{ flex: 1, justifyContent: "center", alignItems: "center", padding: 18, gap: 12 }}>
             <Text style={{ textAlign: "center", color: "#555", fontWeight: "900", fontSize: 16, lineHeight: 22 }}>
-              맞춤현장 조건이 없습니다.
-              {"\n"}먼저 “맞춤현장 설정”에서 업종/지역/모집을 선택해주세요.
+              맞춤저장 조건이 없습니다.
+              {"\n"}먼저 “맞춤저장 설정”에서 업종/지역/모집을 선택해주세요.
             </Text>
             <Pressable
               onPress={() => router.push("/customsite")}
@@ -237,7 +239,7 @@ export default function CustomLikeScreen() {
                 borderColor: "#000",
               }}
             >
-              <Text style={{ color: "#fff", fontWeight: "900" }}>맞춤현장 설정하러 가기</Text>
+              <Text style={{ color: "#fff", fontWeight: "900" }}>맞춤저장 설정하러 가기</Text>
             </Pressable>
           </View>
         ) : loading && items.length === 0 ? (
@@ -277,7 +279,7 @@ export default function CustomLikeScreen() {
             ListEmptyComponent={
               !loading ? (
                 <Text style={{ textAlign: "center", marginTop: 60, color: "#777", fontWeight: "bold" }}>
-                  맞춤현장에 해당하는 구인글이 없습니다.
+                  맞춤저장에 해당하는 구인글이 없습니다.
                 </Text>
               ) : null
             }

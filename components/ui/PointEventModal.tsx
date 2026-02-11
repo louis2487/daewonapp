@@ -122,16 +122,23 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
             >
               <Ionicons name="sparkles" size={18} color={"#E11D48"} />
               <Text
+                allowFontScaling={false}
                 style={{
-                  fontSize: 18,
+                  fontSize: 20,
                   fontWeight: "900",
                   color: colors.text,
                   textAlign: "center",
                   letterSpacing: 0.2,
                 }}
               >
-                추천인 <Text style={{ color: colors.action }}>포인트</Text>{" "}
-                <Text style={{ color: "#E11D48" }}>보너스</Text> 지급
+                추천인{" "}
+                <Text allowFontScaling={false} style={{ color: colors.action }}>
+                  포인트
+                </Text>{" "}
+                <Text allowFontScaling={false} style={{ color: "#E11D48" }}>
+                  보너스
+                </Text>{" "}
+                지급
               </Text>
               <Ionicons name="gift" size={18} color={"#E11D48"} />
             </View>
@@ -158,9 +165,10 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
             />
 
             <Text
+              allowFontScaling={false}
               style={{
                 marginTop: 10,
-                fontSize: 12,
+                fontSize: 14,
                 color: colors.text,
                 lineHeight: 18,
                 fontWeight: "700",
@@ -198,7 +206,7 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
               >
                 <Ionicons name="checkmark" size={20} color={"#111"} />
               </View>
-              <Text style={{ fontSize: 14, color: colors.text, fontWeight: "900" }}>
+              <Text allowFontScaling={false} style={{ fontSize: 16, color: colors.text, fontWeight: "900" }}>
                 오늘 다시 보이지 않기.
               </Text>
             </Pressable>

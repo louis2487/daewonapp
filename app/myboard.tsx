@@ -390,7 +390,7 @@ export default function MyPagePreview() {
                     {/* 포인트 & 캐시 정보 */}
                     <View
                         style={{
-                            flexDirection: "row",
+                            flexDirection: "column",
                             borderTopWidth: 1,
                             borderTopColor: colors.border,
                             paddingTop: 16,
@@ -399,7 +399,7 @@ export default function MyPagePreview() {
                     >
                         <Pressable
                             style={{
-                                flex: 1,
+                                width: "100%",
                                 backgroundColor: "#f8f9fa",
                                 padding: 12,
                                 borderRadius: 10,
@@ -414,32 +414,34 @@ export default function MyPagePreview() {
                                 router.push({ pathname: "/points", params: { username } });
                             }}
                         >
-                            <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
-                                <Ionicons name="star" size={16} color="#FFD700" />
+                            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                                    <Ionicons name="star" size={16} color="#FFD700" />
+                                    <Text
+                                        style={{
+                                            fontSize: 12,
+                                            color: colors.subText,
+                                            marginLeft: 6,
+                                            fontWeight: "500",
+                                        }}
+                                    >
+                                        포인트
+                                    </Text>
+                                </View>
                                 <Text
                                     style={{
-                                        fontSize: 12,
-                                        color: colors.subText,
-                                        marginLeft: 6,
-                                        fontWeight: "500",
+                                        fontSize: 18,
+                                        fontWeight: "700",
+                                        color: colors.text,
                                     }}
                                 >
-                                    포인트
+                                    {summary?.point_balance?.toLocaleString() || 0}점
                                 </Text>
                             </View>
-                            <Text
-                                style={{
-                                    fontSize: 18,
-                                    fontWeight: "700",
-                                    color: colors.text,
-                                }}
-                            >
-                                {summary?.point_balance?.toLocaleString() || 0}점
-                            </Text>
                         </Pressable>
                         <Pressable
                             style={{
-                                flex: 1,
+                                width: "100%",
                                 backgroundColor: "#f8f9fa",
                                 padding: 12,
                                 borderRadius: 10,
@@ -454,28 +456,30 @@ export default function MyPagePreview() {
                                 router.push({ pathname: "/cash", params: { username } });
                             }}
                         >
-                            <View style={{ flexDirection: "row", alignItems: "center", marginBottom: 6 }}>
-                                <Ionicons name="wallet" size={16} color={colors.primary} />
+                            <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+                                <View style={{ flexDirection: "row", alignItems: "center" }}>
+                                    <Ionicons name="wallet" size={16} color={colors.primary} />
+                                    <Text
+                                        style={{
+                                            fontSize: 12,
+                                            color: colors.subText,
+                                            marginLeft: 6,
+                                            fontWeight: "500",
+                                        }}
+                                    >
+                                        캐시
+                                    </Text>
+                                </View>
                                 <Text
                                     style={{
-                                        fontSize: 12,
-                                        color: colors.subText,
-                                        marginLeft: 6,
-                                        fontWeight: "500",
+                                        fontSize: 18,
+                                        fontWeight: "700",
+                                        color: colors.text,
                                     }}
                                 >
-                                    캐시
+                                    {summary?.cash_balance?.toLocaleString() || 0}원
                                 </Text>
                             </View>
-                            <Text
-                                style={{
-                                    fontSize: 18,
-                                    fontWeight: "700",
-                                    color: colors.text,
-                                }}
-                            >
-                                {summary?.cash_balance?.toLocaleString() || 0}원
-                            </Text>
                         </Pressable>
                     </View>
                 </View>
@@ -957,7 +961,7 @@ export default function MyPagePreview() {
                         <Ionicons name="chevron-forward" size={18} color={colors.subText} />
                     </Pressable>
 
-                    {/* 지역현장 설정 */}
+                    {/* 지역저장 설정 */}
                     <Pressable
                         style={{
                             flexDirection: "row",
@@ -982,13 +986,13 @@ export default function MyPagePreview() {
                         />
                         <View style={{ flex: 1 }}>
                             <Text style={{ fontSize: 14, color: colors.text }}>
-                                지역현장 설정
+                                지역저장 설정
                             </Text>
                         </View>
                         <Ionicons name="chevron-forward" size={18} color={colors.subText} />
                     </Pressable>
 
-                    {/* 맞춤현장 설정 */}
+                    {/* 맞춤저장 설정 */}
                     <Pressable
                         style={{
                             flexDirection: "row",
@@ -1016,7 +1020,7 @@ export default function MyPagePreview() {
                         />
                         <View style={{ flex: 1 }}>
                             <Text style={{ fontSize: 14, color: colors.text }}>
-                                맞춤현장 설정
+                                맞춤저장 설정
                             </Text>
                         </View>
                         <Ionicons name="chevron-forward" size={18} color={colors.subText} />

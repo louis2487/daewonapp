@@ -192,7 +192,7 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch }: Pr
             color: "white",
             marginTop: 0,
           }}>
-            지역현장
+            지역저장
           </Text>
         </Pressable>
 
@@ -234,7 +234,7 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch }: Pr
             />
           </View>
           <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
-            맞춤현장
+            맞춤저장
           </Text>
         </Pressable>
 

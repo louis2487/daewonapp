@@ -255,6 +255,9 @@ export type Post = {
   other_role_fee?: string | null;
   post_type?: number;
   card_type?: number;
+  // 서버가 추가로 내려주는 확장 필드(화면 조건 렌더링 용)
+  is_owner?: boolean;
+  community?: { is_owner?: boolean } | null;
 };
 
 export type LikedListResponse<T = any> = {
@@ -408,7 +411,7 @@ export const Auth = {
       return {
         ...data,
         user_grade: data.user_grade ?? -1,
-        is_owner: data.is_owner ?? false,
+        is_owner: data.is_owner ?? (data as any).isOwner ?? false,
         point_balance: data.point_balance ?? 0,
         cash_balance: data.cash_balance ?? 0,
         admin_acknowledged: data.admin_acknowledged ?? false,
@@ -1117,5 +1120,23 @@ export const Notify = {
   markNotificationRead: async (notification_id: number) => {
     const { data } = await api.post(`/notify/read/${notification_id}`);
     return data;
+  },
+
+  // 서버에 일괄 읽음 엔드포인트가 없어서, 클라이언트에서 id들을 순회 호출합니다.
+  // - 실패한 항목은 무시하고 나머지는 계속 처리합니다.
+  markAllNotificationsRead: async (notification_ids: number[]) => {
+    const ids = Array.from(
+      new Set(
+        (notification_ids ?? [])
+          .map((v) => Number(v))
+          .filter((v) => Number.isFinite(v) && v > 0),
+      ),
+    );
+
+    if (ids.length === 0) return { status: "ok", processed: 0 };
+
+    const results = await Promise.allSettled(ids.map((id) => api.post(`/notify/read/${id}`)));
+    const processed = results.filter((r) => r.status === "fulfilled").length;
+    return { status: "ok", processed };
   },
 };

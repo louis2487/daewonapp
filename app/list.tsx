@@ -300,6 +300,19 @@ export default function Postlist() {
     industries: [],
     roles: [],
   });
+  const resetCustomFilter = useCallback(() => {
+    setCustomFilter({ provinces: [], industries: [], roles: [] });
+  }, []);
+  const isCustomViewActive = useMemo(() => {
+    const f = customFilter || { provinces: [], industries: [], roles: [] };
+    const provs = (f.provinces || []).map((s) => String(s ?? "").trim()).filter(Boolean);
+    const inds = (f.industries || []).map((s) => String(s ?? "").trim()).filter(Boolean);
+    const roles = (f.roles || []).map((s) => String(s ?? "").trim()).filter(Boolean);
+    const hasProvFilter = provs.length > 0 && !provs.includes("전체");
+    const hasIndFilter = inds.length > 0;
+    const hasRoleFilter = roles.length > 0;
+    return hasProvFilter || hasIndFilter || hasRoleFilter;
+  }, [customFilter]);
   // 지도검색(오버레이)은 지역검색 필터와 무관하게 항상 "전국" 데이터로 렌더링
   const [mapItems, setMapItems] = useState<Post[]>([]);
   const mapLoadingRef = useRef(false);
@@ -329,6 +342,9 @@ export default function Postlist() {
         return;
       }
 
+      // 지역보기 설정 시: 맞춤보기 필터는 해제
+      resetCustomFilter();
+
       const full = convertShortToFullProvince(label);
       const regs = (selectedRegions || []).filter((r) => r.province !== "전체");
       const sameProv = regs.filter((r) => r.province === full);
@@ -343,13 +359,14 @@ export default function Postlist() {
       }
       if (sameProv.some((r) => (r.city || "전체") === "전체")) {
         const next = regs.filter((r) => r.province !== full);
-        dispatch(setRegions(next));
+        // 모두 해제되면 전국(전체)로 normalize
+        dispatch(next.length === 0 ? setRegions([{ province: "전체", city: "전체" }]) : setRegions(next));
         return;
       }
       const others = regs.filter((r) => r.province !== full);
       dispatch(setRegions([...others, { province: full, city: "전체" }]));
     },
-    [dispatch, selectedRegions]
+    [dispatch, resetCustomFilter, selectedRegions]
   );
   const selectedRegionsKey = useMemo(() => {
     const list = selectedRegions || [];
@@ -372,18 +389,22 @@ export default function Postlist() {
   const applyRegionsFromModal = useCallback(
     (regions: RegionObj[]) => {
       const picked = (regions || []).filter(Boolean);
+      const isApplyingNationwide =
+        picked.length === 0 || picked.some((r) => String(r?.province ?? "").trim() === "전체");
       // 빈 선택/전체 선택은 전국(전체)로 normalize
-      if (picked.length === 0) {
+      if (isApplyingNationwide) {
         dispatch(setRegions([{ province: "전체", city: "전체" }]));
         return;
       }
+      // 지역보기 설정 시: 맞춤보기 필터는 해제
+      resetCustomFilter();
       const mapped = picked.map((r) => ({
         province: convertShortToFullProvince(r.province),
         city: (r.city || "전체").trim() || "전체",
       }));
       dispatch(setRegions(mapped));
     },
-    [dispatch]
+    [dispatch, resetCustomFilter]
   );
   const BOTTOM_BAR_HEIGHT = 61;
   const [mapSearchOpen, setMapSearchOpen] = useState(false);
@@ -418,7 +439,7 @@ export default function Postlist() {
   // Text에 lineHeight/height를 직접 강제하기보다, 고정 높이 래퍼(View) + justifyContent:center가 안정적입니다.
   // 상단에서 위로 올라가는 텍스트(세로 티커) 글씨 크기 조절은 여기만 변경하면 됩니다.
   // 파란띠(지역검색 안내 문구) 글씨체(크기)와 통일
-  const BLUE_STRIP_FONT_SIZE = 13;
+  const BLUE_STRIP_FONT_SIZE = 15;
   // 파란띠 높이(요청): 전 화면 통일
   const BLUE_STRIP_HEIGHT = 22;
   const BLUE_STRIP_LINE_HEIGHT = Math.ceil(BLUE_STRIP_FONT_SIZE * 1.25);
@@ -811,14 +832,13 @@ export default function Postlist() {
           if (storedUsername) {
             try {
               const res = await Auth.getUser(storedUsername);
-              const last = res?.user?.popup_last_seen_at || null;
+              const last = (res as any)?.user?.popup_last_seen_at || null;
               const lastDate = last ? toLocalYmd(new Date(String(last))) : null;
               if (lastDate === today) return;
             } catch {
               // 네트워크 실패 시 로컬 기준으로만 판단
             }
           }
-
           setPointEventModalVisible(true);
         } catch (e) {
           console.warn("팝업 표시 확인 오류:", e);
@@ -829,6 +849,7 @@ export default function Postlist() {
     }, [])
   );
 
+  // "오늘 다시 보이지 않기": 로컬(기기) 기준으로 당일은 다시 노출하지 않음
   const handleDontShowToday = async () => {
     try {
       const today = toLocalYmd(new Date());
@@ -1131,31 +1152,46 @@ export default function Postlist() {
     });
   }, [customFilter, orderedItemsRaw]);
 
-  // 구인글(1유형) 특정 위치에 배너를 끼워넣기 위한 리스트 데이터
-  // - FlatList 가상화 때문에 renderItem에서 순차 카운트로 처리하면 위치가 틀어질 수 있어
+  // 특정 위치(10,20,30,40,50,...)에 배너를 끼워넣기 위한 리스트 데이터
+  // - FlatList 가상화 때문에 renderItem에서 index 기반으로 처리하면 위치가 틀어질 수 있어
   //   data 자체를 가공해서 안정적으로 삽입합니다.
-  type ListFeedItem =
-    | Post
-    | { kind: "referral_banner"; key: string } // 10/20
-    | { kind: "openchat_banner"; key: string } // 30
-    | { kind: "share_referral_banner"; key: string }; // 40
+  // - 배너 4종류가 10,20,30,40번째 → 50,60,70,80번째 … 이렇게 순환하도록 구성합니다.
+  type ListBannerItem =
+    | { kind: "referral_banner"; variant: "customlike" | "areasite"; key: string } // 10/20 순환
+    | { kind: "openchat_banner"; key: string } // 30 순환
+    | { kind: "share_referral_banner"; key: string }; // 40 순환
+  type ListFeedItem = Post | ListBannerItem;
+
   const listFeedItems = useMemo<ListFeedItem[]>(() => {
     if (!orderedItems || orderedItems.length === 0) return [];
     const out: ListFeedItem[] = [];
-    let jobCount = 0; // 구인글(1유형) 카운트
+    let postCount = 0; // 전체 글(카드 유형 포함) 카운트
 
     for (const p of orderedItems) {
       out.push(p);
-      if (p?.card_type === 1) {
-        jobCount += 1;
-        if (jobCount === 10 || jobCount === 20) {
-          out.push({ kind: "referral_banner", key: `referral_banner_${jobCount}` });
-        }
-        if (jobCount === 30) {
-          out.push({ kind: "openchat_banner", key: "openchat_banner_30" });
-        }
-        if (jobCount === 40) {
-          out.push({ kind: "share_referral_banner", key: "share_referral_banner_40" });
+      postCount += 1;
+
+      // 10개마다 배너 삽입
+      if (postCount % 10 === 0) {
+        const slot = ((postCount / 10 - 1) % 4 + 4) % 4; // 10->0, 20->1, 30->2, 40->3, 50->0...
+        const keyBase = `rotating_banner_${postCount}`;
+
+        if (slot === 0) {
+          out.push({
+            kind: "referral_banner",
+            variant: "customlike",
+            key: `${keyBase}_customlike`,
+          });
+        } else if (slot === 1) {
+          out.push({
+            kind: "referral_banner",
+            variant: "areasite",
+            key: `${keyBase}_areasite`,
+          });
+        } else if (slot === 2) {
+          out.push({ kind: "openchat_banner", key: `${keyBase}_openchat` });
+        } else {
+          out.push({ kind: "share_referral_banner", key: `${keyBase}_share_referral` });
         }
       }
     }
@@ -1223,22 +1259,17 @@ export default function Postlist() {
     return p ? String((p as any).id) : null;
   }, [orderedItems, typeMeta.first3, typeMeta?.has3]);
 
-  const regionLabel = useMemo(() => {
-    if (isNationwide) return "전국";
-    const regs = (selectedRegions || []).filter((r) => r.province !== "전체");
-    if (regs.length === 0) return "전국";
-    if (regs.length > 1) return `${regs.length}개 지역`;
-    const one = regs[0];
-    const base = one.city === "전체"
-      ? convertRegionName(one.province)
-      : `${convertRegionName(one.province)} ${one.city}`;
-    // 단일 지역 선택일 때만 "한 글자씩 띄워" 표시 (예: 경기 -> 경 기)
-    return spreadLabel(base);
-  }, [isNationwide, selectedRegions]);
+  const blueStripMode = useMemo<"custom" | "region" | "nationwide">(() => {
+    if (isCustomViewActive) return "custom";
+    if (!isNationwide) return "region";
+    return "nationwide";
+  }, [isCustomViewActive, isNationwide]);
 
   useEffect(() => {
     // 전국검색일 때만 노출
     if (!isNationwide) return;
+    // 맞춤보기 활성화 시에는 전국검색 티커를 숨기므로, 애니메이션도 돌리지 않음
+    if (isCustomViewActive) return;
 
     // 진입/변경 시 위치 리셋
     tickerY.setValue(0);
@@ -1253,7 +1284,7 @@ export default function Postlist() {
       tickerLoopRef.current = null;
       tickerY.stopAnimation();
     };
-  }, [isNationwide, buildTickerLoop, tickerLines.length, tickerY]);
+  }, [isNationwide, isCustomViewActive, buildTickerLoop, tickerLines.length, tickerY]);
 
   const getMetrics = useCallback(() => ({
     contentHeight,
@@ -1262,54 +1293,55 @@ export default function Postlist() {
 
   return (
     <View style={{ flex: 1 }}>
-      {/* 지역검색: 기존 파란 띠 유지 */}
-      {!isNationwide && (
+      {/* 파란띠: 맞춤보기 / 지역보기 / 전국(티커) 모드 */}
+      {blueStripMode !== "nationwide" ? (
         <View
           style={{
             height: BLUE_STRIP_HEIGHT,
             flexDirection: "row",
             alignItems: "center",
             justifyContent: "space-between",
-            paddingHorizontal: 16, 
+            paddingHorizontal: 16,
             paddingVertical: 0,
             backgroundColor: "#4A6CF7",
           }}
         >
-          <Text style={BLUE_STRIP_TEXT_STYLE}>
-            {"※ '" + regionLabel + "' 검색중 입니다."}
+          <Text allowFontScaling={false} style={BLUE_STRIP_TEXT_STYLE}>
+            {blueStripMode === "custom"
+              ? "※ '맞 춤 보 기' 중 입니다."
+              : "※ '지 역 보 기' 중 입니다."}
           </Text>
 
-          <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
-            <Pressable
-              onPress={() => {
-                dispatch(setRegions([{ province: "전체", city: "전체" }]));
-              }}
-              style={{
-                paddingHorizontal: 8,
-                paddingVertical: 0,
-                backgroundColor: "transparent",
-                borderWidth: 0,
-                borderRadius: 0,
-                minHeight: undefined,
-                minWidth: undefined,
-                elevation: 0,
-                justifyContent: "center",
-              }}
-            >
-
-              <Text
-                style={BLUE_STRIP_TEXT_STYLE}
+          {/* 지역보기일 때만: 전체지역(전국)으로 되돌리기 버튼 노출 */}
+          {blueStripMode === "region" ? (
+            <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
+              <Pressable
+                onPress={() => {
+                  dispatch(setRegions([{ province: "전체", city: "전체" }]));
+                }}
+                style={{
+                  paddingHorizontal: 8,
+                  paddingVertical: 0,
+                  backgroundColor: "transparent",
+                  borderWidth: 0,
+                  borderRadius: 0,
+                  minHeight: undefined,
+                  minWidth: undefined,
+                  elevation: 0,
+                  justifyContent: "center",
+                }}
               >
-                전체지역 보기
-              </Text>
-            </Pressable>
-          </View>
-
+                <Text allowFontScaling={false} style={BLUE_STRIP_TEXT_STYLE}>
+                  전체지역 보기
+                </Text>
+              </Pressable>
+            </View>
+          ) : (
+            // 우측 여백 유지(레이아웃 흔들림 방지)
+            <View style={{ width: 86 }} />
+          )}
         </View>
-      )}
-
-      {/* 전국검색: "지역 검색중" 띠는 숨기고, 안내 문구 마퀴만 노출 */}
-      {isNationwide && (
+      ) : (
         <View
           style={{
             height: BLUE_STRIP_HEIGHT,
@@ -1323,10 +1355,9 @@ export default function Postlist() {
           {/* 세로 티커 영역 */}
           <View
             style={{
+              flex: 1,
               height: TICKER_HEIGHT,
               overflow: "hidden",
-              // 우측 "지역선택" 버튼 영역 겹침 방지
-              paddingRight: 86,
               // 내부(2줄) 컨텐츠를 중앙정렬하면 두 줄이 한 줄 영역에 "겹쳐" 보일 수 있어
               // 상단 정렬로 고정합니다.
               justifyContent: "flex-start",
@@ -1340,6 +1371,7 @@ export default function Postlist() {
               <View>
                 <View style={{ height: TICKER_HEIGHT, justifyContent: "center" }}>
                   <Text
+                    allowFontScaling={false}
                     style={BLUE_STRIP_TICKER_TEXT_STYLE}
                     numberOfLines={1}
                     ellipsizeMode="tail"
@@ -1349,6 +1381,7 @@ export default function Postlist() {
                 </View>
                 <View style={{ height: TICKER_HEIGHT, justifyContent: "center" }}>
                   <Text
+                    allowFontScaling={false}
                     style={BLUE_STRIP_TICKER_TEXT_STYLE}
                     numberOfLines={1}
                     ellipsizeMode="tail"
@@ -1359,6 +1392,7 @@ export default function Postlist() {
                 {/* A를 한 번 더 복제해서 (B -> A) 전환도 위로 올라가며 자연스럽게 보이도록 함 */}
                 <View style={{ height: TICKER_HEIGHT, justifyContent: "center" }}>
                   <Text
+                    allowFontScaling={false}
                     style={BLUE_STRIP_TICKER_TEXT_STYLE}
                     numberOfLines={1}
                     ellipsizeMode="tail"
@@ -1369,7 +1403,6 @@ export default function Postlist() {
               </View>
             </Animated.View>
           </View>
-
         </View>
       )}
 
@@ -1445,6 +1478,7 @@ export default function Postlist() {
               }}
             >
               <Text
+                allowFontScaling={false}
                 style={{
                   color: "black",
                   fontSize: 25,
@@ -1454,13 +1488,14 @@ export default function Postlist() {
                   lineHeight: 28,
                 }}
               >
-                <Text style={{ color: "black", fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
-                <Text style={{ color: "black" }}>분양상담사</Text>
-                <Text style={{ color: "red" }}> 단톡방</Text>
-                <Text style={{ color: "#888888", fontSize: 18 }}> (클릭)</Text>
+                <Text allowFontScaling={false} style={{ color: "black", fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
+                <Text allowFontScaling={false} style={{ color: "black" }}>분양상담사</Text>
+                <Text allowFontScaling={false} style={{ color: "red" }}> 단톡방</Text>
+                <Text allowFontScaling={false} style={{ color: "#888888", fontSize: 18 }}> (클릭)</Text>
               </Text>
 
               <Text
+                allowFontScaling={false}
                 style={{
                   color: "blue",
                   fontSize: 17,
@@ -1495,6 +1530,7 @@ export default function Postlist() {
               }}
             >
               <Text
+                allowFontScaling={false}
                 style={{
                   color: "black",
                   fontSize: 25,
@@ -1504,12 +1540,14 @@ export default function Postlist() {
                   lineHeight: 28,
                 }}
               >
-                <Text style={{ fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
-                공유하기 추천 <Text style={{ color: "red" }}>이벤트 </Text>
-                <Text style={{ color: "#888888", fontSize: 18 }}>(클릭)</Text>
+                <Text allowFontScaling={false} style={{ fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
+                <Text allowFontScaling={false}>공유하기 추천 </Text>
+                <Text allowFontScaling={false} style={{ color: "red" }}>이벤트 </Text>
+                <Text allowFontScaling={false} style={{ color: "#888888", fontSize: 18 }}>(클릭)</Text>
               </Text>
 
               <Text
+                allowFontScaling={false}
                 style={{
                   color: "blue",
                   fontSize: 15,
@@ -1569,7 +1607,7 @@ export default function Postlist() {
                     style={{
                       height: 32, // 버튼 높이 고정
                       minHeight: 32,
-                      paddingHorizontal: 14,
+                      paddingHorizontal: 10,
                       backgroundColor: "#2F6BFF",
                       borderRadius: 10,
                       borderWidth: 1,
@@ -1591,7 +1629,7 @@ export default function Postlist() {
                           // 버튼내부 텍스트도 높낮이 유사하게 lineHeight/height 조정
                         }}
                       >
-                        세부지역 보기
+                        세부 보기
                       </Text>
                       <Ionicons name="chevron-forward" size={14} color="#FFFFFF" />
                     </View>
@@ -1614,15 +1652,17 @@ export default function Postlist() {
 
         
           renderItem={({ item, index }: { item: any; index: number }) => {
-            // 구인글 10/20번째 위치 배너
-            // - 10번째: 기존 "맞춤현장" 배너 유지 (customlike로 라우팅)
-            // - 20번째: 지역설정 안내 문구로 텍스트만 변경 (클릭 동작은 유지)
+            // 10개마다 순환 배너 (4종)
+            // - referral_banner(customlike): "맞춤현장"
+            // - referral_banner(areasite): "지역설정"
+            // - openchat_banner
+            // - share_referral_banner
             if (item?.kind === "referral_banner") {
-            const is20thBanner = String(item?.key || "") === "referral_banner_20";
+            const isAreaSiteBanner = item?.variant === "areasite";
             return (
               <Pressable
                 onPress={
-                  is20thBanner
+                  isAreaSiteBanner
                     ? () => {
                         if (!storedIsLogin) {
                           Alert.alert("알림", "로그인이 필요합니다.");
@@ -1654,6 +1694,7 @@ export default function Postlist() {
               >
                 <View style={{ flex: 1, justifyContent: "center" }}>
                   <Text
+                    allowFontScaling ={false}
                     style={{
                       color: "black",
                       fontSize: 22,
@@ -1664,18 +1705,19 @@ export default function Postlist() {
                       letterSpacing: 0.5,
                     }}
                   >
-                    <Text style={{ fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
-                    {is20thBanner ? (
+                    <Text allowFontScaling ={false} style={{ fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
+                    {isAreaSiteBanner ? (
                       <>
-                        내가 <Text style={{ color: "red" }}>원하는 지역</Text>만 골라서 한번에!
+                        내가 <Text allowFontScaling ={false} style={{ color: "red" }}>원하는 지역</Text>만 골라서 한번에!
                       </>
                     ) : (
                       <>
-                        내게 <Text style={{ color: "red" }}>딱 맞는 현장</Text>을 찾고 계세요?
+                        내게 <Text allowFontScaling ={false} style={{ color: "red" }}>딱 맞는 현장</Text>을 찾고 계세요?
                       </>
                     )}
                   </Text>
                   <Text
+                    allowFontScaling ={false}
                     style={{
                       color: "black",
                       fontSize: 20,
@@ -1686,15 +1728,15 @@ export default function Postlist() {
                       letterSpacing: 0.5,
                     }}
                   >
-                    {is20thBanner ? (
+                    {isAreaSiteBanner ? (
                       <>
-                        "<Text style={{ color: "blue" }}>지역설정</Text>"을 이용해보세요^^{" "}
-                        <Text style={{ color: "#888888", fontSize: 15 }}>(클릭)</Text>
+                        "<Text allowFontScaling ={false} style={{ color: "blue" }}>지역저장</Text>"을 이용해보세요^^{" "}
+                        <Text allowFontScaling ={false} style={{ color: "#888888", fontSize: 15 }}>(클릭)</Text>
                       </>
                     ) : (
                       <>
-                        "<Text style={{ color: "blue" }}>맞춤현장</Text>"을 이용해보세요^^{" "}
-                        <Text style={{ color: "#888888", fontSize: 15 }}>(클릭)</Text>
+                        "<Text allowFontScaling ={false} style={{ color: "blue" }}>맞춤저장</Text>"을 이용해보세요^^{" "}
+                        <Text allowFontScaling ={false} style={{ color: "#888888", fontSize: 15 }}>(클릭)</Text>
                       </>
                     )}
                   </Text>
@@ -1727,6 +1769,7 @@ export default function Postlist() {
                 }}
               >
                 <Text
+                  allowFontScaling ={false}
                   style={{
                     color: "black",
                     fontSize: 25,
@@ -1736,13 +1779,14 @@ export default function Postlist() {
                     lineHeight: 28,
                   }}
                 >
-                  <Text style={{ color: "black", fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
-                  <Text style={{ color: "black" }}>분양상담사</Text>
-                  <Text style={{ color: "red" }}> 단톡방</Text>
-                  <Text style={{ color: "#888888", fontSize: 18 }}> (클릭)</Text>
+                  <Text allowFontScaling ={false} style={{ color: "black", fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
+                  <Text  allowFontScaling ={false} style={{ color: "black" }}>분양상담사</Text>
+                  <Text allowFontScaling ={false} style={{ color: "red" }}> 단톡방</Text>
+                  <Text allowFontScaling ={false} style={{ color: "#888888", fontSize: 18 }}> (클릭)</Text>
                 </Text>
 
                 <Text
+                  allowFontScaling ={false}
                   style={{
                     color: "blue",
                     fontSize: 17,
@@ -1782,6 +1826,7 @@ export default function Postlist() {
                 }}
               >
                 <Text
+                  allowFontScaling={false}
                   style={{
                     color: "black",
                     fontSize: 25,
@@ -1791,13 +1836,14 @@ export default function Postlist() {
                     lineHeight: 28,
                   }}
                 >
-                  <Text style={{ fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
-                  공유하기 추천{" "}
-                  <Text style={{ color: "red" }}>이벤트 </Text>
-                  <Text style={{ color: "#888888", fontSize: 18 }}>(클릭)</Text>
+                  <Text allowFontScaling={false} style={{ fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
+                  <Text allowFontScaling={false}>공유하기 추천 </Text>
+                  <Text allowFontScaling={false} style={{ color: "red" }}>이벤트 </Text>
+                  <Text allowFontScaling={false} style={{ color: "#888888", fontSize: 18 }}>(클릭)</Text>
                 </Text>
 
                 <Text
+                  allowFontScaling={false}
                   style={{
                     color: "blue",
                     fontSize: 15,
@@ -2270,7 +2316,22 @@ export default function Postlist() {
         visible={customFilterVisible}
         value={customFilter}
         onClose={() => setCustomFilterVisible(false)}
-        onApply={(v) => setCustomFilter(v)}
+        onApply={(v) => {
+          setCustomFilter(v);
+
+          const provs = (v?.provinces || []).map((s) => String(s ?? "").trim()).filter(Boolean);
+          const inds = (v?.industries || []).map((s) => String(s ?? "").trim()).filter(Boolean);
+          const roles = (v?.roles || []).map((s) => String(s ?? "").trim()).filter(Boolean);
+          const hasProvFilter = provs.length > 0 && !provs.includes("전체");
+          const hasIndFilter = inds.length > 0;
+          const hasRoleFilter = roles.length > 0;
+          const active = hasProvFilter || hasIndFilter || hasRoleFilter;
+
+          // 맞춤보기 설정 시: 지역보기 필터는 해제(전국)
+          if (active) {
+            dispatch(setRegions([{ province: "전체", city: "전체" }]));
+          }
+        }}
       />
 
       {/* 지도검색 오버레이: 상단 TopBar/하단 BottomBar를 가리지 않도록 list 화면 안에서 inline 렌더 */}
