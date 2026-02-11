@@ -990,7 +990,7 @@ export default function PostWrite() {
         } catch {
           // ignore
         }
-        Alert.alert("등록 완료", "구인글 등록 포인트 1000점 지급", [
+        Alert.alert("등록 완료", "신규등록이 완료되었습니다.", [
           { text: "확인", onPress: () => router.back() },
         ]);
       }

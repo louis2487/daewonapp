@@ -15,6 +15,10 @@ type Props = {
   onClose: () => void;
   selectedRegions?: RegionObj[];
   onApply: (regions: RegionObj[]) => void | Promise<void>;
+  /** header 제목 텍스트(기본: "지역 선택(복수)") */
+  titleText?: string;
+  /** 하단 주요 버튼 텍스트(기본: "저장") */
+  applyButtonText?: string;
   /**
    * modal: 기존 방식(딤 + Modal)
    * inline: 화면에 고정된 메뉴처럼 렌더(딤/배경클릭 닫기 없음)
@@ -319,6 +323,8 @@ export default function CustomRegionMultiSelectModal({
   onClose,
   selectedRegions = [],
   onApply,
+  titleText = "지역 선택(복수)",
+  applyButtonText = "저장",
   presentation = "modal",
   showCloseButton = true,
   showBackdrop = true,
@@ -407,10 +413,27 @@ export default function CustomRegionMultiSelectModal({
 
   const cities = REGION_MAP[activeProvince] || ["전체"];
 
+  const Title = useMemo(() => {
+    // "(복수선택 가능)" 문구가 포함된 경우, 해당 부분만 회색/작은 글씨로 표시
+    const hint = "(복수선택 가능)";
+    if (!titleText || !titleText.includes(hint)) {
+      return <Text style={styles.title}>{titleText}</Text>;
+    }
+
+    const [before, after] = titleText.split(hint);
+    return (
+      <Text style={styles.title}>
+        {before}
+        <Text style={styles.titleHint}>{hint}</Text>
+        {after}
+      </Text>
+    );
+  }, [styles.title, styles.titleHint, titleText]);
+
   const CardContent = (
     <View style={[styles.card, { borderWidth: cardBorderWidth, borderColor: cardBorderColor }]}>
       <View style={styles.header}>
-        <Text style={styles.title}>지역 선택(복수)</Text>
+        {Title}
         {showCloseButton ? (
           <Pressable onPress={onClose} hitSlop={10}>
             <Text style={styles.close}>닫기</Text>
@@ -489,7 +512,9 @@ export default function CustomRegionMultiSelectModal({
           <Text style={styles.btnGhostText}>초기화</Text>
         </Pressable>
         <Pressable onPress={apply} style={styles.btnPrimary}>
-          <Text style={styles.btnPrimaryText}>저장 ({localSelected.length})</Text>
+          <Text style={styles.btnPrimaryText}>
+            {applyButtonText} ({localSelected.length})
+          </Text>
         </Pressable>
       </View>
     </View>
@@ -568,6 +593,11 @@ const makeStyles = () =>
       fontSize: 16,
       fontWeight: "900",
       color: "#111",
+    },
+    titleHint: {
+      fontSize: 12,
+      fontWeight: "800",
+      color: "#888",
     },
     close: {
       color: "#666",

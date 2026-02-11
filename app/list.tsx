@@ -1312,12 +1312,15 @@ export default function Postlist() {
               : "※ '지 역 보 기' 중 입니다."}
           </Text>
 
-          {/* 지역보기일 때만: 전체지역(전국)으로 되돌리기 버튼 노출 */}
-          {blueStripMode === "region" ? (
+          {/* 우측: 지역보기/맞춤보기에서 복귀 버튼 노출(동작 동일, 텍스트만 다름) */}
+          {blueStripMode === "region" || blueStripMode === "custom" ? (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>
               <Pressable
                 onPress={() => {
+                  // 동일 동작: 첫화면(기본)으로 복귀
+                  resetCustomFilter();
                   dispatch(setRegions([{ province: "전체", city: "전체" }]));
+                  listRef.current?.scrollToOffset({ offset: 0, animated: true });
                 }}
                 style={{
                   paddingHorizontal: 8,
@@ -1332,7 +1335,7 @@ export default function Postlist() {
                 }}
               >
                 <Text allowFontScaling={false} style={BLUE_STRIP_TEXT_STYLE}>
-                  전체지역 보기
+                  {blueStripMode === "region" ? "전체지역 보기" : "첫화면 보기"}
                 </Text>
               </Pressable>
             </View>
@@ -1414,6 +1417,8 @@ export default function Postlist() {
         onClose={() => setRegionModalOpen(false)}
         selectedRegions={selectedRegionsForModal}
         onApply={(vals) => applyRegionsFromModal(vals)}
+        titleText="지역 선택 (복수선택 가능)"
+        applyButtonText="보기"
       />
 
       <FlatList
@@ -1608,7 +1613,7 @@ export default function Postlist() {
                       height: 32, // 버튼 높이 고정
                       minHeight: 32,
                       paddingHorizontal: 10,
-                      backgroundColor: "#2F6BFF",
+                      backgroundColor: "#FFFFFF",
                       borderRadius: 10,
                       borderWidth: 1,
                       borderColor: "#000",
@@ -1619,7 +1624,7 @@ export default function Postlist() {
                     <View style={{ flexDirection: "row", alignItems: "center" }}>
                       <Text
                         style={{
-                          color: "#FFFFFF",
+                          color: "#000000",
                           fontSize: 13,
                           fontWeight: "800",
                           fontFamily: "PlusFont1",
@@ -1631,7 +1636,7 @@ export default function Postlist() {
                       >
                         세부 보기
                       </Text>
-                      <Ionicons name="chevron-forward" size={14} color="#FFFFFF" />
+                      <Ionicons name="chevron-forward" size={14} color="#000000" />
                     </View>
                   </Pressable>
                 </View>

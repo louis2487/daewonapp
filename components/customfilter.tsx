@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 
 export type CustomFilterValue = {
   provinces: string[]; // ["전체"] or ["서울","경기",...]
@@ -89,10 +89,9 @@ function TableGrid<T extends string>({
                   ]}
                 >
                   <Text
+                    allowFontScaling={false}
                     numberOfLines={1}
                     ellipsizeMode="tail"
-                    adjustsFontSizeToFit
-                    minimumFontScale={0.8}
                     style={[styles.cellText, active ? styles.cellTextActive : null]}
                   >
                     {v}
@@ -169,17 +168,15 @@ export default function CustomFilterModal({ visible, value, onClose, onApply }: 
 
         <View style={styles.card}>
           <View style={styles.header}>
-            <Text style={styles.title}>맞춤 보기 (필터)</Text>
+            <Text style={styles.title}>
+              맞춤 보기 <Text style={styles.titleHint}>(필터)</Text>
+            </Text>
             <Pressable onPress={onClose} hitSlop={10}>
               <Text style={styles.close}>닫기</Text>
             </Pressable>
           </View>
 
-          <Text style={styles.sub}>
-            저장되지 않으며, 현재 화면의 필터로만 적용됩니다.
-          </Text>
-
-          <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 520 }}>
+          <View>
             {/* 지역 */}
             <Text style={styles.sectionTitle}>
               지역{" "}
@@ -192,8 +189,6 @@ export default function CustomFilterModal({ visible, value, onClose, onApply }: 
               onToggle={toggleProvince}
             />
 
-            <View style={styles.sectionDivider} />
-
             {/* 업종 */}
             <Text style={styles.sectionTitle}>
               업종{" "}
@@ -205,8 +200,6 @@ export default function CustomFilterModal({ visible, value, onClose, onApply }: 
               isActive={(v) => industries.includes(v)}
               onToggle={toggleIndustry}
             />
-
-            <View style={styles.sectionDivider} />
 
             {/* 모집 */}
             <Text style={styles.sectionTitle}>
@@ -234,7 +227,7 @@ export default function CustomFilterModal({ visible, value, onClose, onApply }: 
                 })}
               </View>
             </View>
-          </ScrollView>
+          </View>
 
           <View style={styles.footer}>
             <Pressable onPress={resetAll} style={styles.btnGhost}>
@@ -277,6 +270,11 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     color: "#111",
   },
+  titleHint: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: "#888",
+  },
   close: {
     color: "#666",
     fontWeight: "800",
@@ -287,7 +285,7 @@ const styles = StyleSheet.create({
     color: "#666",
   },
   sectionTitle: {
-    marginTop: 14,
+    marginTop: 10,
     color: "#111",
     fontSize: 15,
     fontWeight: "900",
@@ -303,7 +301,7 @@ const styles = StyleSheet.create({
     backgroundColor: "rgba(0,0,0,0.12)",
   },
   tableOuter: {
-    marginTop: 12,
+    marginTop: 8,
     borderWidth: 1,
     borderColor: "#000",
     borderRadius: 12,
@@ -329,13 +327,13 @@ const styles = StyleSheet.create({
   cellText: {
     fontWeight: "900",
     color: "#111",
-    fontSize: 13,
+    fontSize: 15,
   },
   cellTextActive: {
     color: "#fff",
   },
   rolesOuter: {
-    marginTop: 12,
+    marginTop: 8,
     borderWidth: 1,
     borderColor: "#000",
     borderRadius: 12,
@@ -356,6 +354,7 @@ const styles = StyleSheet.create({
   roleText: {
     fontWeight: "900",
     color: "#111",
+    fontSize: 13,
   },
   roleTextActive: {
     color: "#fff",
