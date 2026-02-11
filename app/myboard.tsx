@@ -1031,7 +1031,7 @@ export default function MyPagePreview() {
                         style={{
                             flexDirection: "row",
                             alignItems: "center",
-                            paddingTop: 10,
+                            paddingVertical: 10,
                             borderTopWidth: 1,
                             borderTopColor: colors.border,
                         }}
@@ -1046,6 +1046,37 @@ export default function MyPagePreview() {
                         <View style={{ flex: 1 }}>
                             <Text style={{ fontSize: 14, color: colors.text }}>
                                 푸시알림 설정
+                            </Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                    </Pressable>
+
+                    {/* 알림 내역 */}
+                    <Pressable
+                        style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            paddingTop: 10,
+                            borderTopWidth: 1,
+                            borderTopColor: colors.border,
+                        }}
+                        onPress={() => {
+                            if (!username) {
+                                Alert.alert("알림", "로그인이 필요합니다.");
+                                return;
+                            }
+                            router.push("/noti");
+                        }}
+                    >
+                        <Ionicons
+                            name="list-outline"
+                            size={20}
+                            color={colors.primary}
+                            style={{ marginRight: 10 }}
+                        />
+                        <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 14, color: colors.text }}>
+                                알림 내역
                             </Text>
                         </View>
                         <Ionicons name="chevron-forward" size={18} color={colors.subText} />
