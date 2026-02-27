@@ -518,6 +518,94 @@ export const Popup = {
   },
 };
 
+// -------------------- UI Config (Banner/Popup) --------------------
+export type UIConfigBannerItem = {
+  image_url: string;
+  link_url?: string | null;
+  // 배너 클릭 액션
+  // - link: link_url 외부 링크 오픈(기본값)
+  // - referral_modal: "추천하기" 모달 오픈 (myboard.tsx와 동일 UX)
+  click_action?: "link" | "referral_modal" | null;
+  // width_px가 있으면 px(dp) 기반 고정 너비로 렌더링(권장).
+  // 하위호환: width_percent도 유지(구버전 설정/클라이언트용).
+  width_px?: number | null;
+  width_percent?: number;
+  height?: number;
+  resize_mode?: "contain" | "cover";
+};
+
+export type UIConfigResponse = {
+  status: 0 | 1 | 3 | 8;
+  config: {
+    banner: {
+      enabled: boolean;
+      interval_posts: number;
+      items: UIConfigBannerItem[];
+      height?: number;
+      resize_mode?: "contain" | "cover";
+    };
+    top_banner?: {
+      enabled: boolean;
+      items: UIConfigBannerItem[];
+      height?: number;
+      resize_mode?: "contain" | "cover";
+    };
+    popup: {
+      enabled: boolean;
+      image_url: string | null;
+      link_url: string | null;
+      width_percent?: number;
+      height?: number;
+      resize_mode?: "contain" | "cover";
+    };
+  };
+};
+
+export const UIConfig = {
+  get: async (): Promise<UIConfigResponse> => {
+    try {
+      const { data } = await api.get("/community/ui-config");
+      return (
+        data ?? {
+          status: 8,
+          config: {
+            banner: { enabled: true, interval_posts: 10, items: [], height: 110, resize_mode: "contain" },
+            top_banner: { enabled: true, items: [], height: 70, resize_mode: "contain" },
+            popup: { enabled: true, image_url: null, link_url: null, width_percent: 92, height: 360, resize_mode: "contain" },
+          },
+        }
+      );
+    } catch (e: any) {
+      console.error("UIConfig.get error:", e?.response?.data || e?.message || e);
+      return {
+        status: 8,
+        config: {
+          banner: { enabled: true, interval_posts: 10, items: [], height: 110, resize_mode: "contain" },
+          top_banner: { enabled: true, items: [], height: 70, resize_mode: "contain" },
+          popup: { enabled: true, image_url: null, link_url: null, width_percent: 92, height: 360, resize_mode: "contain" },
+        },
+      };
+    }
+  },
+
+  update: async (payload: UIConfigResponse["config"]): Promise<UIConfigResponse> => {
+    try {
+      // UI 설정 저장은 인증 없이 허용(서버 정책)
+      // 관리자 전용으로 바꾸고 싶으면 서버에서 다시 토큰 체크로 되돌리면 됩니다.
+      const { data } = await adminApi.put("/community/admin/ui-config", payload);
+      return (
+        data ?? {
+          status: 8,
+          config: payload,
+        }
+      );
+    } catch (e: any) {
+      console.error("UIConfig.update error:", e?.response?.data || e?.message || e);
+      return { status: 8, config: payload };
+    }
+  },
+};
+
 export type TodayStatusResponse = {
   status: 0 | 1 | 3 | 8;
   date: string | null;
@@ -599,6 +687,7 @@ export const Stats = {
 
 // -------------------- Admin/Owner: 회원 관리 --------------------
 export type AdminUserListItem = {
+  id?: number | null;
   nickname: string;
   name?: string | null;
   signup_date?: string | null;
@@ -1107,6 +1196,11 @@ export const Notify = {
     });
   },
 
+  getAllNotifications: async (username: string) => {
+    const { data } = await api.get(`/notify/my/${encodeURIComponent(username)}`);
+    return data;
+  },
+
   getUnreadNotifications: async (username: string) => {
     const { data } = await api.get(`/notify/my/${encodeURIComponent(username)}/unread`);
     return data;
@@ -1119,6 +1213,18 @@ export const Notify = {
 
   markNotificationRead: async (notification_id: number) => {
     const { data } = await api.post(`/notify/read/${notification_id}`);
+    return data;
+  },
+
+  markAllNotificationsReadByUser: async (username: string) => {
+    const { data } = await api.post(`/notify/my/${encodeURIComponent(username)}/read-all`);
+    return data;
+  },
+
+  getAdminSentNotifications: async (actorNickname: string, opts?: { limit?: number }) => {
+    const { data } = await api.get(`/notify/sent/${encodeURIComponent(actorNickname)}`, {
+      params: { limit: opts?.limit ?? 300 },
+    });
     return data;
   },
 

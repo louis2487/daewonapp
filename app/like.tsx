@@ -1,13 +1,17 @@
 import { useFocusEffect } from "@react-navigation/native";
 import { router } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Animated, FlatList, RefreshControl, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Animated, FlatList, RefreshControl, Text as RNText, View } from "react-native";
 import ScrollNavigator from "../components/ScrollNavigator";
 import BottomBar from "../components/ui/BottomBar";
 import PostCard from "../components/ui/postcard";
 import type { Post } from "../lib/api";
 import { Posts } from "../lib/api";
 import { getSession } from "../utils/session";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 export default function LikedPostsScreen() {
   const [storedIsLogin, setStoredIsLogin] = useState(false);
@@ -125,7 +129,7 @@ export default function LikedPostsScreen() {
 
   if (!storedIsLogin || !storedUsername) {
     return (
-      <View style={{ flex: 1, backgroundColor: "#E5C196" }}>
+      <View style={{ flex: 1, backgroundColor: "#fff" }}>
         <View
           style={{
             height: HEADER_HEIGHT,
@@ -152,7 +156,7 @@ export default function LikedPostsScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#E5C196" }}>
+    <View style={{ flex: 1, backgroundColor: "#fff" }}>
       <View
         style={{
           height: HEADER_HEIGHT,
@@ -185,7 +189,7 @@ export default function LikedPostsScreen() {
             )}
             scrollEventThrottle={16}
             showsVerticalScrollIndicator={false}
-            style={{ flex: 1, backgroundColor: "#E5C196", paddingHorizontal: 10, paddingTop: 3 }}
+            style={{ flex: 1, backgroundColor: "#fff", paddingHorizontal: 10, paddingTop: 3 }}
             contentContainerStyle={{ paddingBottom: BOTTOM_BAR_HEIGHT + 2 }}
             renderItem={({ item }) =>
               <View style={{

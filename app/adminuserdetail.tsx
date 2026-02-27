@@ -1,8 +1,12 @@
 import { router, useLocalSearchParams } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Pressable, ScrollView, Text as RNText, View } from "react-native";
 import { AdminUsers } from "../lib/api";
 import { getUserGradeLabel } from "../utils/userGrade";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 function formatKstToMinute(iso: string | null | undefined): string {
   if (!iso) return "-";
@@ -74,7 +78,7 @@ export default function AdminUserDetailReadonlyScreen() {
 
   const colors = useMemo(
     () => ({
-      background: "#E5C196",
+      background: "#fff",
       card: "#fff",
       text: "#111",
       subText: "#666",

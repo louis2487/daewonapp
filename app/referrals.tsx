@@ -1,10 +1,14 @@
 import { useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Animated, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Animated, Text as RNText, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ScrollNavigator from "../components/ScrollNavigator";
 import ReferralBonusTable from "../components/ui/ReferralBonusTable";
 import { Auth, Referral, type ReferralListItem } from "../lib/api";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 export default function ReferralsScreen() {
   const { username } = useLocalSearchParams<{ username?: string }>();
@@ -22,7 +26,7 @@ export default function ReferralsScreen() {
 
   const colors = useMemo(
     () => ({
-      background: "#E5C196", // app 기본 배경(list.tsx 등과 동일)
+      background: "#fff", // app 기본 배경(list.tsx 등과 동일)
       card: "#fff",
       text: "#111",
       subText: "#666",

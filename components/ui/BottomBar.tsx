@@ -23,6 +23,8 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch }: Pr
   const TAB_ICON_SIZE = 23;
   const TAB_ICON_BOX_HEIGHT = 26;
   const TAB_LABEL_FONT_SIZE = 12;
+  const BAR_BG_COLOR = "#EEF3FF"; // 아주 연한 네이비 톤
+  const BAR_FG_COLOR = "#1A2B5F"; // 네이비
 
   // 로그인 판정은 SecureStore의 isLogin("true")만 사용 (토큰/Redux 기반 판정 X)
   React.useEffect(() => {
@@ -84,7 +86,7 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch }: Pr
     <SafeAreaView style={{ paddingBottom: 0 }} edges={['bottom']}>
       <Appbar.Header mode="center-aligned" style={{
         height: 35,
-        backgroundColor: "#4B5A2A",
+        backgroundColor: BAR_BG_COLOR,
         justifyContent: "space-around",
       }}>
         <Pressable
@@ -107,11 +109,11 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch }: Pr
             <Ionicons
               name="map"
               size={TAB_ICON_SIZE}
-              color="white"
+              color={BAR_FG_COLOR}
               style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE }}
             />
           </View>
-          <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
+          <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: BAR_FG_COLOR }}>
             지도검색
           </Text>
         </Pressable>
@@ -136,11 +138,11 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch }: Pr
             <Ionicons
               name="search"
               size={TAB_ICON_SIZE}
-              color="white"
+              color={BAR_FG_COLOR}
               style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE }}
             />
           </View>
-          <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
+          <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: BAR_FG_COLOR }}>
             제목검색
           </Text>
         </Pressable>
@@ -182,14 +184,14 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch }: Pr
             <Ionicons
               name="location"
               size={TAB_ICON_SIZE}
-              color="white"
+              color={BAR_FG_COLOR}
               style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE }}
             />
           </View>
           <Text style={{ 
             fontSize: TAB_LABEL_FONT_SIZE, 
             fontWeight: "bold", 
-            color: "white",
+            color: BAR_FG_COLOR,
             marginTop: 0,
           }}>
             지역저장
@@ -229,11 +231,11 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch }: Pr
             <Ionicons
               name="options-outline"
               size={TAB_ICON_SIZE}
-              color="white"
+              color={BAR_FG_COLOR}
               style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE, marginTop: 0 }}
             />
           </View>
-          <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
+          <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: BAR_FG_COLOR }}>
             맞춤저장
           </Text>
         </Pressable>
@@ -258,11 +260,11 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch }: Pr
             <Ionicons
               name="heart"
               size={TAB_ICON_SIZE}
-              color="white"
+              color={BAR_FG_COLOR}
               style={{ height: TAB_ICON_SIZE, lineHeight: TAB_ICON_SIZE }}
             />
           </View>
-          <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: "white" }}>
+          <Text style={{ fontSize: TAB_LABEL_FONT_SIZE, fontWeight: "bold", color: BAR_FG_COLOR }}>
             관심현장
           </Text>
         </Pressable>
@@ -272,4 +274,5 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch }: Pr
 
   );
 }
+
 

@@ -9,7 +9,7 @@ export default function NewsWebView() {
   if (!url) return <ActivityIndicator style={{ marginTop: 40 }} />;
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: "#E5C196" }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: "#fff" }}>
       <WebView
         source={{ uri: decodeURIComponent(url) }}
         startInLoadingState

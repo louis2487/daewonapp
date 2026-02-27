@@ -7,7 +7,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Animated, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, Animated, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, Text as RNText, TextInput as RNTextInput, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 import BusinessPicker from "../components/BusinessMapPicker";
@@ -18,6 +18,14 @@ import { Posts } from "../lib/api";
 import { RootState } from "../store";
 import { setBusinessLocation, setWorkLocation } from "../store/LocationSlice";
 import { buildKakaoMapUrl } from "../utils/map";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
+
+const TextInput = (props: React.ComponentProps<typeof RNTextInput>) => (
+  <RNTextInput {...props} allowFontScaling={false} />
+);
 type LocationSel = {
   lat: number;
   lng: number;
@@ -259,10 +267,10 @@ export default function PostWrite() {
   };
 
   const onChangeFee = (role: Role, v: string) =>
-    setFees((prev) => ({ ...prev, [role]: comma(v) }));
+    setFees((prev) => ({ ...prev, [role]: v }));
 
   const onChangeDailyFee = (v: string) =>
-    setFees2((prev) => ({ ...prev, 일비: comma(v) }));
+    setFees2((prev) => ({ ...prev, 일비: v }));
 
   const onChangeHouse = (v: string) =>
     setHouse((prev) => ({ ...prev, 숙소: v }));
@@ -271,7 +279,7 @@ export default function PostWrite() {
     setExtraSupport((prev) => ({ ...prev, [role]: { ...prev[role], item: v } }));
 
   const onChangeExtraAmount = (role: ExtraRole, v: string) =>
-    setExtraSupport((prev) => ({ ...prev, [role]: { ...prev[role], amount: comma(v) } }));
+    setExtraSupport((prev) => ({ ...prev, [role]: { ...prev[role], amount: v } }));
 
   const [regionModalVisible, setRegionModalVisible] = useState(false);
   const [selectedRegion, setSelectedRegion] = useState<{
@@ -280,7 +288,7 @@ export default function PostWrite() {
   } | null>(null);
 
   const colors = {
-    background: "#E5C196",
+    background: "#fff",
     card: "#fff",
     text: "#000",
     subText: "#666",
@@ -1480,7 +1488,7 @@ export default function PostWrite() {
                       수수료
                     </Text>
                     <TextInput
-                      placeholder="예) 3%, 300~500"
+                      placeholder="예) 300~500, 3%"
                       placeholderTextColor={placeholder}
                       value={fees["기타"]}
                       onChangeText={(v) => setFees((prev) => ({ ...prev, 기타: v }))}
@@ -1508,7 +1516,7 @@ export default function PostWrite() {
                       value={fees[role]}
                       onChangeText={(v) => onChangeFee(role, v)}
                       style={inputStyle}
-                      keyboardType="number-pad"
+                      keyboardType="default"
                     />
                   </View>
                 )
@@ -1618,7 +1626,7 @@ export default function PostWrite() {
                     value={fees2.일비}
                     onChangeText={onChangeDailyFee}
                     style={inputStyle}
-                    keyboardType="number-pad"
+                    keyboardType="default"
                   />
                 </View>
               )}
@@ -1686,7 +1694,7 @@ export default function PostWrite() {
                         value={extraSupport[role].amount}
                         onChangeText={v => onChangeExtraAmount(role, v)}
                         style={inputStyle}
-                        keyboardType="number-pad"
+                        keyboardType="default"
                       />
                     </View>
                   </View>

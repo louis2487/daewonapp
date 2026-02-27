@@ -2,10 +2,18 @@ import { Ionicons } from "@expo/vector-icons";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Animated, KeyboardAvoidingView, Platform, Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, Animated, KeyboardAvoidingView, Platform, Pressable, Text as RNText, TextInput as RNTextInput, TouchableOpacity, View } from "react-native";
 import RegionSelectModal from "../components/RegionSelectModal";
 import ScrollNavigator from "../components/ScrollNavigator";
 import { Auth } from "../lib/api";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
+
+const TextInput = (props: React.ComponentProps<typeof RNTextInput>) => (
+  <RNTextInput {...props} allowFontScaling={false} />
+);
 // 전화번호 포맷
 const mobile = (value: string) => {
   const digits = value.replace(/[^0-9]/g, "");
@@ -352,7 +360,7 @@ export default function SignupScreen() {
   };
 
   const colors = {
-    background: "#E5C196",
+    background: "#fff",
     card: "#f9f9f9",
     text: "#000",
     border: "#000",

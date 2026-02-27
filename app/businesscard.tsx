@@ -1,5 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { Image, ScrollView, StyleSheet, Switch, Text, View } from "react-native";
+import { Image, ScrollView, StyleSheet, Switch, Text as RNText, View } from "react-native";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 const DEFAULT = {
   name: "조 홍 래",
   titleLine1: "SmartGauge App 창업가",

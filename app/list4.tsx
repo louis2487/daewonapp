@@ -9,7 +9,7 @@ import {
     FlatList,
     Image,
     StyleSheet,
-    Text,
+    Text as RNText,
     TouchableOpacity,
     View,
 } from "react-native";
@@ -19,6 +19,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ScrollNavigator from "../components/ScrollNavigator";
 import { Posts, type Post } from "../lib/api";
 import { getSession } from "../utils/session";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 const { width } = Dimensions.get("window");
 
@@ -406,7 +410,7 @@ const PRIMARY = "#0099FF";
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: "#E5C196",
+    backgroundColor: "#fff",
   },
 
   cardSlim: {

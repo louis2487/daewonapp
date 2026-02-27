@@ -6,7 +6,7 @@ import { router, Stack } from 'expo-router';
 import * as SecureStore from "expo-secure-store";
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from "react";
-import { Alert, Platform } from "react-native";
+import { Alert, Platform, Text, TextInput } from "react-native";
 import 'react-native-gesture-handler';
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { MD3LightTheme, PaperProvider } from "react-native-paper";
@@ -18,6 +18,19 @@ import TopBar from "../components/ui/Topbar";
 import { AppMeta, Notify } from "../lib/api";
 import { store } from "../store";
 import { compareVersions } from "../utils/compareVersions";
+
+function disableFontScalingGlobally() {
+  // 기기 "글자 크기" 설정과 무관하게 앱 폰트 크기를 고정합니다.
+  const TextAny = Text as any;
+  TextAny.defaultProps = TextAny.defaultProps ?? {};
+  TextAny.defaultProps.allowFontScaling = false;
+
+  const TextInputAny = TextInput as any;
+  TextInputAny.defaultProps = TextInputAny.defaultProps ?? {};
+  TextInputAny.defaultProps.allowFontScaling = false;
+}
+
+disableFontScalingGlobally();
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({

@@ -1,7 +1,15 @@
 import { Auth } from "@/lib/api";
 import { router } from "expo-router";
-import { useState } from "react";
-import { Alert, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { useState, type ComponentProps } from "react";
+import { Alert, Text as RNText, TextInput as RNTextInput, TouchableOpacity, View } from "react-native";
+
+const Text = (props: ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
+
+const TextInput = (props: ComponentProps<typeof RNTextInput>) => (
+  <RNTextInput {...props} allowFontScaling={false} />
+);
 
 const mobile = (value: string) => {
   const digits = value.replace(/[^0-9]/g, "");
@@ -24,7 +32,7 @@ export default function ResetPasswordScreen() {
   const [saving, setSaving] = useState(false);
 
   const colors = {
-    background: "#E5C196",
+    background: "#fff",
     card: "#f9f9f9",
     text: "#000",
     border: "#000",

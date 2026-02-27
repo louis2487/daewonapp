@@ -1,11 +1,19 @@
 import { Link } from "expo-router";
 import React from "react";
-import { Image, Pressable, Text, View } from "react-native";
+import { Image, Pressable, Text as RNText, View } from "react-native";
 import type { Post } from "../../lib/api";
 import Heart from "./heart2";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
+
 export default function Postcard({ post, disableImageZoom = false }: { post: Post; disableImageZoom?: boolean }) {
   // 목록 카드에서는 이미지 확대 모달을 사용하지 않습니다.
   void disableImageZoom;
+
+  // 지역(산업/지역) 라벨: 업종/지역 도시 식으로 ("아파트/경기 고양시")
+  const industryProvinceCity = `${post.job_industry}/${simpleProvince(post.province)} ${post.city}`;
 
   return (
     <>
@@ -48,13 +56,12 @@ export default function Postcard({ post, disableImageZoom = false }: { post: Pos
                 lineHeight: 17,
               }}
                 numberOfLines={1}>
-                {post.job_industry}/{simpleProvince(post.province)}/{post.city}
+                {industryProvinceCity}
               </Text>
 
               <View
                 style={{
                   flexDirection: "row",
-
                 }}
               >
                 <Text style={{ fontSize: 15, color: "#8B0000", fontWeight: "bold", marginTop: 0, lineHeight: 17, }} numberOfLines={1}>

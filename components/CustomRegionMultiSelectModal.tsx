@@ -323,7 +323,7 @@ export default function CustomRegionMultiSelectModal({
   onClose,
   selectedRegions = [],
   onApply,
-  titleText = "지역 선택(복수)",
+  titleText = "지역 선택 (복수 선택 가능)",
   applyButtonText = "저장",
   presentation = "modal",
   showCloseButton = true,
@@ -414,13 +414,14 @@ export default function CustomRegionMultiSelectModal({
   const cities = REGION_MAP[activeProvince] || ["전체"];
 
   const Title = useMemo(() => {
-    // "(복수선택 가능)" 문구가 포함된 경우, 해당 부분만 회색/작은 글씨로 표시
+    // "(복수)" / "(복수선택 가능)" / "(복수 선택 가능)" 문구가 포함된 경우,
+    // 해당 부분만 회색으로 표시하고, 표기는 "(복수선택 가능)"으로 통일
     const hint = "(복수선택 가능)";
-    if (!titleText || !titleText.includes(hint)) {
-      return <Text style={styles.title}>{titleText}</Text>;
-    }
+    const variants = ["(복수선택 가능)", "(복수 선택 가능)", "(복수)"] as const;
+    const found = titleText ? variants.find((v) => titleText.includes(v)) : undefined;
+    if (!titleText || !found) return <Text style={styles.title}>{titleText}</Text>;
 
-    const [before, after] = titleText.split(hint);
+    const [before, after] = titleText.split(found);
     return (
       <Text style={styles.title}>
         {before}
@@ -595,13 +596,14 @@ const makeStyles = () =>
       color: "#111",
     },
     titleHint: {
-      fontSize: 12,
-      fontWeight: "800",
-      color: "#888",
+      fontSize: 11,
+      fontWeight: "600",
+      color: "#aaa",
     },
     close: {
       color: "#666",
-      fontWeight: "800",
+      fontWeight: "600",
+      fontSize: 12,
     },
     sub: {
       marginTop: 6,
@@ -658,9 +660,9 @@ const makeStyles = () =>
       paddingVertical: 10,
       borderBottomWidth: 1,
       borderBottomColor: "#eee",
-      fontSize: 13,
-      fontWeight: "900",
-      color: "#111",
+      fontSize: 10,
+      fontWeight: "700",
+      color: "#fff",
       backgroundColor: "#fafafa",
     },
     row: {
@@ -677,8 +679,8 @@ const makeStyles = () =>
     },
     rowText: {
       fontSize: 13,
-      color: "#111",
-      fontWeight: "700",
+      color: "#000",
+      fontWeight: "500",
     },
     rowTextSelected: {
       color: "#fff",
@@ -700,7 +702,8 @@ const makeStyles = () =>
       alignItems: "center",
     },
     btnGhostText: {
-      fontWeight: "900",
+      fontSize: 13,
+      fontWeight: "700",
       color: "#111",
     },
     btnPrimary: {
@@ -711,7 +714,8 @@ const makeStyles = () =>
       alignItems: "center",
     },
     btnPrimaryText: {
-      fontWeight: "900",
+      fontSize: 13,
+      fontWeight: "700",
       color: "#fff",
     },
   });

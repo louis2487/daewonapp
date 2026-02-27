@@ -6,12 +6,16 @@ import {
     Pressable,
     SafeAreaView,
     ScrollView,
-    Text,
+    Text as RNText,
     View,
 } from "react-native";
 import type { Post } from "../lib/api";
 import { Auth, Posts } from "../lib/api";
 import { getSession } from "../utils/session";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 export default function NoticeList() {
   const [username, setUsername] = useState<string | null>(null);
@@ -20,7 +24,7 @@ export default function NoticeList() {
   const [adminLoading, setAdminLoading] = useState(false);
 
   const colors = {
-    background: "#E5C196",
+    background: "#fff",
     card: "#fff",
     text: "#000",
     border: "#ddd",
@@ -45,18 +49,12 @@ export default function NoticeList() {
   const totalPages = Math.ceil(items.length / pageSize);
   const paginatedItems = items.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
-  const formatDate = (iso?: string) => {
+  const formatDateTime = (iso?: string | null) => {
     if (!iso) return "";
-    try {
-      return iso.slice(0, 10);
-    } catch {
-      return "";
-    }
-  };
-
-  const excerpt = (text?: string) => {
-    const s = String(text ?? "").replace(/\s+/g, " ").trim();
-    return s;
+    const s = String(iso);
+    // 대부분 ISO8601: 2026-02-27T12:34:56... 또는 2026-02-27 12:34:56...
+    const candidate = s.includes("T") ? s.replace("T", " ") : s;
+    return candidate.length >= 16 ? candidate.slice(0, 16) : candidate.slice(0, 10);
   };
 
   useEffect(() => {
@@ -140,6 +138,18 @@ export default function NoticeList() {
           numberOfLines={1}
         >
           {post.title}
+        </Text>
+        <Text
+          style={{
+            fontSize: 11,
+            color: colors.subText,
+            marginLeft: 8,
+            width: 112,
+            textAlign: "right",
+          }}
+          numberOfLines={1}
+        >
+          {formatDateTime(post.created_at)}
         </Text>
       </View>
     </Pressable>

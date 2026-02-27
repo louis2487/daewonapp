@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, Pressable, StyleProp, StyleSheet, Text, TextStyle, View } from "react-native";
 
 export type CustomFilterValue = {
   provinces: string[]; // ["전체"] or ["서울","경기",...]
@@ -57,11 +57,17 @@ function TableGrid<T extends string>({
   columns,
   isActive,
   onToggle,
+  numberOfLines = 1,
+  textStyle,
+  activeTextStyle,
 }: {
   items: readonly T[];
   columns: number;
   isActive: (v: T) => boolean;
   onToggle: (v: T) => void;
+  numberOfLines?: number;
+  textStyle?: StyleProp<TextStyle>;
+  activeTextStyle?: StyleProp<TextStyle>;
 }) {
   const rows = Math.max(1, Math.ceil(items.length / columns));
   const rowSlices = Array.from({ length: rows }, (_, i) => items.slice(i * columns, i * columns + columns));
@@ -90,9 +96,14 @@ function TableGrid<T extends string>({
                 >
                   <Text
                     allowFontScaling={false}
-                    numberOfLines={1}
+                    numberOfLines={numberOfLines}
                     ellipsizeMode="tail"
-                    style={[styles.cellText, active ? styles.cellTextActive : null]}
+                    style={[
+                      styles.cellText,
+                      textStyle,
+                      active ? styles.cellTextActive : null,
+                      active ? activeTextStyle : null,
+                    ]}
                   >
                     {v}
                   </Text>
@@ -178,33 +189,35 @@ export default function CustomFilterModal({ visible, value, onClose, onApply }: 
 
           <View>
             {/* 지역 */}
-            <Text style={styles.sectionTitle}>
+            <Text style={styles.sectionTitleFirst}>
               지역{" "}
-              <Text style={styles.sectionSub}>(복수선택 / 미선택시 전체)</Text>
+              <Text style={styles.sectionSub}>(복수선택 가능 / 미선택시 전체)</Text>
             </Text>
             <TableGrid
               items={REGION_OPTIONS}
               columns={6}
               isActive={(v) => (v === "전국" ? hasNationwide : selectedProvinces.includes(v))}
               onToggle={toggleProvince}
+              textStyle={styles.cellTextRegion}
             />
 
             {/* 업종 */}
             <Text style={styles.sectionTitle}>
               업종{" "}
-              <Text style={styles.sectionSub}>(복수선택 / 미선택시 전체)</Text>
+              <Text style={styles.sectionSub}>(복수선택 가능 / 미선택시 전체)</Text>
             </Text>
             <TableGrid
               items={INDUSTRY_OPTIONS}
               columns={3}
               isActive={(v) => industries.includes(v)}
               onToggle={toggleIndustry}
+              numberOfLines={2}
             />
 
             {/* 모집 */}
             <Text style={styles.sectionTitle}>
               모집{" "}
-              <Text style={styles.sectionSub}>(복수선택 / 미선택시 전체)</Text>
+              <Text style={styles.sectionSub}>(복수선택 가능 / 미선택시 전체)</Text>
             </Text>
             <View style={styles.rolesOuter}>
               <View style={{ flexDirection: "row" }}>
@@ -221,7 +234,16 @@ export default function CustomFilterModal({ visible, value, onClose, onApply }: 
                         active ? styles.roleCellActive : null,
                       ]}
                     >
-                      <Text style={[styles.roleText, active ? styles.roleTextActive : null]}>{r}</Text>
+                      <Text
+                        allowFontScaling={false}
+                        numberOfLines={1}
+                        ellipsizeMode="tail"
+                        adjustsFontSizeToFit
+                        minimumFontScale={0.8}
+                        style={[styles.roleText, active ? styles.roleTextActive : null]}
+                      >
+                        {r}
+                      </Text>
                     </Pressable>
                   );
                 })}
@@ -234,7 +256,7 @@ export default function CustomFilterModal({ visible, value, onClose, onApply }: 
               <Text style={styles.btnGhostText}>초기화</Text>
             </Pressable>
             <Pressable onPress={apply} style={styles.btnPrimary}>
-              <Text style={styles.btnPrimaryText}>보기</Text>
+              <Text style={styles.btnPrimaryText}>보  기</Text>
             </Pressable>
           </View>
         </View>
@@ -255,7 +277,7 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 560,
     backgroundColor: "#fff",
-    borderRadius: 16,
+    borderRadius: 14,
     padding: 14,
     borderWidth: 1,
     borderColor: "#000",
@@ -266,42 +288,44 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   title: {
-    fontSize: 16,
+    fontSize: 13,
     fontWeight: "900",
     color: "#111",
   },
   titleHint: {
-    fontSize: 12,
+    fontSize: 9,
     fontWeight: "800",
     color: "#888",
   },
   close: {
     color: "#666",
     fontWeight: "800",
+    fontSize: 11,
   },
   sub: {
     marginTop: 6,
     fontSize: 12,
     color: "#666",
   },
-  sectionTitle: {
-    marginTop: 10,
+  sectionTitleFirst: {
+    marginTop: 0,
     color: "#111",
-    fontSize: 15,
+    fontSize: 12,
+    fontWeight: "900",
+  },
+  sectionTitle: {
+    marginTop: 14,
+    color: "#111",
+    fontSize: 12,
     fontWeight: "900",
   },
   sectionSub: {
     color: "#666",
-    fontSize: 10,
+    fontSize: 8,
     fontWeight: "500",
   },
-  sectionDivider: {
-    marginTop: 14,
-    height: 1,
-    backgroundColor: "rgba(0,0,0,0.12)",
-  },
   tableOuter: {
-    marginTop: 8,
+    marginTop: 12,
     borderWidth: 1,
     borderColor: "#000",
     borderRadius: 12,
@@ -327,13 +351,16 @@ const styles = StyleSheet.create({
   cellText: {
     fontWeight: "900",
     color: "#111",
-    fontSize: 15,
+    fontSize: 13,
+  },
+  cellTextRegion: {
+    fontSize: 13,
   },
   cellTextActive: {
     color: "#fff",
   },
   rolesOuter: {
-    marginTop: 8,
+    marginTop: 12,
     borderWidth: 1,
     borderColor: "#000",
     borderRadius: 12,
@@ -360,33 +387,35 @@ const styles = StyleSheet.create({
     color: "#fff",
   },
   footer: {
-    marginTop: 12,
+    marginTop: 16,
     flexDirection: "row",
     gap: 10,
   },
   btnGhost: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 12,
+    paddingVertical: 14,
+    borderRadius: 14,
     borderWidth: 1,
-    borderColor: "#ddd",
+    borderColor: "#D1D5DB",
     alignItems: "center",
     backgroundColor: "#fff",
   },
   btnGhostText: {
     fontWeight: "900",
     color: "#111",
+    fontSize: 12,
   },
   btnPrimary: {
     flex: 1,
-    paddingVertical: 12,
-    borderRadius: 12,
+    paddingVertical: 14,
+    borderRadius: 14,
     backgroundColor: "#4A6CF7",
     alignItems: "center",
   },
   btnPrimaryText: {
     fontWeight: "900",
     color: "#fff",
+    fontSize: 12,
   },
 });
 

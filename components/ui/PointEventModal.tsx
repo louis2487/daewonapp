@@ -6,6 +6,14 @@ import { useModalBackHandler } from "../../hooks/useModalBackHandler";
 import { Popup } from "../../lib/api";
 import ReferralBonusTable from "./ReferralBonusTable";
 
+function disableFontScalingInPointEventModalModule() {
+  const TextAny = Text as any;
+  TextAny.defaultProps = TextAny.defaultProps ?? {};
+  TextAny.defaultProps.allowFontScaling = false;
+}
+
+disableFontScalingInPointEventModalModule();
+
 type Props = {
   visible: boolean;
   onClose: () => void;
@@ -175,7 +183,7 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
                 textAlign: "left",
               }}
             >
-              ✓ 회원 등급은 '내정보' 에서 확인 가능합니다.
+              ✓ 회원 등급은 '마이메뉴' 에서 확인 가능합니다.
               {"\n"}✓ 포인트는 유료전환 시 캐시처럼 사용됩니다.
             </Text>
 
@@ -183,31 +191,22 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
             <Pressable
               onPress={handleDontShowAndClose}
               style={{
-                flexDirection: "row",
-                alignItems: "center",
                 justifyContent: "center",
+                alignItems: "center",
                 width: "100%",
                 marginTop: 10,
+                paddingVertical: 6,
               }}
             >
-              <View
+              <Text
+                allowFontScaling={false}
                 style={{
-                  width: 24,
-                  height: 24,
-                  borderWidth: 2,
-                  borderColor: "#111",
-                  borderRadius: 6,
-                  marginRight: 6,
-                  justifyContent: "center",
-                  alignItems: "center",
-                  backgroundColor: "transparent",
-                  marginTop: 2.3,
+                  fontSize: 14,
+                  color: "#000",
+                  fontWeight: "700",
                 }}
               >
-                <Ionicons name="checkmark" size={20} color={"#111"} />
-              </View>
-              <Text allowFontScaling={false} style={{ fontSize: 16, color: colors.text, fontWeight: "900" }}>
-                오늘 다시 보이지 않기.
+                오늘 다시 보지 않기
               </Text>
             </Pressable>
             </ScrollView>

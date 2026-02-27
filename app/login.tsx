@@ -1,16 +1,26 @@
 import { Auth } from "@/lib/api";
+import { Ionicons } from "@expo/vector-icons";
 import * as Notifications from "expo-notifications";
 import { Link, router } from "expo-router";
 import * as SecureStore from 'expo-secure-store';
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, Platform, Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { Alert, Platform, Pressable, Text as RNText, TextInput as RNTextInput, TouchableOpacity, View } from "react-native";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
+
+const TextInput = (props: React.ComponentProps<typeof RNTextInput>) => (
+  <RNTextInput {...props} allowFontScaling={false} />
+);
 
 export default function LoginScreen() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [pushToken, setPushToken] = useState<string | null>(null);
   const colors = {
-    background: "#E5C196",
+    background: "#fff",
     card: "#f9f9f9",
     text: "#000",
     border: "#000",
@@ -63,21 +73,36 @@ export default function LoginScreen() {
 
       <View style={{ marginBottom: 10 }}>
         <Text style={{ paddingStart: 6, fontSize: 15, marginBottom: 10, color: colors.text }}>※ 비밀번호</Text>
-        <TextInput
-          placeholder="비밀번호를 입력해 주세요."
-          placeholderTextColor="#888"
-          secureTextEntry
-          value={password}
-          onChangeText={setPassword}
+        <View
           style={{
             borderWidth: 1,
             borderColor: colors.border,
             borderRadius: 12,
-            padding: 12,
             backgroundColor: colors.card,
-            color: colors.text,
+            flexDirection: "row",
+            alignItems: "center",
           }}
-        />
+        >
+          <TextInput
+            placeholder="비밀번호를 입력해 주세요."
+            placeholderTextColor="#888"
+            secureTextEntry={!showPassword}
+            value={password}
+            onChangeText={setPassword}
+            style={{ flex: 1, padding: 12, color: colors.text }}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+          <TouchableOpacity
+            onPress={() => setShowPassword((v) => !v)}
+            accessibilityRole="button"
+            accessibilityLabel={showPassword ? "비밀번호 숨기기" : "비밀번호 표시"}
+            style={{ paddingHorizontal: 12, paddingVertical: 10 }}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Ionicons name={showPassword ? "eye-off" : "eye"} size={20} color="#111" />
+          </TouchableOpacity>
+        </View>
       </View>
 
       <TouchableOpacity

@@ -1,7 +1,11 @@
 import { useLocalSearchParams } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, Text, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, Text as RNText, View } from "react-native";
 import { Cash, type CashLedgerItem } from "../lib/api";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
@@ -41,7 +45,7 @@ export default function CashScreen() {
 
   const colors = useMemo(
     () => ({
-      background: "#E5C196", // app 기본 배경(list.tsx 등과 동일)
+      background: "#fff", // app 기본 배경(list.tsx 등과 동일)
       card: "#fff",
       text: "#111",
       subText: "#666",

@@ -4,13 +4,17 @@ import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import * as Sharing from "expo-sharing";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Animated, Linking, Modal, Platform, Pressable, Share, Text, View } from "react-native";
+import { Alert, Animated, Linking, Modal, Platform, Pressable, Text as RNText, Share, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch } from "react-redux";
 import ScrollNavigator from "../components/ScrollNavigator";
 import UserGradeBadge from "../components/ui/UserGradeBadge";
 import { API_URL, Auth, Referral, type MyPageSummaryResponse } from "../lib/api";
 import { getUserGradeLabel } from "../utils/userGrade";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 async function saveToAndroidDownloads(localUri: string, filename: string) {
     const perm = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
@@ -55,7 +59,7 @@ export default function MyPagePreview() {
     );
 
     const colors = {
-        background: "#E5C196",
+        background: "#fff",
         card: "#fff",
         text: "#111",
         subText: "#666",
@@ -161,7 +165,7 @@ export default function MyPagePreview() {
 
         Alert.alert(
             "회원탈퇴",
-            "정말로 회원을 탈퇴하시겠습니까?\n삭제 후에는 복구할 수 없습니다.",
+            "정말로 회원을 탈퇴하시겠습니까?\n삭제 후에는 포인트는 소멸되고, 저장기능은 복구할 수 없습니다.",
             [
                 { text: "취소", style: "cancel" },
                 {
@@ -1469,6 +1473,78 @@ export default function MyPagePreview() {
                             <View style={{ flex: 1 }}>
                                 <Text style={{ fontSize: 14, color: colors.text }}>
                                     회원 관리 <Text style={{ color: colors.subText }}>(오너용)</Text>
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                        </Pressable>
+
+                        <Pressable
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                paddingVertical: 10,
+                                borderTopWidth: 1,
+                                borderTopColor: colors.border,
+                            }}
+                            onPress={() => router.push("/topbanneradmin")}
+                        >
+                            <Ionicons
+                                name="image-outline"
+                                size={20}
+                                color={colors.primary}
+                                style={{ marginRight: 10 }}
+                            />
+                            <View style={{ flex: 1 }}>
+                                <Text style={{ fontSize: 14, color: colors.text }}>
+                                    상단배너 관리
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                        </Pressable>
+
+                        <Pressable
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                paddingVertical: 10,
+                                borderTopWidth: 1,
+                                borderTopColor: colors.border,
+                            }}
+                            onPress={() => router.push("/banneradmin")}
+                        >
+                            <Ionicons
+                                name="images-outline"
+                                size={20}
+                                color={colors.primary}
+                                style={{ marginRight: 10 }}
+                            />
+                            <View style={{ flex: 1 }}>
+                                <Text style={{ fontSize: 14, color: colors.text }}>
+                                    배너 관리
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                        </Pressable>
+
+                        <Pressable
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                paddingVertical: 10,
+                                borderTopWidth: 1,
+                                borderTopColor: colors.border,
+                            }}
+                            onPress={() => router.push("/popupadmin")}
+                        >
+                            <Ionicons
+                                name="albums-outline"
+                                size={20}
+                                color={colors.primary}
+                                style={{ marginRight: 10 }}
+                            />
+                            <View style={{ flex: 1 }}>
+                                <Text style={{ fontSize: 14, color: colors.text }}>
+                                    팝업창 관리
                                 </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={18} color={colors.subText} />

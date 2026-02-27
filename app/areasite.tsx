@@ -1,10 +1,14 @@
 import { router } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
-import { ActivityIndicator, Alert, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Text as RNText, View } from "react-native";
 import CustomRegionMultiSelectModal, { type RegionObj } from "../components/CustomRegionMultiSelectModal";
 import BottomBar from "../components/ui/BottomBar";
 import { Auth } from "../lib/api";
 import { getSession } from "../utils/session";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 const uniq = <T,>(arr: T[]) => Array.from(new Set(arr));
 
@@ -94,7 +98,7 @@ export default function AreaSiteSettingsScreen() {
 
   if (!username) {
     return (
-      <View style={{ flex: 1, backgroundColor: "#E5C196" }}>
+      <View style={{ flex: 1, backgroundColor: "#fff" }}>
         <View style={{ flex: 1, alignItems: "center", justifyContent: "center", padding: 16 }}>
           <Text style={{ fontSize: 18, fontWeight: "bold", color: "gray", textAlign: "center" }}>
             로그인 후 지역현장 설정을 할 수 있습니다.
@@ -106,13 +110,14 @@ export default function AreaSiteSettingsScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#E5C196" }}>
+    <View style={{ flex: 1, backgroundColor: "#fff" }}>
       <CustomRegionMultiSelectModal
         visible={true}
         presentation="inline"
-        showCloseButton={false}
+        showCloseButton={true}
         showBackdrop={false}
         closeOnBackdropPress={false}
+        titleText="지역저장 설정 (복수선택 가능)"
         // customsite.tsx와 동일한 "바깥 여백" 감(좌우 16)
         inlinePaddingHorizontal={16}
         // 상/하도 과도하게 붙지 않게 여백 유지
@@ -121,7 +126,7 @@ export default function AreaSiteSettingsScreen() {
         // 모달(카드) 검은색 테두리
         cardBorderWidth={1}
         cardBorderColor={"#000"}
-        onClose={() => {}} // apply 이후 라우팅은 saveCodes에서 처리
+        onClose={() => router.back()}
         selectedRegions={selectedRegions}
         onApply={onApply}
       />

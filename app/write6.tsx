@@ -9,13 +9,21 @@ import {
     Platform,
     SafeAreaView,
     ScrollView,
-    Text,
-    TextInput,
+    Text as RNText,
+    TextInput as RNTextInput,
     TouchableOpacity,
     View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Posts } from "../lib/api";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
+
+const TextInput = (props: React.ComponentProps<typeof RNTextInput>) => (
+  <RNTextInput {...props} allowFontScaling={false} />
+);
 
 export default function InquiryWrite() {
   const insets = useSafeAreaInsets();
@@ -30,7 +38,7 @@ export default function InquiryWrite() {
   const [loading, setLoading] = useState(false);
 
   const colors = {
-    background: "#E5C196",
+    background: "#fff",
     card: "#FFFFFF",
     text: "#000000",
     border: "#DDDDDD",

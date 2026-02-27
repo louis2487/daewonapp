@@ -7,20 +7,31 @@ import {
     Pressable,
     SafeAreaView,
     ScrollView,
-    Text,
+    Text as RNText,
     View,
 } from "react-native";
 import type { Post } from "../lib/api";
 import { Posts } from "../lib/api";
 
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
+
 export default function InquiryList() {
   const colors = {
-    background: "#E5C196",
+    background: "#fff",
     card: "#fff",
     text: "#000",
     border: "#ddd",
     primary: "#4A6CF7",
     subText: "#666",
+  };
+
+  const formatDateTime = (iso?: string | null) => {
+    if (!iso) return "";
+    const s = String(iso);
+    const candidate = s.includes("T") ? s.replace("T", " ") : s;
+    return candidate.length >= 16 ? candidate.slice(0, 16) : candidate.slice(0, 10);
   };
 
   const listCardStyle = {
@@ -94,6 +105,18 @@ export default function InquiryList() {
           numberOfLines={1}
         >
           {post.title}
+        </Text>
+        <Text
+          style={{
+            fontSize: 11,
+            color: colors.subText,
+            marginLeft: 8,
+            width: 112,
+            textAlign: "right",
+          }}
+          numberOfLines={1}
+        >
+          {formatDateTime(post.created_at)}
         </Text>
       </View>
     </Pressable>

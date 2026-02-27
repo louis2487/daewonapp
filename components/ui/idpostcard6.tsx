@@ -10,7 +10,7 @@ type Props = {
 export default function IdPostCard6({ post }: Props) {
   const colors = {
     // idpostcard3.tsx와 동일 톤
-    background: "#E5C196",
+    background: "#fff",
     card: "#fff",
     text: "#000",
     border: "#000",

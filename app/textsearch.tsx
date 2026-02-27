@@ -1,11 +1,19 @@
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Animated, FlatList, Pressable, Text, TextInput, TouchableOpacity, View } from "react-native";
+import { ActivityIndicator, Alert, Animated, FlatList, Pressable, Text as RNText, TextInput as RNTextInput, TouchableOpacity, View } from "react-native";
 import ScrollNavigator from "../components/ScrollNavigator";
 import BottomBar from "../components/ui/BottomBar";
 import PostCard2 from "../components/ui/postcard2";
 import { Posts, type Post } from "../lib/api";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
+
+const TextInput = (props: React.ComponentProps<typeof RNTextInput>) => (
+  <RNTextInput {...props} allowFontScaling={false} />
+);
 
 export default function SearchScreen() {
   const [query, setQuery] = useState("");
@@ -67,7 +75,7 @@ export default function SearchScreen() {
   }), [contentHeight, layoutHeight]);
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#E5C196" }}>
+    <View style={{ flex: 1, backgroundColor: "#fff" }}>
       <View
         style={{
           flexDirection: "row",
@@ -123,7 +131,7 @@ export default function SearchScreen() {
         )}
         scrollEventThrottle={16}
         showsVerticalScrollIndicator={false}
-        style={{ flex: 1, backgroundColor: "#E5C196", paddingHorizontal: 10, paddingTop: 0 }}
+        style={{ flex: 1, backgroundColor: "#fff", paddingHorizontal: 10, paddingTop: 0 }}
         contentContainerStyle={{ paddingBottom: BOTTOM_BAR_HEIGHT + 2 }}
         renderItem={({ item }) => (
           <View

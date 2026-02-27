@@ -123,7 +123,7 @@ export default function IdPostCard4({ post }: Props) {
 
   const colors = {
     // write4.tsx와 동일 톤
-    background: "#E5C196",
+    background: "#fff",
     card: "#fff",
     text: "#000",
     border: "#000",

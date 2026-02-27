@@ -1,9 +1,13 @@
 import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Animated, Pressable, Text as RNText, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ScrollNavigator from "../components/ScrollNavigator";
 import { Stats, type TodayStatusResponse } from "../lib/api";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 function StatLine({
   label,
@@ -52,7 +56,7 @@ export default function TodayStatusScreen() {
 
   const colors = useMemo(
     () => ({
-      background: "#E5C196",
+      background: "#fff",
       card: "#fff",
       text: "#111",
       subText: "#666",

@@ -1,9 +1,13 @@
 import { useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Animated, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Animated, Text as RNText, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ScrollNavigator from "../components/ScrollNavigator";
 import { Points, type PointLedgerItem } from "../lib/api";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
@@ -66,7 +70,7 @@ export default function PointsScreen() {
 
   const colors = useMemo(
     () => ({
-      background: "#E5C196", // app 기본 배경(list.tsx 등과 동일)
+      background: "#fff", // app 기본 배경(list.tsx 등과 동일)
       card: "#fff",
       text: "#111",
       subText: "#666",

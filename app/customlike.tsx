@@ -1,12 +1,16 @@
 import { useFocusEffect } from "@react-navigation/native";
 import { router } from "expo-router";
 import React, { useCallback, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Animated, FlatList, Pressable, RefreshControl, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Animated, FlatList, Pressable, RefreshControl, Text as RNText, View } from "react-native";
 import ScrollNavigator from "../components/ScrollNavigator";
 import BottomBar from "../components/ui/BottomBar";
 import PostCard from "../components/ui/postcard";
 import { Auth, Posts, type Post } from "../lib/api";
 import { getSession } from "../utils/session";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 export default function CustomLikeScreen() {
   const [storedIsLogin, setStoredIsLogin] = useState(false);
@@ -181,7 +185,7 @@ export default function CustomLikeScreen() {
 
   if (!storedIsLogin) {
     return (
-      <View style={{ flex: 1, backgroundColor: "#E5C196" }}>
+      <View style={{ flex: 1, backgroundColor: "#fff" }}>
         <View
           style={{
             height: HEADER_HEIGHT,
@@ -207,7 +211,7 @@ export default function CustomLikeScreen() {
   }
 
   return (
-    <View style={{ flex: 1, backgroundColor: "#E5C196" }}>
+    <View style={{ flex: 1, backgroundColor: "#fff" }}>
       <View
         style={{
           height: HEADER_HEIGHT,
@@ -256,7 +260,7 @@ export default function CustomLikeScreen() {
             })}
             scrollEventThrottle={16}
             showsVerticalScrollIndicator={false}
-            style={{ flex: 1, backgroundColor: "#E5C196", paddingHorizontal: 10, paddingTop: 3 }}
+            style={{ flex: 1, backgroundColor: "#fff", paddingHorizontal: 10, paddingTop: 3 }}
             contentContainerStyle={{ paddingBottom: BOTTOM_BAR_HEIGHT + 2 }}
             renderItem={({ item }) => (
               <View

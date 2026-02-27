@@ -35,7 +35,7 @@ export default function SimplePostDetail({ post }: Props) {
 
   const colors = {
     // 배경은 베이지
-    background: "#E5C196",
+    background: "#fff",
     card: "#fff",
     text: "#000",
     // 카드는 검은 테두리

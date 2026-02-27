@@ -5,7 +5,7 @@ import {
   Alert,
   Animated,
   RefreshControl,
-  Text,
+  Text as RNText,
   TouchableOpacity,
   View,
 } from "react-native";
@@ -14,6 +14,10 @@ import ScrollNavigator from "../components/ScrollNavigator";
 import { Auth, Post, Posts, StatusType } from "../lib/api";
 import { getSession } from "../utils/session";
 
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
+
 const STATUS_TABS: (StatusType | "all")[] = ["all", "published", "closed"];
 
 export default function MyPage() {
@@ -21,7 +25,7 @@ export default function MyPage() {
   const BOTTOM_BAR_HEIGHT = 61;
 
   const colors = {
-    background: "#E5C196",
+    background: "#fff",
     card:  "#fff",
     text:  "#000",
     border:  "#000",

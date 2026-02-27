@@ -1,9 +1,13 @@
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Alert, Animated, Pressable, Text, TouchableOpacity, View } from "react-native";
+import { Alert, Animated, Pressable, Text as RNText, TouchableOpacity, View } from "react-native";
 import ScrollNavigator from "../components/ScrollNavigator";
 import { Auth } from "../lib/api";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 type RegionObj = { province: string; city: string };
 
@@ -90,7 +94,7 @@ export default function CustomSiteSettingsScreen() {
 
   const colors = useMemo(
     () => ({
-      background: "#E5C196",
+      background: "#fff",
       card: "#f9f9f9",
       text: "#000",
       subText: "#666",
@@ -332,11 +336,22 @@ export default function CustomSiteSettingsScreen() {
             backgroundColor: "#fff",
           }}
         >
+          {/* 제목 + 우상단 닫기 */}
+          <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
+            <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 6 }}>
+              <Text style={{ color: colors.text, fontSize: 18, fontWeight: "900" }}>맞춤저장 설정</Text>
+              <Text style={{ color: "#aaa", fontSize: 11, fontWeight: "600" }}>(복수선택 가능)</Text>
+            </View>
+            <Pressable onPress={() => router.back()} hitSlop={10}>
+              <Text style={{ color: "#666", fontWeight: "700", fontSize: 14 }}>닫기</Text>
+            </Pressable>
+          </View>
+
           {/* 지역 */}
-          <Text style={{ color: colors.text, fontSize: 15, fontWeight: "900" }}>
+          <Text style={{ marginTop: 12, color: colors.text, fontSize: 15, fontWeight: "900" }}>
             지역{" "}
             <Text style={{ color: colors.subText, fontSize: 10, fontWeight: "500" }}>
-              (복수선택 가능 / 미선택시 모두 선택됨)
+              (복수선택 가능 / 미선택시 선택됨)
             </Text>
           </Text>
           <TableGrid
@@ -346,13 +361,11 @@ export default function CustomSiteSettingsScreen() {
             onToggle={(v) => toggleRegion(v)}
           />
 
-          <View style={{ marginTop: 14, height: 1, backgroundColor: "rgba(0,0,0,0.12)" }} />
-
           {/* 업종 */}
           <Text style={{ marginTop: 14, color: colors.text, fontSize: 15, fontWeight: "900" }}>
             업종{" "}
             <Text style={{ color: colors.subText, fontSize: 10, fontWeight: "500" }}>
-              (복수선택 가능 / 미선택시 모두 선택됨)
+              (복수선택 가능 / 미선택시 선택됨)
             </Text>
           </Text>
           <TableGrid
@@ -376,13 +389,11 @@ export default function CustomSiteSettingsScreen() {
             </View>
           )}
 
-          <View style={{ marginTop: 14, height: 1, backgroundColor: "rgba(0,0,0,0.12)" }} />
-
           {/* 모집 */}
           <Text style={{ marginTop: 14, color: colors.text, fontSize: 15, fontWeight: "900" }}>
             모집{" "}
             <Text style={{ color: colors.subText, fontSize: 10, fontWeight: "500" }}>
-              (복수선택 가능 / 미선택시 모두 선택됨)
+              (복수선택 가능 / 미선택시 선택됨)
             </Text>
           </Text>
           <View
@@ -432,7 +443,7 @@ export default function CustomSiteSettingsScreen() {
                 paddingVertical: 14,
                 alignItems: "center",
                 borderWidth: 1,
-                borderColor: colors.border,
+                borderColor: "#E0E0E0",
                 opacity: loading ? 0.6 : 1,
               }}
             >

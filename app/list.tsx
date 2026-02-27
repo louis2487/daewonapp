@@ -7,7 +7,7 @@ import { useFocusEffect } from "@react-navigation/native";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Animated, BackHandler, Easing, FlatList, Linking, Modal, Platform, Pressable, RefreshControl, Share, Text, ToastAndroid, TouchableOpacity, View, type TextStyle, type ViewStyle } from "react-native";
+import { ActivityIndicator, Alert, Animated, BackHandler, Easing, FlatList, Image, Linking, Modal, Platform, Pressable, RefreshControl, Text as RNText, Share, ToastAndroid, TouchableOpacity, useWindowDimensions, View, type TextStyle, type ViewStyle } from "react-native";
 import { useDispatch, useSelector } from "react-redux";
 import CustomFilterModal, { type CustomFilterValue } from "../components/customfilter";
 import CustomRegionMultiSelectModal, { type RegionObj } from "../components/CustomRegionMultiSelectModal";
@@ -15,27 +15,28 @@ import MapMaker from "../components/MapMaker";
 import ScrollNavigator from "../components/ScrollNavigator";
 import BottomBar from "../components/ui/BottomBar";
 import NewsPreviewSection from "../components/ui/newspreview";
-import PointEventModal from "../components/ui/PointEventModal";
 import PostCard from "../components/ui/postcard";
 import PostCard2 from "../components/ui/postcard2";
 import PostCard3 from "../components/ui/postcard3";
-import { Auth, Points, Popup, Posts, type Post } from "../lib/api";
+import { Auth, Points, Posts, UIConfig, type Post, type UIConfigBannerItem } from "../lib/api";
+import { isReferralModalAction, isReferralModalLinkUrl, normalizeBannerClickAction } from "../lib/ui_banner_actions";
 import { getSession } from "../utils/session";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 const PAGE_SIZE = 100;
 const MAP_PAGE_SIZE = 500;
 const MAP_CHUNK_SIZE = 100;
-// 이벤트 팝업(PointEventModal) 자동 노출 여부
-// 나중에 다시 사용하려면 true로 변경하세요.
-const ENABLE_POINT_EVENT_POPUP = true;
-// 추천인 보상(포인트 이벤트) 팝업을 "무조건" 띄우는 임시 스위치
-// - 오늘 다시보지않기/서버 popup_last_seen_at 체크를 무시합니다.
-// - 배포 전에는 false로 되돌리세요.
-const FORCE_POINT_EVENT_POPUP = false;
 // 출석체크(출첵) 버튼/팝업 강제 노출 스위치
 // - 서버 출석 상태(미출석/출석완료)와 무관하게 버튼을 항상 보이게 합니다.
 // - 배포 전에는 false로 되돌리세요.
 const FORCE_ATTENDANCE_CTA = false;
+// 관리자 설정 팝업(UIConfig.popup) 임시 강제 노출 스위치
+// - "오늘 다시 보지 않기"를 눌러도 무조건 다시 노출합니다(날짜 체크 무시).
+// - 배포 전에는 false로 되돌리세요.
+const FORCE_UI_POPUP = true;
 
 const normalizeCity = (v?: string) =>
   v?.replace(/시|군|구/g, "");
@@ -102,7 +103,7 @@ function TableGrid<T extends string>({
   return (
     <View
       style={{
-        marginTop: 10,
+        marginTop: 6,
         borderWidth: GRID_BORDER_WIDTH,
         borderColor: GRID_BORDER_COLOR,
         borderRadius: 12,
@@ -127,7 +128,7 @@ function TableGrid<T extends string>({
                     key={`empty-${rowIdx}-${colIdx}`}
                     style={{
                       flex: 1,
-                      paddingVertical: 12,
+                      paddingVertical: 8,
                       borderRightWidth: lastCol ? 0 : GRID_BORDER_WIDTH,
                       borderRightColor: GRID_BORDER_COLOR,
                       borderBottomWidth,
@@ -145,7 +146,7 @@ function TableGrid<T extends string>({
                   onPress={() => onToggle(v)}
                   style={{
                     flex: 1,
-                    paddingVertical: 12,
+                    paddingVertical: 8,
                     paddingHorizontal: 6,
                     alignItems: "center",
                     justifyContent: "center",
@@ -284,9 +285,12 @@ function OutlinedText({
 }
 
 export default function Postlist() {
+  const { width: windowWidth } = useWindowDimensions();
   const dispatch = useDispatch();
   const { openMap, openRegion } = useLocalSearchParams<{ openMap?: string; openRegion?: string }>();
   const didInitMapFromParamRef = useRef(false);
+  const prevUiPopupEnabledRef = useRef<boolean | null>(null);
+  const prevUiPopupImageUrlRef = useRef<string | null>(null);
   const [exitConfirmVisible, setExitConfirmVisible] = useState(false);
   const [contentHeight, setContentHeight] = useState(1);
   const [layoutHeight, setLayoutHeight] = useState(1);
@@ -420,7 +424,30 @@ export default function Postlist() {
   const scrollY = useRef(new Animated.Value(0)).current;
   const listRef = useRef<FlatList>(null);
   const lastBackPressed = useRef<number>(0);
-  const [pointEventModalVisible, setPointEventModalVisible] = useState(false);
+  const [uiConfig, setUiConfig] = useState<{
+    banner: {
+      enabled: boolean;
+      interval_posts: number;
+      items: UIConfigBannerItem[];
+      height?: number;
+      resize_mode?: "contain" | "cover";
+    };
+    top_banner?: {
+      enabled: boolean;
+      items: UIConfigBannerItem[];
+      height?: number;
+      resize_mode?: "contain" | "cover";
+    };
+    popup: {
+      enabled: boolean;
+      image_url: string | null;
+      link_url: string | null;
+      width_percent?: number;
+      height?: number;
+      resize_mode?: "contain" | "cover";
+    };
+  } | null>(null);
+  const [uiPopupVisible, setUiPopupVisible] = useState(false);
   const [referralModalVisible, setReferralModalVisible] = useState(false);
   const [referralCode, setReferralCode] = useState<string | null>(null);
   const [referralLoading, setReferralLoading] = useState(false);
@@ -808,60 +835,110 @@ export default function Postlist() {
     setItems([]);
   }, [selectedRegionsKey]);
 
-  // 팝업 표시 여부 확인 (화면 진입 시)
+  // 서버 UI 설정 로드 (배너/팝업)
   useFocusEffect(
     useCallback(() => {
-      // 첫 화면에서 팝업 자동 노출 비활성화(필요 시 ENABLE_POINT_EVENT_POPUP을 true로)
-      if (!ENABLE_POINT_EVENT_POPUP) return;
-
-      // 임시 강제 노출 모드: 어떤 조건이든 무조건 띄움
-      if (FORCE_POINT_EVENT_POPUP) {
-        setPointEventModalVisible(true);
-        return;
-      }
-
-      const checkAndShowPopup = async () => {
+      let alive = true;
+      (async () => {
         try {
-          const today = toLocalYmd(new Date()); // 로컬(기기) 기준 YYYY-MM-DD
-          const dontShowDate = await SecureStore.getItemAsync("pointEventDontShowDate");
-          // 로컬에서 이미 오늘 숨김이면 종료
-          if (dontShowDate === today) return;
-
-          // 로그인 상태면 서버 popup_last_seen_at도 같이 확인
-          const storedUsername = await SecureStore.getItemAsync("username");
-          if (storedUsername) {
-            try {
-              const res = await Auth.getUser(storedUsername);
-              const last = (res as any)?.user?.popup_last_seen_at || null;
-              const lastDate = last ? toLocalYmd(new Date(String(last))) : null;
-              if (lastDate === today) return;
-            } catch {
-              // 네트워크 실패 시 로컬 기준으로만 판단
-            }
+          const res = await UIConfig.get();
+          if (!alive) return;
+          if (res?.status === 0) {
+            setUiConfig(res.config);
           }
-          setPointEventModalVisible(true);
-        } catch (e) {
-          console.warn("팝업 표시 확인 오류:", e);
+        } catch {
+          // ignore
         }
+      })();
+      return () => {
+        alive = false;
       };
-      
-      checkAndShowPopup();
     }, [])
   );
 
-  // "오늘 다시 보이지 않기": 로컬(기기) 기준으로 당일은 다시 노출하지 않음
-  const handleDontShowToday = async () => {
-    try {
-      const today = toLocalYmd(new Date());
-      await SecureStore.setItemAsync("pointEventDontShowDate", today);
-      // 서버에도 기록(토큰 필요). 실패해도 로컬은 유지.
-      try {
-        await Popup.markSeenToday();
-      } catch {}
-    } catch (e) {
-      console.warn("팝업 숨김 설정 오류:", e);
+  // 관리자 팝업 "오늘 다시 보지 않기" 초기화 규칙
+  // - 팝업을 비활성(OFF)하면: 오늘 숨김 상태를 지워서, 다시 ON 했을 때 즉시 다시 뜨게 함
+  // - 이미지가 바뀌면: 새로운 팝업으로 판단하여 오늘 숨김 상태를 지움
+  useEffect(() => {
+    const enabled = uiConfig?.popup?.enabled;
+    const imageUrl = uiConfig?.popup?.image_url ?? null;
+
+    const prevEnabled = prevUiPopupEnabledRef.current;
+    const prevImageUrl = prevUiPopupImageUrlRef.current;
+
+    prevUiPopupEnabledRef.current = typeof enabled === "boolean" ? enabled : null;
+    prevUiPopupImageUrlRef.current = imageUrl;
+
+    // uiConfig가 아직 없으면 스킵
+    if (typeof enabled !== "boolean") return;
+
+    // OFF로 바뀌는 순간(또는 이미 OFF인 상태로 첫 로드)에는 숨김 플래그를 삭제
+    if (enabled === false) {
+      (async () => {
+        try {
+          await SecureStore.deleteItemAsync("uiPopupDontShowDate");
+        } catch {
+          // ignore
+        }
+      })();
+      return;
     }
-  };
+
+    // 이미지가 변경되면(새 팝업) 오늘 숨김 플래그 삭제
+    if (prevImageUrl && imageUrl && prevImageUrl !== imageUrl) {
+      (async () => {
+        try {
+          await SecureStore.deleteItemAsync("uiPopupDontShowDate");
+        } catch {
+          // ignore
+        }
+      })();
+      return;
+    }
+
+    // OFF -> ON 전환이면 숨김 플래그 삭제 (같은 날 재노출 보장)
+    if (prevEnabled === false && enabled === true) {
+      (async () => {
+        try {
+          await SecureStore.deleteItemAsync("uiPopupDontShowDate");
+        } catch {
+          // ignore
+        }
+      })();
+    }
+  }, [uiConfig?.popup?.enabled, uiConfig?.popup?.image_url]);
+
+  // 팝업(관리자 설정) 노출: 로컬 기준 하루 1회
+  useFocusEffect(
+    useCallback(() => {
+      let alive = true;
+      (async () => {
+        try {
+          const cfg = uiConfig?.popup;
+          if (!cfg?.enabled) return;
+          if (!cfg?.image_url) return;
+
+          // 임시 강제 노출: "오늘 다시 보지 않기" 무시
+          if (FORCE_UI_POPUP) {
+            if (!alive) return;
+            setUiPopupVisible(true);
+            return;
+          }
+
+          const today = toLocalYmd(new Date());
+          const dontShowDate = await SecureStore.getItemAsync("uiPopupDontShowDate");
+          if (!alive) return;
+          if (dontShowDate === today) return;
+          setUiPopupVisible(true);
+        } catch {
+          // ignore
+        }
+      })();
+      return () => {
+        alive = false;
+      };
+    }, [uiConfig?.popup?.enabled, uiConfig?.popup?.image_url])
+  );
 
   const playAttendancePressEffect = useCallback(() => {
     setAttendancePopTextVisible(false);
@@ -1152,18 +1229,28 @@ export default function Postlist() {
     });
   }, [customFilter, orderedItemsRaw]);
 
-  // 특정 위치(10,20,30,40,50,...)에 배너를 끼워넣기 위한 리스트 데이터
+  // 특정 위치에 서버 설정 배너를 끼워넣기 위한 리스트 데이터
   // - FlatList 가상화 때문에 renderItem에서 index 기반으로 처리하면 위치가 틀어질 수 있어
   //   data 자체를 가공해서 안정적으로 삽입합니다.
-  // - 배너 4종류가 10,20,30,40번째 → 50,60,70,80번째 … 이렇게 순환하도록 구성합니다.
-  type ListBannerItem =
-    | { kind: "referral_banner"; variant: "customlike" | "areasite"; key: string } // 10/20 순환
-    | { kind: "openchat_banner"; key: string } // 30 순환
-    | { kind: "share_referral_banner"; key: string }; // 40 순환
+  type ListBannerItem = {
+    kind: "image_banner";
+    key: string;
+    image_url: string;
+    link_url?: string | null;
+    width_px?: number | null;
+    width_percent?: number;
+    height?: number;
+    resize_mode?: "contain" | "cover";
+  };
   type ListFeedItem = Post | ListBannerItem;
 
   const listFeedItems = useMemo<ListFeedItem[]>(() => {
     if (!orderedItems || orderedItems.length === 0) return [];
+    const bannerEnabled = Boolean(uiConfig?.banner?.enabled);
+    const interval = Math.max(1, Math.min(200, Number(uiConfig?.banner?.interval_posts ?? 10) || 10));
+    const bannerItems = Array.isArray(uiConfig?.banner?.items) ? uiConfig!.banner.items : [];
+    const kinds = bannerEnabled ? bannerItems.filter((b) => Boolean(b?.image_url)).length : 0;
+
     const out: ListFeedItem[] = [];
     let postCount = 0; // 전체 글(카드 유형 포함) 카운트
 
@@ -1171,32 +1258,26 @@ export default function Postlist() {
       out.push(p);
       postCount += 1;
 
-      // 10개마다 배너 삽입
-      if (postCount % 10 === 0) {
-        const slot = ((postCount / 10 - 1) % 4 + 4) % 4; // 10->0, 20->1, 30->2, 40->3, 50->0...
-        const keyBase = `rotating_banner_${postCount}`;
-
-        if (slot === 0) {
+      // interval 개마다 배너 삽입 + 업로드된 배너 종류 수만큼 순환
+      if (kinds > 0 && postCount % interval === 0) {
+        const slot = ((postCount / interval - 1) % kinds + kinds) % kinds;
+        const b = bannerItems.filter((x) => Boolean(x?.image_url))[slot];
+        if (b?.image_url) {
           out.push({
-            kind: "referral_banner",
-            variant: "customlike",
-            key: `${keyBase}_customlike`,
+            kind: "image_banner",
+            key: `image_banner_${postCount}_${slot}`,
+            image_url: b.image_url,
+            link_url: (b as any)?.link_url ?? null,
+            width_px: (b as any)?.width_px ?? null,
+            width_percent: (b as any)?.width_percent ?? undefined,
+            height: (b as any)?.height ?? undefined,
+            resize_mode: ((b as any)?.resize_mode ?? undefined) as any,
           });
-        } else if (slot === 1) {
-          out.push({
-            kind: "referral_banner",
-            variant: "areasite",
-            key: `${keyBase}_areasite`,
-          });
-        } else if (slot === 2) {
-          out.push({ kind: "openchat_banner", key: `${keyBase}_openchat` });
-        } else {
-          out.push({ kind: "share_referral_banner", key: `${keyBase}_share_referral` });
         }
       }
     }
     return out;
-  }, [orderedItems]);
+  }, [orderedItems, uiConfig]);
 
   const mapMarkers = useMemo(() => {
     const isBiz = mapMarkerMode === "business";
@@ -1417,7 +1498,7 @@ export default function Postlist() {
         onClose={() => setRegionModalOpen(false)}
         selectedRegions={selectedRegionsForModal}
         onApply={(vals) => applyRegionsFromModal(vals)}
-        titleText="지역 선택 (복수선택 가능)"
+        titleText="지역 세부보기 (복수선택 가능)"
         applyButtonText="보기"
       />
 
@@ -1435,17 +1516,15 @@ export default function Postlist() {
           setLayoutHeight(Math.floor(e.nativeEvent.layout.height));
         }}
         showsVerticalScrollIndicator={false}
-        style={{ flex: 1, backgroundColor: "#E5C196", paddingHorizontal: 10, paddingTop: 3 }}
+        style={{ flex: 1, backgroundColor: "#fff", paddingHorizontal: 10, paddingTop: 3 }}
         contentContainerStyle={{ paddingBottom: BOTTOM_BAR_HEIGHT + 2 }}
         data={listFeedItems}
         ref={listRef}
-        keyExtractor={(it: any) =>
-          it?.kind === "referral_banner" ||
-          it?.kind === "openchat_banner" ||
-          it?.kind === "share_referral_banner"
-            ? String(it.key)
-            : String(it.id)
-        }
+        keyExtractor={(it: any) => {
+          // Post(id) 또는 배너(key) 모두 고유 key 보장
+          const key = it?.key ?? it?.id;
+          return String(key);
+        }}
         onEndReached={() => {
           if (!hasNextPage) return;
           if (loading) return;
@@ -1462,109 +1541,205 @@ export default function Postlist() {
         scrollEventThrottle={16}
         ListHeaderComponent={
           <View>
-            <Pressable
-              onPress={handleOpenKakaoOpenChat}
-              style={{
-                top: 0,
-                left: 0,
-                right: 0,
-                height: 70,
-                backgroundColor: "#FFF6D2",
-                borderWidth: 1,
-                borderColor: "black",
-                zIndex: 20,
-                justifyContent: "center",
-                elevation: 4,
-                shadowColor: "#000",
-                borderRadius: 6,
-                shadowOpacity: 0.2,
-                marginBottom: 5,
-                shadowRadius: 4,
-              }}
-            >
-              <Text
-                allowFontScaling={false}
-                style={{
-                  color: "black",
-                  fontSize: 25,
-                  textAlign: "center",
-                  fontFamily: "PlusFont1",
-                  marginTop: 0,
-                  lineHeight: 28,
-                }}
-              >
-                <Text allowFontScaling={false} style={{ color: "black", fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
-                <Text allowFontScaling={false} style={{ color: "black" }}>분양상담사</Text>
-                <Text allowFontScaling={false} style={{ color: "red" }}> 단톡방</Text>
-                <Text allowFontScaling={false} style={{ color: "#888888", fontSize: 18 }}> (클릭)</Text>
-              </Text>
+            {(() => {
+              const tb: any = (uiConfig as any)?.top_banner ?? null;
+              // top_banner가 없거나(enabled가 누락) 아직 서버가 구버전일 때도,
+              // 이미지가 설정되어 있으면 우선 노출되도록 기본값은 ON으로 처리합니다.
+              const enabled = tb?.enabled !== false;
+              const topItems = Array.isArray(tb?.items) ? tb.items.filter((x: any) => Boolean(x?.image_url)) : [];
+              const slot1 = topItems[0] ?? null;
+              const slot2 = topItems[1] ?? null;
+              const height = Math.max(60, Math.min(260, Number(tb?.height ?? 70) || 70));
+              const resizeMode = String(tb?.resize_mode ?? "contain") === "cover" ? "cover" : "contain";
+              // top_banner 설정이 존재하면(서버가 지원하는 경우) 관리자 설정 배너만 노출하고,
+              // 슬롯이 비어있을 때는 기본 텍스트 배너(fallback)를 숨기지 않습니다(빈 설정으로 인한 "배너 미노출" 오해 방지).
+              // 단, 관리자가 top_banner를 OFF로 내리면 fallback도 숨겨서 완전 비노출로 처리합니다.
+              const hasAnyTopBanner = topItems.length > 0;
+              const useAdminTopBannersOnly = tb?.enabled === false || hasAnyTopBanner;
 
-              <Text
-                allowFontScaling={false}
-                style={{
-                  color: "blue",
-                  fontSize: 17,
-                  textAlign: "center",
-                  fontFamily: "PlusFont1",
-                  marginTop: 0,
-                  lineHeight: 28,
-                }}
-              >
-                분양현장 구인구직 광고방 입니다
-              </Text>
-            </Pressable>
+              const renderTopBanner = (it: any, fallback: React.ReactNode) => {
+                if (!enabled || !it?.image_url) return fallback;
+                const link = String(it?.link_url ?? "").trim();
+                const hasLink = Boolean(link);
+                const clickAction = normalizeBannerClickAction(it?.click_action);
+                const isReferral = isReferralModalAction(clickAction) || isReferralModalLinkUrl(link);
+                const itemHeight = Math.max(60, Math.min(260, Number(it?.height ?? height) || height));
+                const itemResizeMode = String(it?.resize_mode ?? resizeMode) === "cover" ? "cover" : "contain";
+                const wpx = Number(it?.width_px);
+                const widthPx =
+                  Number.isFinite(wpx) && wpx > 0 ? Math.max(120, Math.min(1200, Math.floor(wpx))) : null;
+                const wpRaw = Number(it?.width_percent);
+                const widthPercent =
+                  Number.isFinite(wpRaw) && wpRaw > 0 ? Math.max(40, Math.min(100, Math.floor(wpRaw))) : 100;
+                const contentWidth: any = widthPx ?? `${widthPercent}%`;
+                return (
+                  <Pressable
+                    onPress={async () => {
+                      if (isReferral) {
+                        await openReferralModalFromBanner();
+                        return;
+                      }
+                      if (!hasLink) return;
+                      try {
+                        const ok = await Linking.canOpenURL(link);
+                        if (!ok) {
+                          Alert.alert("오류", "해당 링크를 열 수 없습니다.");
+                          return;
+                        }
+                        await Linking.openURL(link);
+                      } catch {
+                        Alert.alert("오류", "링크를 열 수 없습니다.");
+                      }
+                    }}
+                    disabled={!isReferral && !hasLink}
+                    style={{
+                      top: 0,
+                      left: 0,
+                      right: 0,
+                      height: itemHeight,
+                      backgroundColor: "#FFF6D2",
+                      borderWidth: 1,
+                      borderColor: "black",
+                      zIndex: 20,
+                      justifyContent: "center",
+                      alignItems: "center",
+                      elevation: 4,
+                      shadowColor: "#000",
+                      borderRadius: 6,
+                      shadowOpacity: 0.2,
+                      marginBottom: 5,
+                      shadowRadius: 4,
+                      overflow: "hidden",
+                    }}
+                  >
+                    <View style={{ width: contentWidth, height: "100%" }}>
+                      <Image
+                        source={{ uri: String(it.image_url) }}
+                        style={{ width: "100%", height: "100%", backgroundColor: "#f2f2f2" }}
+                        resizeMode={itemResizeMode}
+                      />
+                    </View>
+                  </Pressable>
+                );
+              };
 
-            <Pressable
-              onPress={openReferralModalFromBanner}
-              style={{
-                top: 0,
-                left: 0,
-                right: 0,
-                height: 70,
-                backgroundColor: "#FFF6D2",
-                borderWidth: 1,
-                borderColor: "black",
-                zIndex: 20,
-                justifyContent: "center",
-                elevation: 4,
-                shadowColor: "#000",
-                borderRadius: 6,
-                shadowOpacity: 0.2,
-                marginBottom: 5,
-                shadowRadius: 4,
-              }}
-            >
-              <Text
-                allowFontScaling={false}
-                style={{
-                  color: "black",
-                  fontSize: 25,
-                  textAlign: "center",
-                  fontFamily: "PlusFont1",
-                  marginTop: 0,
-                  lineHeight: 28,
-                }}
-              >
-                <Text allowFontScaling={false} style={{ fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
-                <Text allowFontScaling={false}>공유하기 추천 </Text>
-                <Text allowFontScaling={false} style={{ color: "red" }}>이벤트 </Text>
-                <Text allowFontScaling={false} style={{ color: "#888888", fontSize: 18 }}>(클릭)</Text>
-              </Text>
+              const fallback1Base = (
+                <Pressable
+                  onPress={handleOpenKakaoOpenChat}
+                  style={{
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 70,
+                    backgroundColor: "#FFF6D2",
+                    borderWidth: 1,
+                    borderColor: "black",
+                    zIndex: 20,
+                    justifyContent: "center",
+                    elevation: 4,
+                    shadowColor: "#000",
+                    borderRadius: 6,
+                    shadowOpacity: 0.2,
+                    marginBottom: 5,
+                    shadowRadius: 4,
+                  }}
+                >
+                  <Text
+                    allowFontScaling={false}
+                    style={{
+                      color: "black",
+                      fontSize: 25,
+                      textAlign: "center",
+                      fontFamily: "PlusFont1",
+                      marginTop: 0,
+                      lineHeight: 28,
+                    }}
+                  >
+                    <Text allowFontScaling={false} style={{ color: "black", fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
+                    <Text allowFontScaling={false} style={{ color: "black" }}>분양상담사</Text>
+                    <Text allowFontScaling={false} style={{ color: "red" }}> 단톡방</Text>
+                    <Text allowFontScaling={false} style={{ color: "#888888", fontSize: 18 }}> (클릭)</Text>
+                  </Text>
 
-              <Text
-                allowFontScaling={false}
-                style={{
-                  color: "blue",
-                  fontSize: 15,
-                  textAlign: "center",
-                  fontFamily: "PlusFont1",
-                  marginTop: 0,
-                  lineHeight: 28,
-                }}
-              >
-                추천한 회원 1000점 / 추천받은 회원 1000점
-              </Text>
-            </Pressable>
+                  <Text
+                    allowFontScaling={false}
+                    style={{
+                      color: "blue",
+                      fontSize: 17,
+                      textAlign: "center",
+                      fontFamily: "PlusFont1",
+                      marginTop: 0,
+                      lineHeight: 28,
+                    }}
+                  >
+                    분양현장 구인구직 광고방 입니다
+                  </Text>
+                </Pressable>
+              );
+              const fallback1 = useAdminTopBannersOnly ? null : fallback1Base;
+
+              const fallback2Base = (
+                <Pressable
+                  onPress={openReferralModalFromBanner}
+                  style={{
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 70,
+                    backgroundColor: "#FFF6D2",
+                    borderWidth: 1,
+                    borderColor: "black",
+                    zIndex: 20,
+                    justifyContent: "center",
+                    elevation: 4,
+                    shadowColor: "#000",
+                    borderRadius: 6,
+                    shadowOpacity: 0.2,
+                    marginBottom: 5,
+                    shadowRadius: 4,
+                  }}
+                >
+                  <Text
+                    allowFontScaling={false}
+                    style={{
+                      color: "black",
+                      fontSize: 25,
+                      textAlign: "center",
+                      fontFamily: "PlusFont1",
+                      marginTop: 0,
+                      lineHeight: 28,
+                    }}
+                  >
+                    <Text allowFontScaling={false} style={{ fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
+                    <Text allowFontScaling={false}>공유하기 추천 </Text>
+                    <Text allowFontScaling={false} style={{ color: "red" }}>이벤트 </Text>
+                    <Text allowFontScaling={false} style={{ color: "#888888", fontSize: 18 }}>(클릭)</Text>
+                  </Text>
+
+                  <Text
+                    allowFontScaling={false}
+                    style={{
+                      color: "blue",
+                      fontSize: 15,
+                      textAlign: "center",
+                      fontFamily: "PlusFont1",
+                      marginTop: 0,
+                      lineHeight: 28,
+                    }}
+                  >
+                    추천한 회원 1000점 / 추천받은 회원 1000점
+                  </Text>
+                </Pressable>
+              );
+              const fallback2 = useAdminTopBannersOnly ? null : fallback2Base;
+
+              return (
+                <View>
+                  {renderTopBanner(slot1, fallback1)}
+                  {renderTopBanner(slot2, fallback2)}
+                </View>
+              );
+            })()}
 
             <NewsPreviewSection />
 
@@ -1595,13 +1770,12 @@ export default function Postlist() {
                     style={{
                       color: "black",
                       fontSize: 20,
-                      paddingStart: 2,
-                      fontFamily: "PlusFont1",
-                      lineHeight: 32, // 버튼 높이와 동일하게
-                      height: 32, // 버튼 높이와 동일하게
-                      textAlignVertical: "center", // Android에서 중앙정렬
-                      includeFontPadding: false, // Android 텍스트 높이 흔들림 방지
-                      // iOS는 alignItems: "center"로 충분
+                      paddingLeft: 6,
+                      fontWeight:"600",
+                      lineHeight: 32, 
+                      height: 32, 
+                      textAlignVertical: "center", 
+                      includeFontPadding: false,
                     }}
                   >
                     지역 보기
@@ -1610,33 +1784,29 @@ export default function Postlist() {
                   <Pressable
                     onPress={() => setRegionModalOpen(true)}
                     style={{
-                      height: 32, // 버튼 높이 고정
+                      height: 32,
                       minHeight: 32,
-                      paddingHorizontal: 10,
-                      backgroundColor: "#FFFFFF",
-                      borderRadius: 10,
-                      borderWidth: 1,
-                      borderColor: "#000",
+                      paddingHorizontal: 0,
+                      backgroundColor: "transparent",
+                      borderRadius: 0,
+                      borderWidth: 0,
                       justifyContent: "center",
                       alignItems: "center",
                     }}
+                    hitSlop={8}
                   >
                     <View style={{ flexDirection: "row", alignItems: "center" }}>
                       <Text
                         style={{
-                          color: "#000000",
-                          fontSize: 13,
-                          fontWeight: "800",
-                          fontFamily: "PlusFont1",
-                          includeFontPadding: false,
-                          lineHeight: 16,
+                          fontSize: 15,
+                          fontWeight: "600",
+                          color: "#4A6CF7",
                           marginRight: 2,
-                          // 버튼내부 텍스트도 높낮이 유사하게 lineHeight/height 조정
                         }}
                       >
-                        세부 보기
+                        세부보기
                       </Text>
-                      <Ionicons name="chevron-forward" size={14} color="#000000" />
+                      <Ionicons name="chevron-forward" size={16} color={"#4A6CF7"} />
                     </View>
                   </Pressable>
                 </View>
@@ -1657,212 +1827,69 @@ export default function Postlist() {
 
         
           renderItem={({ item, index }: { item: any; index: number }) => {
-            // 10개마다 순환 배너 (4종)
-            // - referral_banner(customlike): "맞춤현장"
-            // - referral_banner(areasite): "지역설정"
-            // - openchat_banner
-            // - share_referral_banner
-            if (item?.kind === "referral_banner") {
-            const isAreaSiteBanner = item?.variant === "areasite";
-            return (
-              <Pressable
-                onPress={
-                  isAreaSiteBanner
-                    ? () => {
-                        if (!storedIsLogin) {
-                          Alert.alert("알림", "로그인이 필요합니다.");
-                          router.push("/login");
-                          return;
-                        }
-                        router.push("/areasite");
+            if (item?.kind === "image_banner") {
+              const link = String(item?.link_url ?? "").trim();
+              const clickAction = normalizeBannerClickAction(item?.click_action);
+              const isReferral = isReferralModalAction(clickAction) || isReferralModalLinkUrl(link);
+              const hasLink = Boolean(link);
+              const bannerHeight = Math.max(
+                60,
+                Math.min(
+                  260,
+                  Number(item?.height ?? uiConfig?.banner?.height ?? 110) || 110
+                )
+              );
+              const bannerResizeMode =
+                (String(item?.resize_mode ?? (uiConfig?.banner as any)?.resize_mode ?? "contain") === "cover")
+                  ? "cover"
+                  : "contain";
+
+              const bannerWidthPxRaw = Number((item as any)?.width_px ?? NaN);
+              const hasWidthPx = Number.isFinite(bannerWidthPxRaw) && bannerWidthPxRaw > 0;
+              const bannerWidthPx = hasWidthPx
+                ? Math.max(120, Math.min(windowWidth - 24, bannerWidthPxRaw))
+                : null;
+
+              const bannerWidthPercent = Math.max(40, Math.min(100, Number(item?.width_percent ?? 100) || 100));
+              return (
+                <Pressable
+                  onPress={async () => {
+                    if (isReferral) {
+                      await openReferralModalFromBanner();
+                      return;
+                    }
+                    if (!hasLink) return;
+                    try {
+                      const ok = await Linking.canOpenURL(link);
+                      if (!ok) {
+                        Alert.alert("오류", "해당 링크를 열 수 없습니다.");
+                        return;
                       }
-                    : () => router.push("/customlike")
-                }
-                style={{
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: 80, // 높이 살짝 증가
-                  backgroundColor: "#FFF6D2",
-                  borderWidth: 1,
-                  borderColor: "black",
-                  zIndex: 20,
-                  justifyContent: "center",
-                  elevation: 4,
-                  shadowColor: "#000",
-                  borderRadius: 6,
-                  shadowOpacity: 0.2,
-                  marginBottom: 5,
-                  shadowRadius: 4,
-                  paddingVertical: 8, // 상하 여백 추가
-                }}
-              >
-                <View style={{ flex: 1, justifyContent: "center" }}>
-                  <Text
-                    allowFontScaling ={false}
-                    style={{
-                      color: "black",
-                      fontSize: 22,
-                      textAlign: "center",
-                      fontFamily: "PlusFont1",
-                      marginTop: 0,
-                      lineHeight: 28, // lineHeight 증가로 한 줄씩 더 간격
-                      letterSpacing: 0.5,
-                    }}
-                  >
-                    <Text allowFontScaling ={false} style={{ fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
-                    {isAreaSiteBanner ? (
-                      <>
-                        내가 <Text allowFontScaling ={false} style={{ color: "red" }}>원하는 지역</Text>만 골라서 한번에!
-                      </>
-                    ) : (
-                      <>
-                        내게 <Text allowFontScaling ={false} style={{ color: "red" }}>딱 맞는 현장</Text>을 찾고 계세요?
-                      </>
-                    )}
-                  </Text>
-                  <Text
-                    allowFontScaling ={false}
-                    style={{
-                      color: "black",
-                      fontSize: 20,
-                      textAlign: "center",
-                      fontFamily: "PlusFont1",
-                      marginTop: 4, // 두번째 줄 위로 여백 추가
-                      lineHeight: 26, // 기존보다 lineHeight 증가
-                      letterSpacing: 0.5,
-                    }}
-                  >
-                    {isAreaSiteBanner ? (
-                      <>
-                        "<Text allowFontScaling ={false} style={{ color: "blue" }}>지역저장</Text>"을 이용해보세요^^{" "}
-                        <Text allowFontScaling ={false} style={{ color: "#888888", fontSize: 15 }}>(클릭)</Text>
-                      </>
-                    ) : (
-                      <>
-                        "<Text allowFontScaling ={false} style={{ color: "blue" }}>맞춤저장</Text>"을 이용해보세요^^{" "}
-                        <Text allowFontScaling ={false} style={{ color: "#888888", fontSize: 15 }}>(클릭)</Text>
-                      </>
-                    )}
-                  </Text>
-                </View>
-              </Pressable>
-            );
-          }
-
-          // 구인글 30번째 위치: 분양상담사 단톡방 배너 (상단 배너와 동일)
-          if (item?.kind === "openchat_banner") {
-            return (
-              <Pressable
-                onPress={handleOpenKakaoOpenChat}
-                style={{
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: 70,
-                  backgroundColor: "#FFF6D2",
-                  borderWidth: 1,
-                  borderColor: "black",
-                  zIndex: 20,
-                  justifyContent: "center",
-                  elevation: 4,
-                  shadowColor: "#000",
-                  borderRadius: 6,
-                  shadowOpacity: 0.2,
-                  marginBottom: 5,
-                  shadowRadius: 4,
-                }}
-              >
-                <Text
-                  allowFontScaling ={false}
+                      await Linking.openURL(link);
+                    } catch {
+                      Alert.alert("오류", "링크를 열 수 없습니다.");
+                    }
+                  }}
+                  disabled={!isReferral && !hasLink}
                   style={{
-                    color: "black",
-                    fontSize: 25,
-                    textAlign: "center",
-                    fontFamily: "PlusFont1",
-                    marginTop: 0,
-                    lineHeight: 28,
+                    backgroundColor: "#fff",
+                    borderRadius: 12,
+                    marginBottom: 6,
+                    overflow: "hidden",
+                    borderWidth: 1,
+                    borderColor: "#000",
+                    width: bannerWidthPx ?? `${bannerWidthPercent}%`,
+                    alignSelf: "center",
                   }}
                 >
-                  <Text allowFontScaling ={false} style={{ color: "black", fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
-                  <Text  allowFontScaling ={false} style={{ color: "black" }}>분양상담사</Text>
-                  <Text allowFontScaling ={false} style={{ color: "red" }}> 단톡방</Text>
-                  <Text allowFontScaling ={false} style={{ color: "#888888", fontSize: 18 }}> (클릭)</Text>
-                </Text>
-
-                <Text
-                  allowFontScaling ={false}
-                  style={{
-                    color: "blue",
-                    fontSize: 17,
-                    textAlign: "center",
-                    fontFamily: "PlusFont1",
-                    marginTop: 0,
-                    lineHeight: 28,
-                  }}
-                >
-                  분양현장 구인구직 광고방 입니다
-                </Text>
-              </Pressable>
-            );
-          }
-
-          // 구인글 40번째 위치: 공유하기 추천 이벤트 배너 (상단 배너와 동일)
-          if (item?.kind === "share_referral_banner") {
-            return (
-              <Pressable
-                onPress={openReferralModalFromBanner}
-                style={{
-                  top: 0,
-                  left: 0,
-                  right: 0,
-                  height: 70,
-                  backgroundColor: "#FFF6D2",
-                  borderWidth: 1,
-                  borderColor: "black",
-                  zIndex: 20,
-                  justifyContent: "center",
-                  elevation: 4,
-                  shadowColor: "#000",
-                  borderRadius: 6,
-                  shadowOpacity: 0.2,
-                  marginBottom: 5,
-                  shadowRadius: 4,
-                }}
-              >
-                <Text
-                  allowFontScaling={false}
-                  style={{
-                    color: "black",
-                    fontSize: 25,
-                    textAlign: "center",
-                    fontFamily: "PlusFont1",
-                    marginTop: 0,
-                    lineHeight: 28,
-                  }}
-                >
-                  <Text allowFontScaling={false} style={{ fontFamily: DEFAULT_SYMBOL_FONT_FAMILY }}>※ </Text>
-                  <Text allowFontScaling={false}>공유하기 추천 </Text>
-                  <Text allowFontScaling={false} style={{ color: "red" }}>이벤트 </Text>
-                  <Text allowFontScaling={false} style={{ color: "#888888", fontSize: 18 }}>(클릭)</Text>
-                </Text>
-
-                <Text
-                  allowFontScaling={false}
-                  style={{
-                    color: "blue",
-                    fontSize: 15,
-                    textAlign: "center",
-                    fontFamily: "PlusFont1",
-                    marginTop: 0,
-                    lineHeight: 28,
-                  }}
-                >
-                  추천한 회원 1000점 / 추천받은 회원 1000점
-                </Text>
-              </Pressable>
-            );
-          }
+                  <Image
+                    source={{ uri: String(item?.image_url) }}
+                    style={{ width: "100%", height: bannerHeight, backgroundColor: "#f2f2f2" }}
+                    resizeMode={bannerResizeMode}
+                  />
+                </Pressable>
+              );
+            }
 
           const post = item as Post;
           const shouldShowType3Separator =
@@ -2021,12 +2048,116 @@ export default function Postlist() {
         </Pressable>
       </Modal>
 
-      <PointEventModal
-        visible={pointEventModalVisible}
-        onClose={() => setPointEventModalVisible(false)}
-        onDontShowToday={handleDontShowToday}
-        username={username ?? null}
-      />
+      {/* 관리자 설정 팝업(이미지) */}
+      <Modal
+        visible={uiPopupVisible}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setUiPopupVisible(false)}
+      >
+        <Pressable
+          onPress={() => setUiPopupVisible(false)}
+          style={{
+            flex: 1,
+            backgroundColor: "rgba(0,0,0,0.55)",
+            justifyContent: "center",
+            alignItems: "center",
+            padding: 16,
+          }}
+        >
+          <Pressable
+            onPress={(e) => e.stopPropagation()}
+            style={{
+              // 설정된 너비(%): 화면(패딩 제외) 기준
+              width: Math.max(
+                240,
+                Math.min(
+                  Math.floor((windowWidth - 32) * (Number((uiConfig?.popup as any)?.width_percent ?? 92) / 100)),
+                  windowWidth - 32
+                )
+              ),
+              borderRadius: 14,
+              overflow: "hidden",
+              backgroundColor: "#fff",
+              borderWidth: 1,
+              borderColor: "#000",
+            }}
+          >
+            {uiConfig?.popup?.image_url ? (
+              <Pressable
+                onPress={async () => {
+                  const link = String(uiConfig?.popup?.link_url ?? "").trim();
+                  if (!link) return;
+                  try {
+                    const ok = await Linking.canOpenURL(link);
+                    if (!ok) {
+                      Alert.alert("오류", "해당 링크를 열 수 없습니다.");
+                      return;
+                    }
+                    await Linking.openURL(link);
+                  } catch {
+                    Alert.alert("오류", "링크를 열 수 없습니다.");
+                  }
+                }}
+              >
+                <Image
+                  source={{ uri: uiConfig.popup.image_url }}
+                  style={{
+                    width: "100%",
+                    height: Math.max(200, Math.min(900, Number((uiConfig?.popup as any)?.height ?? 360) || 360)),
+                    backgroundColor: "#f2f2f2",
+                  }}
+                  resizeMode={((uiConfig?.popup as any)?.resize_mode ?? "contain") === "cover" ? "cover" : "contain"}
+                />
+              </Pressable>
+            ) : null}
+
+            <View style={{ padding: 8, paddingTop: 6 }}>
+              <Pressable
+                onPress={async () => {
+                  try {
+                    const today = toLocalYmd(new Date());
+                    await SecureStore.setItemAsync("uiPopupDontShowDate", today);
+                  } catch {
+                    // ignore
+                  } finally {
+                    setUiPopupVisible(false);
+                  }
+                }}
+                style={{
+                  width: "100%",
+                  paddingVertical: 4,
+                  alignItems: "center",
+                  justifyContent: "center",
+                  flexDirection: "row",
+                }}
+              >
+                <View
+                  style={{
+                    width: 12,
+                    height: 12,
+                    borderRadius: 0,
+                    borderWidth: 1,
+                    borderColor: "#000",
+                    backgroundColor: "transparent",
+                    marginRight: 8,
+                  }}
+                />
+                <Text
+                  allowFontScaling={false}
+                  style={{
+                    fontWeight: "700",
+                    color: "#000",
+                    fontSize: 14,
+                  }}
+                >
+                  오늘 다시 보지 않기
+                </Text>
+              </Pressable>
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
 
       {/* 추천하기 모달 (카톡/문자) - 내 페이지와 동일 동작 */}
       <Modal

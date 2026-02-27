@@ -9,13 +9,21 @@ import {
     Platform,
     SafeAreaView,
     ScrollView,
-    Text,
-    TextInput,
+    Text as RNText,
+    TextInput as RNTextInput,
     TouchableOpacity,
     View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Notify, Posts } from "../lib/api";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
+
+const TextInput = (props: React.ComponentProps<typeof RNTextInput>) => (
+  <RNTextInput {...props} allowFontScaling={false} />
+);
 
 export default function SimplePostCreate() {
     const insets = useSafeAreaInsets();
@@ -41,7 +49,7 @@ export default function SimplePostCreate() {
     };
 
     const colors = {
-        background: "#E5C196",
+        background: "#fff",
         // 인풋박스는 흰색, 그 외는 베이지 톤
         card: "#FFFFFF",
         text: "#000000",

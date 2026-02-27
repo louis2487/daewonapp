@@ -11,8 +11,8 @@ import {
     KeyboardAvoidingView,
     Platform,
     SafeAreaView,
-    Text,
-    TextInput,
+    Text as RNText,
+    TextInput as RNTextInput,
     TouchableOpacity,
     useWindowDimensions,
     View,
@@ -30,6 +30,14 @@ import ScrollNavigator from "../components/ScrollNavigator";
 import NaverMap from "../components/ui/navermap";
 import { Posts } from "../lib/api";
 import { buildKakaoMapUrl } from "../utils/map";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
+
+const TextInput = (props: React.ComponentProps<typeof RNTextInput>) => (
+  <RNTextInput {...props} allowFontScaling={false} />
+);
 
 // 전화번호 포맷(02/1588 포함)
 const mobile = (value: string) => {
@@ -136,9 +144,9 @@ export default function AdPostWrite() {
     const [contentInputHeight, setContentInputHeight] = useState(200);
     const colors = {
         // 광고 탭(list4.tsx)과 배경 톤 통일
-        background: "#E5C196",
+        background: "#fff",
         // 요청: 인풋박스 말고는 다 베이지 톤
-        card: "#E5C196",
+        card: "#fff",
         text: "#000",
         // 요청: 카드 테두리 제거(비인풋 요소는 테두리 최소화)
         border: "transparent",

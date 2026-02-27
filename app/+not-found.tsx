@@ -1,7 +1,11 @@
 import { ThemedView } from '@/components/ThemedView';
 import { Link, Stack } from 'expo-router';
 import React from "react";
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text as RNText } from 'react-native';
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 export default function NotFoundScreen() {
   return (

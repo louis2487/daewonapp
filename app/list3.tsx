@@ -6,15 +6,19 @@ import {
     Pressable,
     SafeAreaView,
     ScrollView,
-    Text,
+    Text as RNText,
     View,
 } from "react-native";
 import type { Post } from "../lib/api";
 import { Posts } from "../lib/api";
 
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
+
 export default function CommunityList() {
   const colors = {
-    background: "#E5C196",
+    background: "#fff",
     card: "#fff",
     text: "#000",
     border: "#ddd",

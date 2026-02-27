@@ -8,14 +8,31 @@ import {
   Modal,
   Pressable,
   RefreshControl,
-  Text,
-  TextInput,
+  Text as RNText,
+  TextInput as RNTextInput,
   TouchableOpacity,
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ScrollNavigator from "../components/ScrollNavigator";
 import { AdminUsers, Auth, OwnerUsers, type AdminUserListItem } from "../lib/api";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
+
+const TextInput = (props: React.ComponentProps<typeof RNTextInput>) => (
+  <RNTextInput {...props} allowFontScaling={false} />
+);
+
+const digitsOnly = (s: string) => (s || "").replace(/[^0-9]/g, "");
+const formatCommaNumber = (digits: string) => {
+  const d = digitsOnly(digits);
+  if (!d) return "";
+  const n = Number(d);
+  if (!Number.isFinite(n)) return "";
+  return n.toLocaleString("ko-KR");
+};
 
 type RestrictionDraft = {
   post1Days: string;
@@ -34,7 +51,7 @@ export default function AdminUserListScreen() {
 
   const colors = useMemo(
     () => ({
-      background: "#E5C196",
+      background: "#fff",
       card: "#fff",
       text: "#111",
       subText: "#666",
@@ -296,7 +313,8 @@ export default function AdminUserListScreen() {
     if (!actionTarget || !actor) return;
     if (granting) return;
 
-    const amount = Number((grantAmount || "").trim());
+    const amountRaw = digitsOnly(grantAmount);
+    const amount = Number(amountRaw);
     if (!Number.isFinite(amount) || amount <= 0) {
       Alert.alert("입력 오류", "지급 포인트는 1 이상의 숫자여야 합니다.");
       return;
@@ -442,7 +460,7 @@ export default function AdminUserListScreen() {
         <Animated.FlatList
           ref={scrollRef}
           data={items}
-          keyExtractor={(u, idx) => `${u.nickname}-${idx}`}
+          keyExtractor={(u, idx) => `${(u as any)?.id ?? u.nickname}-${idx}`}
           renderItem={renderItem}
           contentContainerStyle={{ paddingBottom: BOTTOM_BAR_HEIGHT + insets.bottom + 20 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
@@ -721,7 +739,12 @@ export default function AdminUserListScreen() {
             }}
           >
             <Text style={{ fontSize: 16, fontWeight: "900", color: colors.text }}>포인트 지급(오너)</Text>
-            <Field label="지급 포인트(amount)" value={grantAmount} onChange={setGrantAmount} keyboardType="numeric" />
+            <Field
+              label="지급 포인트(amount)"
+              value={formatCommaNumber(grantAmount)}
+              onChange={(t) => setGrantAmount(digitsOnly(t))}
+              keyboardType="numeric"
+            />
             <Field label="사유(reason)" value={grantReason} onChange={setGrantReason} />
 
             <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
@@ -787,6 +810,7 @@ function Field({
         value={value}
         onChangeText={onChange}
         placeholder="입력"
+        placeholderTextColor="rgba(0,0,0,0.35)"
         keyboardType={keyboardType ?? "default"}
         multiline={!!multiline}
         style={{
@@ -797,6 +821,7 @@ function Field({
           paddingVertical: multiline ? 10 : 9,
           minHeight: multiline ? 70 : undefined,
           backgroundColor: "#fff",
+          color: "#111",
         }}
       />
     </View>

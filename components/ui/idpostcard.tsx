@@ -2,6 +2,7 @@ import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 import { getSession } from "@/utils/session";
 import { router } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ComponentProps } from "react";
 import type { ScrollView as RNScrollView } from "react-native";
 import {
   Animated,
@@ -11,7 +12,7 @@ import {
   Modal,
   Pressable,
   SafeAreaView,
-  Text,
+  Text as RNText,
   View,
 } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
@@ -22,6 +23,10 @@ import ScrollNavigator from "../ScrollNavigator";
 import WorkIdPicker from "../workIdPicker";
 import NaverMap from "./navermap";
 import ZoomableImage from "./ZoomableImage";
+
+const Text = (props: ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 const screenWidth = Dimensions.get("window").width;
 
@@ -46,7 +51,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
   const [layoutHeight, setLayoutHeight] = useState(1);
 
   const colors = {
-    background: "#E5C196",
+    background: "#fff",
     card: "#f9f9f9",
     text: "#000",
     border: "#000",
@@ -84,12 +89,15 @@ export default function Postcard_detail({ post }: { post: Post }) {
   const wonOrSupport = (v?: string | null) => {
     const s = String(v ?? "").trim();
     if (!s) return "지원";
-    return `${s}원`;
+    // 숫자(콤마 포함)일 때만 "원"을 붙이고, 그 외 텍스트(협의/10만원/건당 등)는 그대로 표시
+    if (/^[0-9,]+$/.test(s)) return s.endsWith("원") ? s : `${s}원`;
+    return s;
   };
   const wonOrBlank = (v?: string | null) => {
     const s = String(v ?? "").trim();
     if (!s) return "";
-    return `${s}원`;
+    if (/^[0-9,]+$/.test(s)) return s.endsWith("원") ? s : `${s}원`;
+    return s;
   };
   const feeLineText = (v?: string | null) => {
     const s = String(v ?? "").trim();
@@ -561,7 +569,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
               <Card.Content>
                 {welfareItems.length === 0 ? (
                   <Text style={[label]}>
-                    <Text style={valueDark}>유선문의</Text>
+                    <Text style={valueDark}>근무후생 : 유선문의</Text>
                   </Text>
                 ) : (
                   welfareItems.map((item, index) => (

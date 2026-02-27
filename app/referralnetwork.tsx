@@ -1,9 +1,13 @@
 import { useLocalSearchParams } from "expo-router";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Animated, Pressable, Text, View } from "react-native";
+import { ActivityIndicator, Alert, Animated, Pressable, Text as RNText, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ScrollNavigator from "../components/ScrollNavigator";
 import { Referral, type ReferralNetworkItem } from "../lib/api";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 function formatDate(value?: string | null) {
   if (!value) return "";
@@ -32,7 +36,7 @@ export default function ReferralNetworkScreen() {
 
   const colors = useMemo(
     () => ({
-      background: "#E5C196",
+      background: "#fff",
       card: "#fff",
       text: "#111",
       subText: "#666",

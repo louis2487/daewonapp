@@ -82,9 +82,9 @@ export default function NewsPreviewSection() {
       >
         <Card.Content
           style={{
-            paddingTop: 6,
-            paddingBottom: 4,   // 6 → 4
-            paddingHorizontal: 12,
+            paddingTop: 10,
+            paddingBottom: 8,
+            paddingHorizontal: 16,
           }}
         >
           {/* 제목 + 더보기 */}
@@ -93,15 +93,14 @@ export default function NewsPreviewSection() {
               flexDirection: "row",
               justifyContent: "space-between",
               alignItems: "center",
-              marginTop: -8,
+              marginTop: -4,
             }}
           >
             <Text
               style={{
-                fontSize: 20,
-
+                fontSize: 16,
+                fontWeight: "600",
                 color: colors.text,
-                fontFamily: "PlusFont1"
               }}
             >
               분양 뉴스
@@ -110,7 +109,7 @@ export default function NewsPreviewSection() {
             <View style={{ flexDirection: "row", alignItems: "center" }}>
               <Text
                 style={{
-                  fontSize: 16,
+                  fontSize: 12,
                   fontWeight: "600",
                   color: colors.primary,
                   marginRight: 2,
@@ -139,10 +138,10 @@ export default function NewsPreviewSection() {
             >
               <Text
                 style={{
-                  fontSize: 15,
+                  fontSize: 13,
                   color: colors.text,
 
-                  lineHeight: 18, // 글씨가 너무 위로 붙는 걸 방지
+                  lineHeight: 16, // fontSize에 맞춰 자연스럽게
                 }}
                 numberOfLines={1}
               >

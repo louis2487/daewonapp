@@ -1,7 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import React, { useCallback, useState } from "react";
-import { LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { LayoutChangeEvent, Pressable, ScrollView, StyleSheet, Text as RNText, View } from "react-native";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 type Props = {
   onAgree: () => void;
@@ -285,7 +289,7 @@ const DEFAULT_TERMS = `
 `;
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#E5C196" },
+  container: { flex: 1, backgroundColor: "#fff" },
 
   card: {
     flex: 1,
