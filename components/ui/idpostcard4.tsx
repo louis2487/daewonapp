@@ -5,7 +5,7 @@ import {
     Image,
     Pressable,
     SafeAreaView,
-    Text,
+    Text as RNText,
     View,
 } from "react-native";
 import { Card } from "react-native-paper";
@@ -18,6 +18,10 @@ import BusinessIddPicker from "../BusinessIdPicker";
 import { KAKAO_MAP_JS_KEY } from "@/constants/keys";
 import ScrollNavigator from "../ScrollNavigator";
 import NaverMap from "./navermap";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 type Props = {
   post: Post;

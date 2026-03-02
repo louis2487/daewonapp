@@ -119,14 +119,7 @@ export default function Postcard({ post, disableImageZoom = false }: { post: Pos
 function formatFeeForList(value?: string) {
   const s = String(value ?? "").trim();
   if (!s) return "";
-  const digits = s.replace(/,/g, "");
-  // 숫자만 들어오면 기존처럼 "만" 단위 숫자만 표시
-  if (/^\d+$/.test(digits)) {
-    const num = parseInt(digits, 10);
-    const man = num / 10000;
-    return man % 1 === 0 ? `${man}` : `${man.toFixed(1)}`;
-  }
-  // 텍스트(예: 협의/건당 등)는 그대로 노출
+  // 기존 "만 단위(÷10000) 축약" 로직 제거: 입력값을 그대로 노출
   return s;
 }
 function simpleProvince(p?: string) {

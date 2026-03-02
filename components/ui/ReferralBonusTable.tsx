@@ -1,5 +1,9 @@
 import React, { useMemo, useState } from "react";
-import { Text, View } from "react-native";
+import { Text as RNText, View } from "react-native";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 type BonusRow = { grade: string; count: string; bonus: string };
 

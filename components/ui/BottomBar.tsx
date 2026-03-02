@@ -5,10 +5,14 @@ import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 
 import React, { useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Pressable, Text as RNText, View } from "react-native";
 import { Appbar } from "react-native-paper";
 import { SafeAreaView } from 'react-native-safe-area-context';
  
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 type Props = {
   onToggleMapSearch: () => void;
@@ -274,5 +278,6 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch }: Pr
 
   );
 }
+
 
 

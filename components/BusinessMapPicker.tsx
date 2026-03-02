@@ -1,10 +1,14 @@
 import { setBusinessLocation } from "@/store/LocationSlice";
 import React, { useEffect, useMemo } from "react";
-import { Alert, BackHandler, Modal, Pressable, SafeAreaView, Text, View } from "react-native";
+import { Alert, BackHandler, Modal, Pressable, SafeAreaView, Text as RNText, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { useDispatch, useSelector } from "react-redux";
 import { RootState } from "../store";
 import { LocationSel } from "../utils/type";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 type Props = {
   visible: boolean;

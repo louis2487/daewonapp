@@ -32,14 +32,11 @@ const MAP_CHUNK_SIZE = 100;
 // 출석체크(출첵) 버튼/팝업 강제 노출 스위치
 // - 서버 출석 상태(미출석/출석완료)와 무관하게 버튼을 항상 보이게 합니다.
 // - 배포 전에는 false로 되돌리세요.
-const FORCE_ATTENDANCE_CTA = false;
+const FORCE_ATTENDANCE_CTA = false; 
 // 관리자 설정 팝업(UIConfig.popup) 임시 강제 노출 스위치
 // - "오늘 다시 보지 않기"를 눌러도 무조건 다시 노출합니다(날짜 체크 무시).
 // - 배포 전에는 false로 되돌리세요.
-const FORCE_UI_POPUP = true;
-
-const normalizeCity = (v?: string) =>
-  v?.replace(/시|군|구/g, "");
+const FORCE_UI_POPUP = false;
 
 const normalizeProvinceShort = (name?: string) => {
   const raw = String(name ?? "").trim();
@@ -689,17 +686,25 @@ export default function Postlist() {
 
   const buildReferralMessage = useCallback(
     (code: string | null) => {
-      const codeText = code ? code : "없음";
-      return `분양프로 설치 링크\nhttps://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro\n\n내 추천인코드: ${codeText}\n\n\n안녕하세요! (__) (^.^)\n\n플레이스토어에 분양 구인구직 어플이 새롭게 출시 되었습니다!\n\n무료 구인등록 및 다양한 포인트 이벤트를 진행합니다!\n\n플레이스토어 에서 "분양프로"를 다운 받아주세요^^\n`;
+      const codeText = (String(code ?? "52330").trim() || "52330");
+      return `분양프로 설치 링크
+https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
+
+내 추천인코드: ${codeText}
+
+안녕하세요! (__) (^.^)
+
+<분양프로>는 분양상담사 구인구직에 최적화된 어플입니다.
+
+무료로 구인등록 하시고, 다양한 포인트 혜택도 누려보세요!
+
+지금 '플레이스토어'에서 <분양프로>를 다운 받아보세요^^
+`;
     },
     []
   );
 
   const handleRecommendKakao = useCallback(async () => {
-    if (!referralCode) {
-      Alert.alert("알림", "추천인코드가 없습니다.");
-      return;
-    }
     try {
       await Share.share({ message: buildReferralMessage(referralCode) });
     } catch (e) {
@@ -710,10 +715,6 @@ export default function Postlist() {
   }, [Alert, Share, buildReferralMessage, referralCode]);
 
   const handleRecommendSms = useCallback(async () => {
-    if (!referralCode) {
-      Alert.alert("알림", "추천인코드가 없습니다.");
-      return;
-    }
     try {
       const body = encodeURIComponent(buildReferralMessage(referralCode));
       const url = Platform.OS === "ios" ? `sms:&body=${body}` : `sms:?body=${body}`;
@@ -757,14 +758,12 @@ export default function Postlist() {
       setReferralLoading(true);
       const res = await Auth.getMyPageSummary(String(username));
       const code = (res as any)?.referral_code ?? null;
-      setReferralCode(code);
-      if (!code) {
-        Alert.alert("알림", "추천인코드가 없습니다.");
-        return;
-      }
+      setReferralCode(String(code ?? "52330").trim() || "52330");
       setReferralModalVisible(true);
     } catch (e) {
-      Alert.alert("오류", "추천인코드를 불러올 수 없습니다.");
+      // 조회 실패 시에도 추천하기는 가능하도록 기본 코드로 열어줍니다.
+      setReferralCode("52330");
+      setReferralModalVisible(true);
     } finally {
       setReferralLoading(false);
     }

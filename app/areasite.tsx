@@ -118,6 +118,7 @@ export default function AreaSiteSettingsScreen() {
         showBackdrop={false}
         closeOnBackdropPress={false}
         titleText="지역저장 설정 (복수선택 가능)"
+        titleFontSizeDelta={3}
         // customsite.tsx와 동일한 "바깥 여백" 감(좌우 16)
         inlinePaddingHorizontal={16}
         // 상/하도 과도하게 붙지 않게 여백 유지

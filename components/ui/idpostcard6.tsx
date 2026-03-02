@@ -1,7 +1,11 @@
 import React, { useEffect, useState } from "react";
-import { Dimensions, Image, SafeAreaView, ScrollView, Text, View } from "react-native";
+import { Dimensions, Image, SafeAreaView, ScrollView, Text as RNText, View } from "react-native";
 import { Card } from "react-native-paper";
 import type { Post } from "../../lib/api";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 type Props = {
   post: Post;

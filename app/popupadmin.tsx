@@ -5,12 +5,21 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Alert, Image, Pressable, ScrollView, Text as RNText, TextInput as RNTextInput, View } from "react-native";
 import { API_URL, UIConfig } from "../lib/api";
 
-const Text = (props: React.ComponentProps<typeof RNText>) => (
-  <RNText {...props} allowFontScaling={false} />
+const Text = ({ style, ...rest }: React.ComponentProps<typeof RNText>) => (
+  <RNText {...rest} allowFontScaling={false} style={[{ color: "#111" }, style]} />
 );
 
-const TextInput = (props: React.ComponentProps<typeof RNTextInput>) => (
-  <RNTextInput {...props} allowFontScaling={false} />
+const TextInput = ({
+  style,
+  placeholderTextColor,
+  ...rest
+}: React.ComponentProps<typeof RNTextInput>) => (
+  <RNTextInput
+    {...rest}
+    allowFontScaling={false}
+    placeholderTextColor={placeholderTextColor ?? "#666"}
+    style={[{ color: "#111" }, style]}
+  />
 );
 
 export default function PopupAdmin() {
@@ -193,7 +202,7 @@ export default function PopupAdmin() {
             style={{
               width: `${popupWidthPercent}%`,
               alignSelf: "center",
-              borderRadius: 14,
+              borderRadius: 0,
               overflow: "hidden",
               backgroundColor: "#fff",
               borderWidth: 1,

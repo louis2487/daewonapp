@@ -1,5 +1,9 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, StyleProp, StyleSheet, Text, TextStyle, View } from "react-native";
+import { Modal, Pressable, StyleProp, StyleSheet, Text as RNText, TextStyle, View } from "react-native";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 export type CustomFilterValue = {
   provinces: string[]; // ["전체"] or ["서울","경기",...]
@@ -235,11 +239,8 @@ export default function CustomFilterModal({ visible, value, onClose, onApply }: 
                       ]}
                     >
                       <Text
-                        allowFontScaling={false}
                         numberOfLines={1}
                         ellipsizeMode="tail"
-                        adjustsFontSizeToFit
-                        minimumFontScale={0.8}
                         style={[styles.roleText, active ? styles.roleTextActive : null]}
                       >
                         {r}
@@ -288,12 +289,12 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   title: {
-    fontSize: 13,
+    fontSize: 16,
     fontWeight: "900",
     color: "#111",
   },
   titleHint: {
-    fontSize: 9,
+    fontSize: 12,
     fontWeight: "800",
     color: "#888",
   },
@@ -310,13 +311,13 @@ const styles = StyleSheet.create({
   sectionTitleFirst: {
     marginTop: 0,
     color: "#111",
-    fontSize: 12,
+    fontSize: 15,
     fontWeight: "900",
   },
   sectionTitle: {
     marginTop: 14,
     color: "#111",
-    fontSize: 12,
+    fontSize: 15,
     fontWeight: "900",
   },
   sectionSub: {

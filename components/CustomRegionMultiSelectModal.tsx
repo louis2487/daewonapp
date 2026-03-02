@@ -4,9 +4,13 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  Text,
+  Text as RNText,
   View,
 } from "react-native";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 export type RegionObj = { province: string; city: string };
 
@@ -17,6 +21,8 @@ type Props = {
   onApply: (regions: RegionObj[]) => void | Promise<void>;
   /** header 제목 텍스트(기본: "지역 선택(복수)") */
   titleText?: string;
+  /** header 제목 폰트 크기 가산값(기본 0) */
+  titleFontSizeDelta?: number;
   /** 하단 주요 버튼 텍스트(기본: "저장") */
   applyButtonText?: string;
   /**
@@ -324,6 +330,7 @@ export default function CustomRegionMultiSelectModal({
   selectedRegions = [],
   onApply,
   titleText = "지역 선택 (복수 선택 가능)",
+  titleFontSizeDelta = 0,
   applyButtonText = "저장",
   presentation = "modal",
   showCloseButton = true,
@@ -335,7 +342,7 @@ export default function CustomRegionMultiSelectModal({
   cardBorderWidth = 0,
   cardBorderColor = "transparent",
 }: Props) {
-  const styles = useMemo(() => makeStyles(), []);
+  const styles = useMemo(() => makeStyles({ titleFontSizeDelta }), [titleFontSizeDelta]);
 
   const [activeProvince, setActiveProvince] = useState<string>("전체");
   const [localSelected, setLocalSelected] = useState<RegionObj[]>([]);
@@ -557,7 +564,7 @@ export default function CustomRegionMultiSelectModal({
   );
 }
 
-const makeStyles = () =>
+const makeStyles = ({ titleFontSizeDelta = 0 }: { titleFontSizeDelta?: number } = {}) =>
   StyleSheet.create({
     overlay: {
       flex: 1,
@@ -591,12 +598,12 @@ const makeStyles = () =>
       justifyContent: "space-between",
     },
     title: {
-      fontSize: 16,
+      fontSize: 16 + titleFontSizeDelta,
       fontWeight: "900",
       color: "#111",
     },
     titleHint: {
-      fontSize: 11,
+      fontSize: 11 + titleFontSizeDelta,
       fontWeight: "600",
       color: "#aaa",
     },

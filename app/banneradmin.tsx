@@ -6,12 +6,21 @@ import { Alert, Image, Modal, Pressable, ScrollView, Text as RNText, TextInput a
 import { API_URL, UIConfig, type UIConfigBannerItem } from "../lib/api";
 import { isReferralModalAction, isReferralModalLinkUrl, normalizeBannerClickAction, REFERRAL_MODAL_ACTION_LINK } from "../lib/ui_banner_actions";
 
-const Text = (props: React.ComponentProps<typeof RNText>) => (
-  <RNText {...props} allowFontScaling={false} />
+const Text = ({ style, ...rest }: React.ComponentProps<typeof RNText>) => (
+  <RNText {...rest} allowFontScaling={false} style={[{ color: "#111" }, style]} />
 );
 
-const TextInput = (props: React.ComponentProps<typeof RNTextInput>) => (
-  <RNTextInput {...props} allowFontScaling={false} />
+const TextInput = ({
+  style,
+  placeholderTextColor,
+  ...rest
+}: React.ComponentProps<typeof RNTextInput>) => (
+  <RNTextInput
+    {...rest}
+    allowFontScaling={false}
+    placeholderTextColor={placeholderTextColor ?? "#666"}
+    style={[{ color: "#111" }, style]}
+  />
 );
 
 type BannerAdminItem = UIConfigBannerItem & {
@@ -311,7 +320,7 @@ export default function BannerAdmin() {
                       if (n === null) return "100%";
                       return clampInt(n, 120, 1200);
                     })(),
-                    borderRadius: 12,
+                    borderRadius: 0,
                     overflow: "hidden",
                     borderWidth: 1,
                     borderColor: "#000",
@@ -577,10 +586,10 @@ export default function BannerAdmin() {
           style={{ flex: 1, backgroundColor: "rgba(0,0,0,0.65)", justifyContent: "center", padding: 16 }}
         >
           <Pressable
-            onPress={() => {}}
+            onPress={(e) => e.stopPropagation()}
             style={{
               backgroundColor: "#fff",
-              borderRadius: 14,
+              borderRadius: 0,
               overflow: "hidden",
               borderWidth: 1,
               borderColor: "rgba(0,0,0,0.15)",
@@ -597,9 +606,15 @@ export default function BannerAdmin() {
                 <Text style={{ fontWeight: "900", color: "#111" }}>미리보기 없음</Text>
               </View>
             )}
-            <View style={{ padding: 12, borderTopWidth: 1, borderTopColor: "rgba(0,0,0,0.08)" }}>
+            <Pressable
+              onPress={(e) => {
+                e.stopPropagation();
+                setPreviewVisible(false);
+              }}
+              style={{ padding: 12, borderTopWidth: 1, borderTopColor: "rgba(0,0,0,0.08)" }}
+            >
               <Text style={{ fontWeight: "900", color: "#111", textAlign: "center" }}>닫기</Text>
-            </View>
+            </Pressable>
           </Pressable>
         </Pressable>
       </Modal>

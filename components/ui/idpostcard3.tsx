@@ -10,7 +10,7 @@ import {
   Pressable,
   SafeAreaView,
   ScrollView,
-  Text,
+  Text as RNText,
   TextInput,
   View,
 } from "react-native";
@@ -18,6 +18,10 @@ import { Card } from "react-native-paper";
 import type { Comment, Post } from "../../lib/api";
 import { Comments, Posts } from "../../lib/api";
 import CommentItem, { CommentNode } from "./comment";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 type Props = {
   post: Post;

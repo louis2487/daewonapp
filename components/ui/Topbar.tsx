@@ -2,12 +2,17 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Notifications from "expo-notifications";
 import { router, usePathname } from "expo-router";
 import React, { useCallback, useEffect, useState } from "react";
-import { Alert, Pressable, ScrollView, Text, View } from "react-native";
+import { Alert, Pressable, ScrollView, Text as RNText, View } from "react-native";
 import { Appbar, Portal } from "react-native-paper";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useModalBackHandler } from "../../hooks/useModalBackHandler";
 import { Notify } from "../../lib/api";
 import { getSession } from "../../utils/session";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
+
 type NotificationItem = {
   id: number;
   title: string;

@@ -7,7 +7,7 @@ import * as ImagePicker from "expo-image-picker";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Alert, Animated, Image, KeyboardAvoidingView, Modal, Platform, Pressable, SafeAreaView, Text as RNText, TextInput as RNTextInput, TouchableOpacity, View } from "react-native";
+import { Alert, Animated, Image, KeyboardAvoidingView, Modal, Platform, Pressable, Text as RNText, TextInput as RNTextInput, SafeAreaView, TouchableOpacity, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useDispatch, useSelector } from "react-redux";
 import BusinessPicker from "../components/BusinessMapPicker";
@@ -1511,7 +1511,7 @@ export default function PostWrite() {
                           : `${roleLabel[role]} 수수료`}
                     </Text>
                     <TextInput
-                      placeholder="예) 5,000,000"
+                      placeholder="예) 300~500, 3%"
                       placeholderTextColor={placeholder}
                       value={fees[role]}
                       onChangeText={(v) => onChangeFee(role, v)}

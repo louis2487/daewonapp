@@ -206,18 +206,25 @@ export default function MyPagePreview() {
         }
     };
 
-    const referralCode = summary?.referral_code ?? null;
+    const referralCode = (summary?.referral_code ?? "52330").toString().trim() || "52330";
 
     const buildReferralMessage = () => {
-        const codeText = referralCode ? referralCode : "없음";
-        return `분양프로 설치 링크\nhttps://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro\n\n내 추천인코드: ${codeText}\n\n\n안녕하세요! (__) (^.^)\n\n플레이스토어에 분양 구인구직 어플이 새롭게 출시 되었습니다!\n\n무료 구인등록 및 다양한 포인트 이벤트를 진행합니다!\n\n플레이스토어 에서 "분양프로"를 다운 받아주세요^^\n`;
+        return `분양프로 설치 링크
+https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
+
+내 추천인코드: ${referralCode}
+
+안녕하세요! (__) (^.^)
+
+<분양프로>는 분양상담사 구인구직에 최적화된 어플입니다.
+
+무료로 구인등록 하시고, 다양한 포인트 혜택도 누려보세요!
+
+지금 '플레이스토어'에서 <분양프로>를 다운 받아보세요^^
+`;
     };
 
     const handleRecommendKakao = async () => {
-        if (!referralCode) {
-            Alert.alert("알림", "추천인코드가 없습니다.");
-            return;
-        }
         try {
             await Share.share({ message: buildReferralMessage() });
         } catch (e) {
@@ -228,10 +235,6 @@ export default function MyPagePreview() {
     };
 
     const handleRecommendSms = async () => {
-        if (!referralCode) {
-            Alert.alert("알림", "추천인코드가 없습니다.");
-            return;
-        }
         try {
             const body = encodeURIComponent(buildReferralMessage());
             const url = Platform.OS === "ios" ? `sms:&body=${body}` : `sms:?body=${body}`;
@@ -420,10 +423,10 @@ export default function MyPagePreview() {
                         >
                             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                                 <View style={{ flexDirection: "row", alignItems: "center" }}>
-                                    <Ionicons name="star" size={16} color="#FFD700" />
+                                    <Ionicons name="star" size={18} color="#FFD700" />
                                     <Text
                                         style={{
-                                            fontSize: 12,
+                                            fontSize: 15,
                                             color: colors.subText,
                                             marginLeft: 6,
                                             fontWeight: "500",
@@ -462,10 +465,10 @@ export default function MyPagePreview() {
                         >
                             <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between" }}>
                                 <View style={{ flexDirection: "row", alignItems: "center" }}>
-                                    <Ionicons name="wallet" size={16} color={colors.primary} />
+                                    <Ionicons name="wallet" size={18} color={colors.primary} />
                                     <Text
                                         style={{
-                                            fontSize: 12,
+                                            fontSize: 15,
                                             color: colors.subText,
                                             marginLeft: 6,
                                             fontWeight: "500",
@@ -509,7 +512,7 @@ export default function MyPagePreview() {
                             marginBottom: 8,
                         }}
                     >
-                        내 포인트 관리
+                        1.포인트 관리
                     </Text>
                     {/* 추천하기 (추천인코드) */}
                     <Pressable
@@ -703,7 +706,7 @@ export default function MyPagePreview() {
                             marginBottom: 8,
                         }}
                     >
-                        내 캐시 관리
+                        2.캐시 관리
                     </Text>
 
                     <Pressable
@@ -800,7 +803,7 @@ export default function MyPagePreview() {
                                 color: colors.text,
                             }}
                         >
-                            내 글 관리
+                            3.글 관리
                         </Text>
                     </View>
 
@@ -925,7 +928,7 @@ export default function MyPagePreview() {
                             marginBottom: 8,
                         }}
                     >
-                        설정
+                        4.설정
                     </Text>
 
                     {/* 내 정보 수정 */}
@@ -1107,7 +1110,7 @@ export default function MyPagePreview() {
                             marginBottom: 8,
                         }}
                     >
-                        고객센터
+                        5.고객센터
                     </Text>
 
                     <Pressable
@@ -1327,7 +1330,7 @@ export default function MyPagePreview() {
                                 marginBottom: 8,
                             }}
                         >
-                            관리자 메뉴
+                            6.관리자 메뉴
                         </Text>
 
                         <Pressable
@@ -1451,7 +1454,7 @@ export default function MyPagePreview() {
                                 marginBottom: 8,
                             }}
                         >
-                            오너 메뉴
+                            7.오너 메뉴
                         </Text>
 
                         <Pressable
@@ -1520,7 +1523,7 @@ export default function MyPagePreview() {
                             />
                             <View style={{ flex: 1 }}>
                                 <Text style={{ fontSize: 14, color: colors.text }}>
-                                    배너 관리
+                                    하단배너 관리
                                 </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={18} color={colors.subText} />

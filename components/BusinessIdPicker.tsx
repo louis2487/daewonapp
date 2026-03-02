@@ -1,9 +1,14 @@
 import { setWorkLocation } from "@/store/LocationSlice";
 import React, { useEffect, useMemo } from "react";
-import { BackHandler, Modal, Pressable, SafeAreaView, Text, View } from "react-native";
+import { BackHandler, Modal, Pressable, SafeAreaView, Text as RNText, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { useDispatch } from "react-redux";
 import { LocationSel } from "../utils/type";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
+
 type Props = {
   visible: boolean;
   onClose: () => void;
