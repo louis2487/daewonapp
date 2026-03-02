@@ -427,13 +427,13 @@ export default function Postlist() {
       interval_posts: number;
       items: UIConfigBannerItem[];
       height?: number;
-      resize_mode?: "contain" | "cover";
+      resize_mode?: "contain" | "cover" | "stretch";
     };
     top_banner?: {
       enabled: boolean;
       items: UIConfigBannerItem[];
       height?: number;
-      resize_mode?: "contain" | "cover";
+      resize_mode?: "contain" | "cover" | "stretch";
     };
     popup: {
       enabled: boolean;
@@ -441,7 +441,7 @@ export default function Postlist() {
       link_url: string | null;
       width_percent?: number;
       height?: number;
-      resize_mode?: "contain" | "cover";
+      resize_mode?: "contain" | "cover" | "stretch";
     };
   } | null>(null);
   const [uiPopupVisible, setUiPopupVisible] = useState(false);
@@ -1549,7 +1549,10 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
               const slot1 = topItems[0] ?? null;
               const slot2 = topItems[1] ?? null;
               const height = Math.max(60, Math.min(260, Number(tb?.height ?? 70) || 70));
-              const resizeMode = String(tb?.resize_mode ?? "contain") === "cover" ? "cover" : "contain";
+              const resizeMode = (() => {
+                const rm = String(tb?.resize_mode ?? "contain");
+                return rm === "cover" || rm === "stretch" ? rm : "contain";
+              })();
               // top_banner 설정이 존재하면(서버가 지원하는 경우) 관리자 설정 배너만 노출하고,
               // 슬롯이 비어있을 때는 기본 텍스트 배너(fallback)를 숨기지 않습니다(빈 설정으로 인한 "배너 미노출" 오해 방지).
               // 단, 관리자가 top_banner를 OFF로 내리면 fallback도 숨겨서 완전 비노출로 처리합니다.
@@ -1563,14 +1566,18 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                 const clickAction = normalizeBannerClickAction(it?.click_action);
                 const isReferral = isReferralModalAction(clickAction) || isReferralModalLinkUrl(link);
                 const itemHeight = Math.max(60, Math.min(260, Number(it?.height ?? height) || height));
-                const itemResizeMode = String(it?.resize_mode ?? resizeMode) === "cover" ? "cover" : "contain";
-                const wpx = Number(it?.width_px);
-                const widthPx =
-                  Number.isFinite(wpx) && wpx > 0 ? Math.max(120, Math.min(1200, Math.floor(wpx))) : null;
+                const itemResizeMode = (() => {
+                  const rm = String(it?.resize_mode ?? resizeMode);
+                  return rm === "cover" || rm === "stretch" ? rm : "contain";
+                })();
+                const wpxRaw = Number(it?.width_px);
+                const hasWidthPx = Number.isFinite(wpxRaw) && wpxRaw > 0;
+                // 화면을 넘어가는 px 고정 너비는 "고정처럼" 보이므로, 현재 화면 폭에 맞춰 상한을 둡니다.
+                const widthPx = hasWidthPx ? Math.max(120, Math.min(windowWidth - 24, Math.floor(wpxRaw))) : null;
                 const wpRaw = Number(it?.width_percent);
                 const widthPercent =
                   Number.isFinite(wpRaw) && wpRaw > 0 ? Math.max(40, Math.min(100, Math.floor(wpRaw))) : 100;
-                const contentWidth: any = widthPx ?? `${widthPercent}%`;
+                const containerWidth: any = widthPx ?? `${widthPercent}%`;
                 return (
                   <Pressable
                     onPress={async () => {
@@ -1592,9 +1599,8 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                     }}
                     disabled={!isReferral && !hasLink}
                     style={{
-                      top: 0,
-                      left: 0,
-                      right: 0,
+                      width: containerWidth,
+                      alignSelf: "center",
                       height: itemHeight,
                       backgroundColor: "#FFF6D2",
                       borderWidth: 1,
@@ -1611,13 +1617,11 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                       overflow: "hidden",
                     }}
                   >
-                    <View style={{ width: contentWidth, height: "100%" }}>
-                      <Image
-                        source={{ uri: String(it.image_url) }}
-                        style={{ width: "100%", height: "100%", backgroundColor: "#f2f2f2" }}
-                        resizeMode={itemResizeMode}
-                      />
-                    </View>
+                    <Image
+                      source={{ uri: String(it.image_url) }}
+                      style={{ width: "100%", height: "100%", backgroundColor: "#f2f2f2" }}
+                      resizeMode={itemResizeMode}
+                    />
                   </Pressable>
                 );
               };
@@ -1768,8 +1772,8 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                   <Text
                     style={{
                       color: "black",
-                      fontSize: 20,
-                      paddingLeft: 6,
+                      fontSize: 16,
+                      paddingLeft: 8,
                       fontWeight:"600",
                       lineHeight: 32, 
                       height: 32, 
@@ -1794,10 +1798,10 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                     }}
                     hitSlop={8}
                   >
-                    <View style={{ flexDirection: "row", alignItems: "center" }}>
+                    <View style={{ flexDirection: "row", alignItems: "center", marginEnd:5 }}>
                       <Text
                         style={{
-                          fontSize: 15,
+                          fontSize: 12,
                           fontWeight: "600",
                           color: "#4A6CF7",
                           marginRight: 2,
@@ -1838,10 +1842,10 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                   Number(item?.height ?? uiConfig?.banner?.height ?? 110) || 110
                 )
               );
-              const bannerResizeMode =
-                (String(item?.resize_mode ?? (uiConfig?.banner as any)?.resize_mode ?? "contain") === "cover")
-                  ? "cover"
-                  : "contain";
+              const bannerResizeMode = (() => {
+                const rm = String(item?.resize_mode ?? (uiConfig?.banner as any)?.resize_mode ?? "contain");
+                return rm === "cover" || rm === "stretch" ? rm : "contain";
+              })();
 
               const bannerWidthPxRaw = Number((item as any)?.width_px ?? NaN);
               const hasWidthPx = Number.isFinite(bannerWidthPxRaw) && bannerWidthPxRaw > 0;
@@ -2106,7 +2110,10 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                     height: Math.max(200, Math.min(900, Number((uiConfig?.popup as any)?.height ?? 360) || 360)),
                     backgroundColor: "#f2f2f2",
                   }}
-                  resizeMode={((uiConfig?.popup as any)?.resize_mode ?? "contain") === "cover" ? "cover" : "contain"}
+                  resizeMode={(() => {
+                    const rm = String((uiConfig?.popup as any)?.resize_mode ?? "contain");
+                    return rm === "cover" || rm === "stretch" ? rm : "contain";
+                  })()}
                 />
               </Pressable>
             ) : null}

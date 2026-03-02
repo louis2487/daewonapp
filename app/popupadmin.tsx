@@ -32,7 +32,7 @@ export default function PopupAdmin() {
   const [linkUrl, setLinkUrl] = useState<string>("");
   const [widthPercentText, setWidthPercentText] = useState("92");
   const [heightText, setHeightText] = useState("360");
-  const [resizeMode, setResizeMode] = useState<"contain" | "cover">("contain");
+  const [resizeMode, setResizeMode] = useState<"contain" | "cover" | "stretch">("contain");
 
   const linkUrlNormalized = useMemo(() => (linkUrl || "").trim(), [linkUrl]);
 
@@ -64,7 +64,10 @@ export default function PopupAdmin() {
       setLinkUrl(res.config.popup.link_url ?? "");
       setWidthPercentText(String((res.config.popup as any)?.width_percent ?? 92));
       setHeightText(String((res.config.popup as any)?.height ?? 360));
-      setResizeMode(((res.config.popup as any)?.resize_mode ?? "contain") === "cover" ? "cover" : "contain");
+      setResizeMode((() => {
+        const rm = String((res.config.popup as any)?.resize_mode ?? "contain");
+        return (rm === "cover" || rm === "stretch" ? rm : "contain") as "contain" | "cover" | "stretch";
+      })());
     } catch (e) {
       Alert.alert("오류", "팝업 설정을 불러올 수 없습니다.");
     } finally {
@@ -273,18 +276,21 @@ export default function PopupAdmin() {
               <Text style={{ fontWeight: "900", color: resizeMode === "contain" ? "#fff" : "#111" }}>원본</Text>
             </Pressable>
             <Pressable
-              onPress={() => setResizeMode("cover")}
+              onPress={() => {
+                // "맞추기": 비율 유지 없이(왜곡 허용) 너비/높이를 동시에 맞춰 잘림 없이 표시
+                setResizeMode("stretch");
+              }}
               style={{
                 flex: 1,
                 paddingVertical: 12,
                 borderRadius: 12,
                 borderWidth: 1,
                 borderColor: "#000",
-                backgroundColor: resizeMode === "cover" ? "#2F6BFF" : "#f2f2f2",
+                backgroundColor: resizeMode === "stretch" ? "#2F6BFF" : "#f2f2f2",
                 alignItems: "center",
               }}
             >
-              <Text style={{ fontWeight: "900", color: resizeMode === "cover" ? "#fff" : "#111" }}>맞추기</Text>
+              <Text style={{ fontWeight: "900", color: resizeMode === "stretch" ? "#fff" : "#111" }}>맞추기</Text>
             </Pressable>
           </View>
 

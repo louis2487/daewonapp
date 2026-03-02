@@ -43,7 +43,7 @@ export default function TopBannerAdmin() {
   const loadingRef = useRef(false);
 
   const DEFAULT_TOP_BANNER_HEIGHT = 70;
-  const DEFAULT_RESIZE_MODE: "contain" | "cover" = "contain";
+  const DEFAULT_RESIZE_MODE: "contain" | "cover" | "stretch" = "contain";
 
   const [enabled, setEnabled] = useState(true);
   const [slots, setSlots] = useState<Array<SlotItem | null>>([null, null]);
@@ -66,9 +66,10 @@ export default function TopBannerAdmin() {
       setEnabled(!!tb?.enabled);
 
       const baseHeight = Number(tb?.height ?? DEFAULT_TOP_BANNER_HEIGHT) || DEFAULT_TOP_BANNER_HEIGHT;
-      const baseResizeMode = (String(tb?.resize_mode ?? DEFAULT_RESIZE_MODE) === "cover" ? "cover" : "contain") as
-        | "contain"
-        | "cover";
+      const baseResizeMode = (() => {
+        const rm = String(tb?.resize_mode ?? DEFAULT_RESIZE_MODE);
+        return (rm === "cover" || rm === "stretch" ? rm : "contain") as "contain" | "cover" | "stretch";
+      })();
 
       const rawItems = Array.isArray(tb?.items) ? tb.items : [];
       const cleaned: SlotItem[] = rawItems
@@ -88,7 +89,10 @@ export default function TopBannerAdmin() {
             return clampInt(wp, 40, 100);
           })(),
           height: Number(it?.height ?? baseHeight) || baseHeight,
-          resize_mode: (String(it?.resize_mode ?? baseResizeMode) === "cover" ? "cover" : "contain") as "contain" | "cover",
+          resize_mode: (() => {
+            const rm = String(it?.resize_mode ?? baseResizeMode);
+            return (rm === "cover" || rm === "stretch" ? rm : "contain") as "contain" | "cover" | "stretch";
+          })(),
           width_px_text: (() => {
             const w = Number(it?.width_px);
             return Number.isFinite(w) && w > 0 ? String(Math.floor(w)) : "";
@@ -190,9 +194,10 @@ export default function TopBannerAdmin() {
           const h = n === null ? DEFAULT_TOP_BANNER_HEIGHT : n;
           return clampInt(h, 60, 260);
         })(),
-        resize_mode: (String((it as any)?.resize_mode ?? DEFAULT_RESIZE_MODE) === "cover" ? "cover" : "contain") as
-          | "contain"
-          | "cover",
+        resize_mode: (() => {
+          const rm = String((it as any)?.resize_mode ?? DEFAULT_RESIZE_MODE);
+          return (rm === "cover" || rm === "stretch" ? rm : "contain") as "contain" | "cover" | "stretch";
+        })(),
       }));
   }, [slots]);
 
@@ -342,7 +347,10 @@ export default function TopBannerAdmin() {
                             })(),
                             backgroundColor: "#f2f2f2",
                           }}
-                          resizeMode={String((it as any)?.resize_mode ?? DEFAULT_RESIZE_MODE) === "cover" ? "cover" : "contain"}
+                          resizeMode={(() => {
+                            const rm = String((it as any)?.resize_mode ?? DEFAULT_RESIZE_MODE);
+                            return rm === "cover" || rm === "stretch" ? (rm as any) : "contain";
+                          })()}
                         />
                       ) : (
                         <View
@@ -594,7 +602,8 @@ export default function TopBannerAdmin() {
                         const next = [...prev] as Array<SlotItem | null>;
                         const cur = next[slotIndex];
                         if (!cur) return next;
-                        next[slotIndex] = { ...(cur as any), resize_mode: "cover" };
+                        // "맞추기": 비율 유지 없이(왜곡 허용) 너비/높이를 동시에 맞춰 잘림 없이 표시
+                        next[slotIndex] = { ...(cur as any), resize_mode: "stretch" };
                         return next;
                       })
                     }
@@ -604,11 +613,11 @@ export default function TopBannerAdmin() {
                       borderRadius: 12,
                       borderWidth: 1,
                       borderColor: "#000",
-                      backgroundColor: String((it as any)?.resize_mode ?? DEFAULT_RESIZE_MODE) === "cover" ? "#2F6BFF" : "#f2f2f2",
+                      backgroundColor: String((it as any)?.resize_mode ?? DEFAULT_RESIZE_MODE) === "stretch" ? "#2F6BFF" : "#f2f2f2",
                       alignItems: "center",
                     }}
                   >
-                    <Text style={{ fontWeight: "900", color: String((it as any)?.resize_mode ?? DEFAULT_RESIZE_MODE) === "cover" ? "#fff" : "#111" }}>
+                    <Text style={{ fontWeight: "900", color: String((it as any)?.resize_mode ?? DEFAULT_RESIZE_MODE) === "stretch" ? "#fff" : "#111" }}>
                       맞추기
                     </Text>
                   </Pressable>

@@ -53,7 +53,7 @@ export default function BannerAdmin() {
   }, [intervalPostsText]);
 
   const DEFAULT_BANNER_HEIGHT = 110;
-  const DEFAULT_RESIZE_MODE: "contain" | "cover" = "contain";
+  const DEFAULT_RESIZE_MODE: "contain" | "cover" | "stretch" = "contain";
 
   const [previewVisible, setPreviewVisible] = useState(false);
   const [previewUri, setPreviewUri] = useState<string | null>(null);
@@ -71,8 +71,10 @@ export default function BannerAdmin() {
       setEnabled(!!res.config.banner.enabled);
       setIntervalPostsText(String(res.config.banner.interval_posts ?? 10));
       const bannerBaseHeight = Number((res.config.banner as any)?.height ?? DEFAULT_BANNER_HEIGHT) || DEFAULT_BANNER_HEIGHT;
-      const bannerBaseResizeMode =
-        ((res.config.banner as any)?.resize_mode ?? DEFAULT_RESIZE_MODE) === "cover" ? "cover" : "contain";
+      const bannerBaseResizeMode = (() => {
+        const rm = String((res.config.banner as any)?.resize_mode ?? DEFAULT_RESIZE_MODE);
+        return (rm === "cover" || rm === "stretch" ? rm : "contain") as "contain" | "cover" | "stretch";
+      })();
       const rawItems = Array.isArray(res.config.banner.items) ? res.config.banner.items : [];
       // 빈 uri가 들어오면 RN Image가 경고를 띄우므로 로드 단계에서 정리
       const cleaned = rawItems
@@ -85,11 +87,10 @@ export default function BannerAdmin() {
             return Number.isFinite(w) && w > 0 ? w : null;
           })(),
           height: Number((it as any)?.height ?? bannerBaseHeight) || bannerBaseHeight,
-          resize_mode: (
-            ((it as any)?.resize_mode ?? bannerBaseResizeMode) === "cover"
-              ? "cover"
-              : "contain"
-          ) as "contain" | "cover",
+          resize_mode: (() => {
+            const rm = String((it as any)?.resize_mode ?? bannerBaseResizeMode);
+            return (rm === "cover" || rm === "stretch" ? rm : "contain") as "contain" | "cover" | "stretch";
+          })(),
           width_px_text: (() => {
             const w = Number((it as any)?.width_px);
             return Number.isFinite(w) && w > 0 ? String(Math.floor(w)) : "";
@@ -198,9 +199,10 @@ export default function BannerAdmin() {
                 const h = n === null ? DEFAULT_BANNER_HEIGHT : n;
                 return clampInt(h, 60, 260);
               })(),
-              resize_mode: (
-                ((it as any)?.resize_mode ?? DEFAULT_RESIZE_MODE) === "cover" ? "cover" : "contain"
-              ) as "contain" | "cover",
+              resize_mode: (() => {
+                const rm = String((it as any)?.resize_mode ?? DEFAULT_RESIZE_MODE);
+                return (rm === "cover" || rm === "stretch" ? rm : "contain") as "contain" | "cover" | "stretch";
+              })(),
             })),
         },
       };
@@ -339,7 +341,10 @@ export default function BannerAdmin() {
                         })(),
                         backgroundColor: "#f2f2f2",
                       }}
-                      resizeMode={((it as any)?.resize_mode ?? DEFAULT_RESIZE_MODE) === "cover" ? "cover" : "contain"}
+                      resizeMode={(() => {
+                        const rm = String((it as any)?.resize_mode ?? DEFAULT_RESIZE_MODE);
+                        return rm === "cover" || rm === "stretch" ? (rm as any) : "contain";
+                      })()}
                     />
                   ) : (
                     <View
@@ -450,7 +455,8 @@ export default function BannerAdmin() {
                   onPress={() =>
                     setItems((prev) => {
                       const next = [...prev];
-                      next[idx] = { ...(next[idx] as any), resize_mode: "cover" };
+                      // "맞추기": 비율 유지 없이(왜곡 허용) 너비/높이를 동시에 맞춰 잘림 없이 표시
+                      next[idx] = { ...(next[idx] as any), resize_mode: "stretch" };
                       return next;
                     })
                   }
@@ -460,11 +466,11 @@ export default function BannerAdmin() {
                     borderRadius: 12,
                     borderWidth: 1,
                     borderColor: "#000",
-                    backgroundColor: ((it as any)?.resize_mode ?? DEFAULT_RESIZE_MODE) === "cover" ? "#2F6BFF" : "#f2f2f2",
+                    backgroundColor: ((it as any)?.resize_mode ?? DEFAULT_RESIZE_MODE) === "stretch" ? "#2F6BFF" : "#f2f2f2",
                     alignItems: "center",
                   }}
                 >
-                  <Text style={{ fontWeight: "900", color: ((it as any)?.resize_mode ?? DEFAULT_RESIZE_MODE) === "cover" ? "#fff" : "#111" }}>
+                  <Text style={{ fontWeight: "900", color: ((it as any)?.resize_mode ?? DEFAULT_RESIZE_MODE) === "stretch" ? "#fff" : "#111" }}>
                     맞추기
                   </Text>
                 </Pressable>

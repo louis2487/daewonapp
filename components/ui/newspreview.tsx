@@ -87,8 +87,8 @@ export default function NewsPreviewSection() {
       >
         <Card.Content
           style={{
-            paddingTop: 10,
-            paddingBottom: 8,
+            paddingTop: 0,
+            paddingBottom: 0,
             paddingHorizontal: 16,
           }}
         >
@@ -98,7 +98,7 @@ export default function NewsPreviewSection() {
               flexDirection: "row",
               justifyContent: "space-between",
               alignItems: "center",
-              marginTop: -4,
+              marginVertical: 6,
             }}
           >
             <Text

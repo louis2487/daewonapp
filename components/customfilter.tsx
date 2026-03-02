@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Modal, Pressable, StyleProp, StyleSheet, Text as RNText, TextStyle, View } from "react-native";
+import { Modal, Pressable, Text as RNText, StyleProp, StyleSheet, TextStyle, View } from "react-native";
 
 const Text = (props: React.ComponentProps<typeof RNText>) => (
   <RNText {...props} allowFontScaling={false} />
@@ -289,7 +289,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
   },
   title: {
-    fontSize: 16,
+    fontSize: 17,
     fontWeight: "900",
     color: "#111",
   },
@@ -301,7 +301,7 @@ const styles = StyleSheet.create({
   close: {
     color: "#666",
     fontWeight: "800",
-    fontSize: 11,
+    fontSize: 14,
   },
   sub: {
     marginTop: 6,
@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
   btnGhostText: {
     fontWeight: "900",
     color: "#111",
-    fontSize: 12,
+    fontSize: 14,
   },
   btnPrimary: {
     flex: 1,
@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
   btnPrimaryText: {
     fontWeight: "900",
     color: "#fff",
-    fontSize: 12,
+    fontSize: 14,
   },
 });
 

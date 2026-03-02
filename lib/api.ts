@@ -531,7 +531,10 @@ export type UIConfigBannerItem = {
   width_px?: number | null;
   width_percent?: number;
   height?: number;
-  resize_mode?: "contain" | "cover";
+  // contain: 비율 유지, 여백 가능(안 잘림)
+  // cover: 비율 유지, 꽉 채움(잘릴 수 있음)
+  // stretch: 비율 무시, 너비/높이 모두 맞춤(안 잘림, 왜곡 가능)
+  resize_mode?: "contain" | "cover" | "stretch";
 };
 
 export type UIConfigResponse = {
@@ -542,13 +545,13 @@ export type UIConfigResponse = {
       interval_posts: number;
       items: UIConfigBannerItem[];
       height?: number;
-      resize_mode?: "contain" | "cover";
+      resize_mode?: "contain" | "cover" | "stretch";
     };
     top_banner?: {
       enabled: boolean;
       items: UIConfigBannerItem[];
       height?: number;
-      resize_mode?: "contain" | "cover";
+      resize_mode?: "contain" | "cover" | "stretch";
     };
     popup: {
       enabled: boolean;
@@ -556,7 +559,7 @@ export type UIConfigResponse = {
       link_url: string | null;
       width_percent?: number;
       height?: number;
-      resize_mode?: "contain" | "cover";
+      resize_mode?: "contain" | "cover" | "stretch";
     };
   };
 };
