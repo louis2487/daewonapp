@@ -89,21 +89,16 @@ export default function Postcard_detail({ post }: { post: Post }) {
   const wonOrSupport = (v?: string | null) => {
     const s = String(v ?? "").trim();
     if (!s) return "지원";
-    // 숫자(콤마 포함)일 때만 "원"을 붙이고, 그 외 텍스트(협의/10만원/건당 등)는 그대로 표시
-    if (/^[0-9,]+$/.test(s)) return s.endsWith("원") ? s : `${s}원`;
-    return s;
+    return s; // 입력값 그대로 표시
   };
   const wonOrBlank = (v?: string | null) => {
     const s = String(v ?? "").trim();
     if (!s) return "";
-    if (/^[0-9,]+$/.test(s)) return s.endsWith("원") ? s : `${s}원`;
-    return s;
+    return s; // 입력값 그대로 표시
   };
   const feeLineText = (v?: string | null) => {
     const s = String(v ?? "").trim();
     if (!s) return "유선문의";
-    // 숫자(콤마 포함)이면 "원"을 붙이고, 그 외 텍스트는 그대로(협의/건당 등)
-    if (/^[0-9,]+$/.test(s)) return `${s}원`;
     return s;
   };
 
@@ -131,7 +126,7 @@ export default function Postcard_detail({ post }: { post: Post }) {
   if (post.item1_use && post.item1_type) {
     welfareItems.push({
       label: post.item1_type,
-      // 지원1~4: 금액이 비어있으면 "항목만" 표시 (null원/undefined원 방지)
+      // 지원1~4: 값이 비어있으면 "항목만" 표시
       value: wonOrBlank(post.item1_sup),
     });
   }

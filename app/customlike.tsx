@@ -306,9 +306,9 @@ export default function CustomLikeScreen() {
           onPress={() => router.push("/customsite")}
           hitSlop={8}
           style={({ pressed }) => ({
-            width: 54,
-            height: 54,
-            borderRadius: 27,
+            width: 48,
+            height: 48,
+            borderRadius: 24,
             alignItems: "center",
             justifyContent: "center",
             backgroundColor: "#2F6BFF",
@@ -350,7 +350,7 @@ export default function CustomLikeScreen() {
                 fontSize: 13,
                 lineHeight: 14,
                 includeFontPadding: false,
-                marginTop: 1,
+                marginTop: 0,
                 textShadowColor: "rgba(0,0,0,0.35)",
                 textShadowOffset: { width: 0, height: 1 },
                 textShadowRadius: 1,

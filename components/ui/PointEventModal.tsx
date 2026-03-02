@@ -99,7 +99,7 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
             width: "85%",
             maxWidth: 400,
             backgroundColor: colors.cardBg,
-            borderRadius: 20,
+            borderRadius: 0,
             padding: 4,
             borderWidth: 2,
             borderColor: colors.frameOuter,
@@ -114,7 +114,7 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
             style={{
               borderWidth: 2,
               borderColor: colors.action,
-              borderRadius: 16,
+              borderRadius: 0,
               padding: 12,
             }}
           >

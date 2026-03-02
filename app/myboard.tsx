@@ -426,10 +426,10 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                                     <Ionicons name="star" size={18} color="#FFD700" />
                                     <Text
                                         style={{
-                                            fontSize: 15,
-                                            color: colors.subText,
+                                            fontSize: 17,
+                                            color: "#000",
                                             marginLeft: 6,
-                                            fontWeight: "500",
+                                            fontWeight: "700",
                                         }}
                                     >
                                         포인트
@@ -439,7 +439,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                                     style={{
                                         fontSize: 18,
                                         fontWeight: "700",
-                                        color: colors.text,
+                                        color: "#000",
                                     }}
                                 >
                                     {summary?.point_balance?.toLocaleString() || 0}점
@@ -468,10 +468,10 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                                     <Ionicons name="wallet" size={18} color={colors.primary} />
                                     <Text
                                         style={{
-                                            fontSize: 15,
-                                            color: colors.subText,
+                                            fontSize: 16,
+                                            color: "#000",
                                             marginLeft: 6,
-                                            fontWeight: "500",
+                                            fontWeight: "700",
                                         }}
                                     >
                                         캐시
@@ -481,7 +481,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                                     style={{
                                         fontSize: 18,
                                         fontWeight: "700",
-                                        color: colors.text,
+                                        color: "#000",
                                     }}
                                 >
                                     {summary?.cash_balance?.toLocaleString() || 0}원
@@ -542,7 +542,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 추천하기{" "}
                                 <Text style={{ color: colors.subText }}>
                                     (추천인코드 {summary?.referral_code || "없음"})
@@ -579,7 +579,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 내가 추천한 회원{" "}
                                 <Text style={{ color: colors.subText }}>({referralCount}명)</Text>
                             </Text>
@@ -611,7 +611,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 추천인 랭킹
                             </Text>
                         </View>
@@ -643,7 +643,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 나의 추천인 인맥{" "}
                                 <Text style={{ color: colors.subText }}>({referralNetworkCount}명)</Text>
                             </Text>
@@ -674,7 +674,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 적립/사용 내역
                             </Text>
                         </View>
@@ -738,7 +738,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 캐시 충전
                             </Text>
 
@@ -769,7 +769,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 충전/사용 내역
                             </Text>
                         </View>
@@ -825,7 +825,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 내 구인글 <Text style={{ color: colors.subText }}>({mockCounts.jobs})</Text>
                             </Text>
                         </View>
@@ -850,7 +850,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 내 수다글 <Text style={{ color: colors.subText }}>({mockCounts.talks})</Text>
                             </Text>
                         </View>
@@ -875,7 +875,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 내 광고글 <Text style={{ color: colors.subText }}>({mockCounts.ads})</Text>
                             </Text>
                         </View>
@@ -900,7 +900,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 내 문의글 <Text style={{ color: colors.subText }}>({mockCounts.inquiries})</Text>
                             </Text>
                         </View>
@@ -961,7 +961,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 내 정보 수정
                             </Text>
                         </View>
@@ -992,7 +992,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 지역저장 설정
                             </Text>
                         </View>
@@ -1026,7 +1026,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 맞춤저장 설정
                             </Text>
                         </View>
@@ -1051,7 +1051,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 푸시알림 설정
                             </Text>
                         </View>
@@ -1082,7 +1082,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 알림 내역
                             </Text>
                         </View>
@@ -1130,7 +1130,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 공지사항
                             </Text>
 
@@ -1155,8 +1155,37 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 문의 및 건의사항
+                            </Text>
+                        </View>
+                        <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                    </Pressable>
+
+                    <Pressable
+                        style={{
+                            flexDirection: "row",
+                            alignItems: "center",
+                            paddingVertical: 10,
+                            borderTopWidth: 1,
+                            borderTopColor: colors.border,
+                        }}
+                        onPress={() =>
+                            router.push({
+                                pathname: "/write7",
+                                params: { presetTitle: "(주)대원파트너스 분양대행 문의" },
+                            })
+                        }
+                    >
+                        <Ionicons
+                            name="business-outline"
+                            size={20}
+                            color={colors.primary}
+                            style={{ marginRight: 10 }}
+                        />
+                        <View style={{ flex: 1 }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
+                                (주)대원파트너스 분양대행 문의
                             </Text>
                         </View>
                         <Ionicons name="chevron-forward" size={18} color={colors.subText} />
@@ -1179,7 +1208,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 로그아웃
                             </Text>
                         </View>
@@ -1203,7 +1232,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{ marginRight: 10 }}
                         />
                         <View style={{ flex: 1 }}>
-                            <Text style={{ fontSize: 14, color: colors.text }}>
+                            <Text style={{ fontSize: 15, color: colors.text }}>
                                 회원탈퇴
                             </Text>
                         </View>
@@ -1350,7 +1379,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                                 style={{ marginRight: 10 }}
                             />
                             <View style={{ flex: 1 }}>
-                                <Text style={{ fontSize: 14, color: colors.text }}>
+                                <Text style={{ fontSize: 15, color: colors.text }}>
                                     회원 관리 <Text style={{ color: colors.subText }}>(관리자용)</Text>
                                 </Text>
                             </View>
@@ -1374,7 +1403,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                                 style={{ marginRight: 10 }}
                             />
                             <View style={{ flex: 1 }}>
-                                <Text style={{ fontSize: 14, color: colors.text }}>
+                                <Text style={{ fontSize: 15, color: colors.text }}>
                                     오늘의 현황
                                 </Text>
                             </View>
@@ -1398,7 +1427,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                                 style={{ marginRight: 10 }}
                             />
                             <View style={{ flex: 1 }}>
-                                <Text style={{ fontSize: 14, color: colors.text }}>
+                                <Text style={{ fontSize: 15, color: colors.text }}>
                                     문의 확인
                                 </Text>
                             </View>
@@ -1423,7 +1452,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                                 style={{ marginRight: 10 }}
                             />
                             <View style={{ flex: 1 }}>
-                                <Text style={{ fontSize: 14, color: colors.text }}>
+                                <Text style={{ fontSize: 15, color: colors.text }}>
                                     공지사항 관리
                                 </Text>
                             </View>
@@ -1474,8 +1503,32 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                                 style={{ marginRight: 10 }}
                             />
                             <View style={{ flex: 1 }}>
-                                <Text style={{ fontSize: 14, color: colors.text }}>
+                                <Text style={{ fontSize: 15, color: colors.text }}>
                                     회원 관리 <Text style={{ color: colors.subText }}>(오너용)</Text>
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                        </Pressable>
+
+                        <Pressable
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                paddingVertical: 10,
+                                borderTopWidth: 1,
+                                borderTopColor: colors.border,
+                            }}
+                            onPress={() => router.push("/list7")}
+                        >
+                            <Ionicons
+                                name="chatbubble-ellipses-outline"
+                                size={20}
+                                color={colors.primary}
+                                style={{ marginRight: 10 }}
+                            />
+                            <View style={{ flex: 1 }}>
+                                <Text style={{ fontSize: 15, color: colors.text }}>
+                                    분양대행 문의 확인
                                 </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={18} color={colors.subText} />
@@ -1498,7 +1551,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                                 style={{ marginRight: 10 }}
                             />
                             <View style={{ flex: 1 }}>
-                                <Text style={{ fontSize: 14, color: colors.text }}>
+                                <Text style={{ fontSize: 15, color: colors.text }}>
                                     상단배너 관리
                                 </Text>
                             </View>
@@ -1522,7 +1575,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                                 style={{ marginRight: 10 }}
                             />
                             <View style={{ flex: 1 }}>
-                                <Text style={{ fontSize: 14, color: colors.text }}>
+                                <Text style={{ fontSize: 15, color: colors.text }}>
                                     하단배너 관리
                                 </Text>
                             </View>
@@ -1546,7 +1599,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                                 style={{ marginRight: 10 }}
                             />
                             <View style={{ flex: 1 }}>
-                                <Text style={{ fontSize: 14, color: colors.text }}>
+                                <Text style={{ fontSize: 15, color: colors.text }}>
                                     팝업창 관리
                                 </Text>
                             </View>
@@ -1571,7 +1624,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                                 style={{ marginRight: 10 }}
                             />
                             <View style={{ flex: 1 }}>
-                                <Text style={{ fontSize: 14, color: colors.text }}>
+                                <Text style={{ fontSize: 15, color: colors.text }}>
                                     엑셀 다운로드
                                 </Text>
                             </View>

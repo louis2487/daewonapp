@@ -107,6 +107,20 @@ const comma = (value: string) => {
   return digits.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
 };
 
+const formatAmountInput = (value: string) => {
+  const raw = String(value ?? "");
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+
+  // 숫자/콤마만으로 구성된 경우에만 콤마 포맷팅 적용 (자유텍스트는 그대로)
+  const digits = trimmed.replace(/,/g, "");
+  if (/^\d+$/.test(digits)) {
+    if (digits.length < 4) return digits;
+    return comma(digits);
+  }
+  return raw;
+};
+
 // 이미지 미선택 시 기본 이미지
 const DEFAULT_IMAGE = require("../assets/images/Imagedefault.png");
 
@@ -266,11 +280,13 @@ export default function PostWrite() {
     });
   };
 
+  // 모집(총괄/본부장/팀장/팀원/본부/팀/각개) 수수료는 자유텍스트를 그대로 유지
+  // - "기타"와 동일하게 입력값 그대로 저장/표시
   const onChangeFee = (role: Role, v: string) =>
     setFees((prev) => ({ ...prev, [role]: v }));
 
   const onChangeDailyFee = (v: string) =>
-    setFees2((prev) => ({ ...prev, 일비: v }));
+    setFees2((prev) => ({ ...prev, 일비: formatAmountInput(v) }));
 
   const onChangeHouse = (v: string) =>
     setHouse((prev) => ({ ...prev, 숙소: v }));
@@ -279,7 +295,7 @@ export default function PostWrite() {
     setExtraSupport((prev) => ({ ...prev, [role]: { ...prev[role], item: v } }));
 
   const onChangeExtraAmount = (role: ExtraRole, v: string) =>
-    setExtraSupport((prev) => ({ ...prev, [role]: { ...prev[role], amount: v } }));
+    setExtraSupport((prev) => ({ ...prev, [role]: { ...prev[role], amount: formatAmountInput(v) } }));
 
   const [regionModalVisible, setRegionModalVisible] = useState(false);
   const [selectedRegion, setSelectedRegion] = useState<{
@@ -691,31 +707,31 @@ export default function PostWrite() {
 
           if (data.total_use) {
             nextSelected.add("총괄");
-            nextFees["총괄"] = data.total_fee ?? "";
+            nextFees["총괄"] = String(data.total_fee ?? "");
           }
           if (data.branch_use) {
             nextSelected.add("본부장");
-            nextFees["본부장"] = data.branch_fee ?? "";
+            nextFees["본부장"] = String(data.branch_fee ?? "");
           }
           if ((data as any).hq_use) {
             nextSelected.add("본부");
-            nextFees["본부"] = (data as any).hq_fee ?? "";
+            nextFees["본부"] = String((data as any).hq_fee ?? "");
           }
           if (data.leader_use) {
             nextSelected.add("팀장");
-            nextFees["팀장"] = data.leader_fee ?? "";
+            nextFees["팀장"] = String(data.leader_fee ?? "");
           }
           if (data.member_use) {
             nextSelected.add("팀원");
-            nextFees["팀원"] = data.member_fee ?? "";
+            nextFees["팀원"] = String(data.member_fee ?? "");
           }
           if ((data as any).team_use) {
             nextSelected.add("팀");
-            nextFees["팀"] = (data as any).team_fee ?? "";
+            nextFees["팀"] = String((data as any).team_fee ?? "");
           }
           if ((data as any).each_use) {
             nextSelected.add("각개");
-            nextFees["각개"] = (data as any).each_fee ?? "";
+            nextFees["각개"] = String((data as any).each_fee ?? "");
           }
 
           // 모집(기타) 항목
@@ -746,7 +762,7 @@ export default function PostWrite() {
 
           if (data.pay_use) {
             nextSelected2.add("일비");
-            nextFees2.일비 = data.pay_sup ?? "";
+            nextFees2.일비 = formatAmountInput(String(data.pay_sup ?? ""));
           }
 
           if (data.meal_use) {
@@ -765,28 +781,28 @@ export default function PostWrite() {
             nextSelected2.add("지원1");
             nextExtra["지원1"] = {
               item: data.item1_type ?? "",
-              amount: data.item1_sup ?? "",
+              amount: formatAmountInput(String(data.item1_sup ?? "")),
             };
           }
           if (data.item2_use) {
             nextSelected2.add("지원2");
             nextExtra["지원2"] = {
               item: data.item2_type ?? "",
-              amount: data.item2_sup ?? "",
+              amount: formatAmountInput(String(data.item2_sup ?? "")),
             };
           }
           if (data.item3_use) {
             nextSelected2.add("지원3");
             nextExtra["지원3"] = {
               item: data.item3_type ?? "",
-              amount: data.item3_sup ?? "",
+              amount: formatAmountInput(String(data.item3_sup ?? "")),
             };
           }
           if (data.item4_use) {
             nextSelected2.add("지원4");
             nextExtra["지원4"] = {
               item: data.item4_type ?? "",
-              amount: data.item4_sup ?? "",
+              amount: formatAmountInput(String(data.item4_sup ?? "")),
             };
           }
 
@@ -1621,7 +1637,7 @@ export default function PostWrite() {
                 <View style={{ marginBottom: 12 }}>
                   <Text style={[blueLabel, { marginBottom: 6 }]}>일비 지원</Text>
                   <TextInput
-                    placeholder="예) 10,000"
+                    placeholder="예) 1만, 2만"
                     placeholderTextColor={placeholder}
                     value={fees2.일비}
                     onChangeText={onChangeDailyFee}
@@ -1689,7 +1705,7 @@ export default function PostWrite() {
                         keyboardType="default"
                       />
                       <TextInput
-                        placeholder="금액 [예) 200,000]"
+                        placeholder="금액 [예) 20만, 30만]"
                         placeholderTextColor={placeholder}
                         value={extraSupport[role].amount}
                         onChangeText={v => onChangeExtraAmount(role, v)}
@@ -1745,7 +1761,7 @@ export default function PostWrite() {
           <View style={{ marginTop: 5, marginBottom: 10 }}>
             <NaverMap
               title="모델하우스 주소"
-              placeholder="주소입력 또는 지도를 터치하세요."
+              placeholder="주소 입력 또는 지도를 터치하세요"
               placeholderTextColor={placeholder}
               address={work_address}
               lat={work_lat}
@@ -1758,7 +1774,7 @@ export default function PostWrite() {
           <View style={{ marginTop: 10, marginBottom: 10 }}>
             <NaverMap
               title="현장사업지 주소"
-              placeholder="주소입력 또는 지도를 터치하세요."
+              placeholder="주소 입력 또는 지도를 터치하세요"
               placeholderTextColor={placeholder}
               address={business_address}
               lat={business_lat}

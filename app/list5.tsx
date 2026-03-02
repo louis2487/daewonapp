@@ -1,5 +1,6 @@
 import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+import { useFocusEffect } from "@react-navigation/native";
+import React, { useCallback, useEffect, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
@@ -57,30 +58,41 @@ export default function NoticeList() {
     return candidate.length >= 16 ? candidate.slice(0, 16) : candidate.slice(0, 10);
   };
 
-  useEffect(() => {
-    (async () => {
+  const reload = useCallback(async () => {
+    try {
       const s = await getSession();
       setIsLoggedIn(s.isLogin);
       setUsername(s.username);
-    })();
 
-    (async () => {
-      try {
-        setLoading(true);
-        const res = await Posts.listByType(5, {
-          status: "published",
-          // 서버(/community/posts/type/{post_type}) limit 상한이 100
-          limit: 100,
-        });
-        setItems(res.items);
-      } catch (e) {
-        console.log(e);
-        Alert.alert("오류", "공지사항 목록을 불러오지 못했습니다.");
-      } finally {
-        setLoading(false);
-      }
-    })();
+      setLoading(true);
+      const res = await Posts.listByType(5, {
+        status: "published",
+        // 서버(/community/posts/type/{post_type}) limit 상한이 100
+        limit: 100,
+      });
+      setItems(res.items);
+      // write5 → back 으로 돌아오면 "최신 글"이 바로 보이도록 1페이지로 리셋
+      setCurrentPage(1);
+    } catch (e) {
+      console.log(e);
+      Alert.alert("오류", "공지사항 목록을 불러오지 못했습니다.");
+    } finally {
+      setLoading(false);
+    }
   }, []);
+
+  // 최초 진입 시 1회 로딩
+  useEffect(() => {
+    void reload();
+  }, [reload]);
+
+  // write5.tsx에서 back으로 돌아왔을 때 즉시 새로고침
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+      return () => {};
+    }, [reload])
+  );
 
   useEffect(() => {
     (async () => {

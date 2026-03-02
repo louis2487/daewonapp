@@ -1,12 +1,28 @@
 import { Link } from "expo-router";
 import React, { useState } from "react";
-import { Image, Pressable, Text as RNText, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text as RNText, View } from "react-native";
 import type { Post } from "../../lib/api";
 import Heart from "./heart";
 
 const Text = (props: React.ComponentProps<typeof RNText>) => (
   <RNText {...props} allowFontScaling={false} />
 );
+
+const styles = StyleSheet.create({
+  card: {
+    paddingVertical: 0,
+    borderWidth: 1,
+    borderColor: "#eee",
+    backgroundColor: "white",
+    borderRadius: 8,
+    position: "relative",
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 6 }, // 하단 그림자
+    elevation: 4, // Android
+  },
+});
 
 export default function Postcard({ post, disableImageZoom = false }: { post: Post; disableImageZoom?: boolean }) {
   const [isSingleLine, setIsSingleLine] = useState(false);
@@ -19,7 +35,7 @@ export default function Postcard({ post, disableImageZoom = false }: { post: Pos
   return (
     <>
       <Link href={{ pathname: "/[id]", params: { id: post.id } }} asChild>
-        <Pressable style={{ paddingVertical: 0, borderWidth: 1, borderColor: "#eee", position: "relative" }}>
+        <Pressable style={styles.card}>
 
           <Heart
             postId={post.id}
@@ -119,7 +135,7 @@ export default function Postcard({ post, disableImageZoom = false }: { post: Pos
 function formatFeeForList(value?: string) {
   const s = String(value ?? "").trim();
   if (!s) return "";
-  // 기존 "만 단위(÷10000) 축약" 로직 제거: 입력값을 그대로 노출
+  // 모집 수수료는 자유텍스트를 그대로 노출(기타와 동일 정책)
   return s;
 }
 function simpleProvince(p?: string) {

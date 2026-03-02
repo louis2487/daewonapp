@@ -29,7 +29,7 @@ export default function InquiryWrite() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
 
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, presetTitle } = useLocalSearchParams<{ id?: string; presetTitle?: string }>();
   const isEditMode = Boolean(id);
 
   const [imageUri, setImageUri] = useState<string | null>(null);
@@ -82,6 +82,15 @@ export default function InquiryWrite() {
       }
     })();
   }, [id]);
+
+  useEffect(() => {
+    if (isEditMode) return;
+    if (title.trim()) return;
+    const t = (presetTitle || "").trim();
+    if (!t) return;
+    setTitle(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isEditMode, presetTitle]);
 
   const handleSubmit = async () => {
     if (!title.trim()) return alert("제목을 입력하세요.");

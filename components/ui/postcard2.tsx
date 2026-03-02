@@ -1,12 +1,26 @@
 import { Link } from "expo-router";
 import React from "react";
-import { Image, Pressable, Text as RNText, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text as RNText, View } from "react-native";
 import type { Post } from "../../lib/api";
 import Heart from "./heart2";
 
 const Text = (props: React.ComponentProps<typeof RNText>) => (
   <RNText {...props} allowFontScaling={false} />
 );
+
+const styles = StyleSheet.create({
+  card: {
+    paddingVertical: 0,
+    backgroundColor: "white",
+    borderRadius: 8,
+    position: "relative",
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowRadius: 8,
+    shadowOffset: { width: 0, height: 6 }, // 하단 그림자
+    elevation: 4, // Android
+  },
+});
 
 export default function Postcard({ post, disableImageZoom = false }: { post: Post; disableImageZoom?: boolean }) {
   // 목록 카드에서는 이미지 확대 모달을 사용하지 않습니다.
@@ -18,7 +32,7 @@ export default function Postcard({ post, disableImageZoom = false }: { post: Pos
   return (
     <>
       <Link href={{ pathname: "/[id]", params: { id: post.id } }} asChild>
-        <Pressable style={{ paddingVertical: 0, backgroundColor: "white", position: "relative", }}>
+        <Pressable style={styles.card}>
           <Heart
             postId={post.id}
             postLiked={post.liked}
@@ -103,12 +117,7 @@ export default function Postcard({ post, disableImageZoom = false }: { post: Pos
 function formatFeeForList(value?: string) {
   const s = String(value ?? "").trim();
   if (!s) return "";
-  const digits = s.replace(/,/g, "");
-  if (/^\d+$/.test(digits)) {
-    const num = parseInt(digits, 10);
-    const man = num / 10000;
-    return man % 1 === 0 ? `${man}` : `${man.toFixed(1)}`;
-  }
+  // 모집 수수료는 자유텍스트를 그대로 노출(기타와 동일 정책)
   return s;
 }
 function simpleProvince(p?: string) {

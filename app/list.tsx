@@ -32,7 +32,7 @@ const MAP_CHUNK_SIZE = 100;
 // 출석체크(출첵) 버튼/팝업 강제 노출 스위치
 // - 서버 출석 상태(미출석/출석완료)와 무관하게 버튼을 항상 보이게 합니다.
 // - 배포 전에는 false로 되돌리세요.
-const FORCE_ATTENDANCE_CTA = false; 
+const FORCE_ATTENDANCE_CTA = true; 
 // 관리자 설정 팝업(UIConfig.popup) 임시 강제 노출 스위치
 // - "오늘 다시 보지 않기"를 눌러도 무조건 다시 노출합니다(날짜 체크 무시).
 // - 배포 전에는 false로 되돌리세요.
@@ -1203,11 +1203,19 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
     const matchRole = (p: Post) => {
       if (!hasRoleFilter) return true;
       const wants = new Set(roles);
+      const hasTotal = Boolean((p as any).total_use);
+      // "본부장" 필터는 본부장(branch_use) + 본부(hq_use) 모두 포함
+      const hasBranchOrHq = Boolean((p as any).branch_use) || Boolean((p as any).hq_use);
+      // 서버(/community/posts/custom)와 동일 기준으로 확장 매칭
+      // - 팀장: 팀장(leader_use) + 팀(team_use)
+      // - 팀원: 팀원(member_use) + 각개(each_use)
+      const hasLeaderOrTeam = Boolean((p as any).leader_use) || Boolean((p as any).team_use);
+      const hasMemberOrEach = Boolean((p as any).member_use) || Boolean((p as any).each_use);
       const ok =
-        (wants.has("총괄") && Boolean((p as any).total_use)) ||
-        (wants.has("본부장") && Boolean((p as any).hq_use)) ||
-        (wants.has("팀장") && Boolean((p as any).leader_use)) ||
-        (wants.has("팀원") && Boolean((p as any).member_use)) ||
+        (wants.has("총괄") && hasTotal) ||
+        (wants.has("본부장") && hasBranchOrHq) ||
+        (wants.has("팀장") && hasLeaderOrTeam) ||
+        (wants.has("팀원") && hasMemberOrEach) ||
         (wants.has("기타") && Boolean(String((p as any).other_role_name ?? "").trim()));
       return ok;
     };
@@ -1610,7 +1618,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                       alignItems: "center",
                       elevation: 4,
                       shadowColor: "#000",
-                      borderRadius: 6,
+                      borderRadius: 0,
                       shadowOpacity: 0.2,
                       marginBottom: 5,
                       shadowRadius: 4,
@@ -1641,7 +1649,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                     justifyContent: "center",
                     elevation: 4,
                     shadowColor: "#000",
-                    borderRadius: 6,
+                    borderRadius: 0,
                     shadowOpacity: 0.2,
                     marginBottom: 5,
                     shadowRadius: 4,
@@ -1696,7 +1704,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                     justifyContent: "center",
                     elevation: 4,
                     shadowColor: "#000",
-                    borderRadius: 6,
+                    borderRadius: 0,
                     shadowOpacity: 0.2,
                     marginBottom: 5,
                     shadowRadius: 4,
@@ -1876,7 +1884,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                   disabled={!isReferral && !hasLink}
                   style={{
                     backgroundColor: "#fff",
-                    borderRadius: 12,
+                    borderRadius: 0,
                     marginBottom: 6,
                     overflow: "hidden",
                     borderWidth: 1,
@@ -2271,7 +2279,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
           style={{
             position: "absolute",
             right: 23,
-            bottom: BOTTOM_BAR_HEIGHT + 14 + 50 + 30,
+            bottom: BOTTOM_BAR_HEIGHT + 14 + 50 + 30 + 3,
             zIndex: 80,
           }}
         >
@@ -2281,10 +2289,10 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
               pointerEvents="none"
               style={{
                 position: "absolute",
-                left: -8,
-                top: -8,
-                width: 78,
-                height: 78,
+                left: -11,
+                top: -11,
+                width: 70,
+                height: 70,
                 alignItems: "center",
                 justifyContent: "center",
               }}
@@ -2292,9 +2300,9 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
               <Animated.View
                 style={{
                   position: "absolute",
-                  width: 66,
-                  height: 66,
-                  borderRadius: 33,
+                  width: 58,
+                  height: 58,
+                  borderRadius: 29,
                   borderWidth: 3,
                   borderColor: "#FFD400",
                   opacity: attendanceRingOpacity,
@@ -2329,9 +2337,9 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
               onPress={onPressAttendanceCta}
               disabled={!attendanceSupported || attendanceLoading}
               style={({ pressed }) => ({
-                width: 54,
-                height: 54,
-                borderRadius: 27,
+                width: 48,
+                height: 48,
+                borderRadius: 24,
                 alignItems: "center",
                 justifyContent: "center",
                 backgroundColor: "#E53935", // 빨간 배경
@@ -2350,7 +2358,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                   text={"출첵"}
                   outlineColor={"#000"}
                   outlineWidth={1}
-                  containerStyle={{ marginLeft: -2 }}
+                  containerStyle={{ marginLeft: -1 }}
                   textStyle={{
                     textAlign: "center",
                     fontWeight: "900",
@@ -2362,10 +2370,14 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                   }}
                 />
                 <OutlinedText
-                  text={attendanceLoading ? "..." : `${attendanceAmount}점`}
+                  text={
+                    attendanceLoading
+                      ? "..."
+                      : `${attendanceAmount.toLocaleString("ko-KR")}`
+                  }
                   outlineColor={"#000"}
                   outlineWidth={1}
-                  containerStyle={{ marginTop: 2 }}
+                  containerStyle={{ marginTop: 1 }}
                   textStyle={{
                     textAlign: "center",
                     fontWeight: "900",
@@ -2397,9 +2409,9 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
             onPress={() => setCustomFilterVisible(true)}
             hitSlop={8}
             style={({ pressed }) => ({
-              width: 54,
-              height: 54,
-              borderRadius: 27,
+              width: 46,
+              height: 46,
+              borderRadius: 23,
               alignItems: "center",
               justifyContent: "center",
               backgroundColor: "#2F6BFF",
@@ -2408,7 +2420,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
               opacity: pressed ? 0.9 : 1,
               shadowColor: "#000",
               shadowOpacity: 0.25,
-              shadowRadius: 8,
+              shadowRadius: 6,
               shadowOffset: { width: 0, height: 4 },
               elevation: 6,
             })}
@@ -2441,7 +2453,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                   fontSize: 13,
                   lineHeight: 14,
                   includeFontPadding: false,
-                  marginTop: 1,
+                  marginTop: 0,
                   textShadowColor: "rgba(0,0,0,0.35)",
                   textShadowOffset: { width: 0, height: 1 },
                   textShadowRadius: 1,
