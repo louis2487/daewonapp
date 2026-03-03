@@ -68,6 +68,7 @@ const config: ExpoConfig = {
         }
       }
     ],
+    "./plugins/withAndroidXBrowserVersion",
     "expo-dev-client",
     "expo-secure-store"
   ],
