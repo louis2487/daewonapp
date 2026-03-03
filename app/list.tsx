@@ -4,6 +4,7 @@ import type { RootState } from "@/store";
 import { setRegions, type Province } from "@/store/regionSlice";
 import { Ionicons } from "@expo/vector-icons";
 import { useFocusEffect } from "@react-navigation/native";
+import * as Clipboard from "expo-clipboard";
 import { router, useLocalSearchParams } from "expo-router";
 import * as SecureStore from "expo-secure-store";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -684,11 +685,13 @@ export default function Postlist() {
     }
   }, [mapSearchOpen, mapMarkerMode, markerCounts.business, markerCounts.workplace]);
 
+  const INSTALL_URL = "https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro";
+
   const buildReferralMessage = useCallback(
     (code: string | null) => {
       const codeText = (String(code ?? "52330").trim() || "52330");
       return `분양프로 설치 링크
-https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
+${INSTALL_URL}
 
 내 추천인코드: ${codeText}
 
@@ -703,6 +706,15 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
     },
     []
   );
+
+  const handleCopyInstallLink = useCallback(async () => {
+    try {
+      await Clipboard.setStringAsync(INSTALL_URL);
+      Alert.alert("복사 완료", "설치 링크가 복사되었습니다.");
+    } catch (e) {
+      Alert.alert("오류", "링크를 복사할 수 없습니다.");
+    }
+  }, [Alert, INSTALL_URL]);
 
   const handleRecommendKakao = useCallback(async () => {
     try {
@@ -2202,16 +2214,44 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
               padding: 16,
             }}
           >
-            <Text
+            <View
               style={{
-                fontSize: 16,
-                fontWeight: "700",
-                color: colors.text,
+                flexDirection: "row",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: 12,
                 marginBottom: 6,
               }}
             >
-              추천하기
-            </Text>
+              <Text
+                style={{
+                  fontSize: 16,
+                  fontWeight: "700",
+                  color: colors.text,
+                }}
+              >
+                추천하기
+              </Text>
+              <Pressable
+                onPress={handleCopyInstallLink}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 6,
+                  paddingVertical: 6,
+                  paddingHorizontal: 10,
+                  borderRadius: 999,
+                  borderWidth: 1,
+                  borderColor: colors.border,
+                  backgroundColor: "#fff",
+                }}
+              >
+                <Ionicons name="copy-outline" size={14} color={colors.text} />
+                <Text style={{ fontSize: 12, fontWeight: "800", color: colors.text }}>
+                  설치링크 복사
+                </Text>
+              </Pressable>
+            </View>
             <Text
               style={{
                 fontSize: 13,
