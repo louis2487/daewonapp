@@ -1,11 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  Modal,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text as RNText,
-  View,
+    Modal,
+    Pressable,
+    Text as RNText,
+    ScrollView,
+    StyleSheet,
+    View,
 } from "react-native";
 
 const Text = (props: React.ComponentProps<typeof RNText>) => (
@@ -635,7 +635,7 @@ const makeStyles = ({ titleFontSizeDelta = 0 }: { titleFontSizeDelta?: number } 
       paddingVertical: 8,
       borderRadius: 999,
       borderWidth: 1,
-      borderColor: "#ddd",
+      borderColor: "#000",
       backgroundColor: "#fff",
     },
     chipText: {
@@ -658,7 +658,7 @@ const makeStyles = ({ titleFontSizeDelta = 0 }: { titleFontSizeDelta?: number } 
     col: {
       flex: 1,
       borderWidth: 1,
-      borderColor: "#ddd",
+      borderColor: "#000",
       borderRadius: 12,
       overflow: "hidden",
     },
@@ -666,17 +666,17 @@ const makeStyles = ({ titleFontSizeDelta = 0 }: { titleFontSizeDelta?: number } 
       paddingHorizontal: 12,
       paddingVertical: 10,
       borderBottomWidth: 1,
-      borderBottomColor: "#eee",
-      fontSize: 10,
+      borderBottomColor: "#000",
+      fontSize: 14,
       fontWeight: "700",
-      color: "#fff",
+      color: "#000",
       backgroundColor: "#fafafa",
     },
     row: {
       paddingHorizontal: 12,
       paddingVertical: 12,
       borderBottomWidth: 1,
-      borderBottomColor: "#f0f0f0",
+      borderBottomColor: "#000",
     },
     rowActive: {
       backgroundColor: "#4A6CF7",
@@ -705,7 +705,7 @@ const makeStyles = ({ titleFontSizeDelta = 0 }: { titleFontSizeDelta?: number } 
       paddingVertical: 12,
       borderRadius: 12,
       borderWidth: 1,
-      borderColor: "#ddd",
+      borderColor: "#000",
       alignItems: "center",
     },
     btnGhostText: {

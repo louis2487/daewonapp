@@ -561,6 +561,11 @@ export type UIConfigResponse = {
       height?: number;
       resize_mode?: "contain" | "cover" | "stretch";
     };
+    // 제목검색 화면 추천 현장(오너 관리)
+    title_search?: {
+      enabled: boolean;
+      recommended_post_ids: number[];
+    };
   };
 };
 
@@ -575,6 +580,7 @@ export const UIConfig = {
             banner: { enabled: true, interval_posts: 10, items: [], height: 110, resize_mode: "contain" },
             top_banner: { enabled: true, items: [], height: 70, resize_mode: "contain" },
             popup: { enabled: true, image_url: null, link_url: null, width_percent: 92, height: 360, resize_mode: "contain" },
+            title_search: { enabled: true, recommended_post_ids: [] },
           },
         }
       );
@@ -586,6 +592,7 @@ export const UIConfig = {
           banner: { enabled: true, interval_posts: 10, items: [], height: 110, resize_mode: "contain" },
           top_banner: { enabled: true, items: [], height: 70, resize_mode: "contain" },
           popup: { enabled: true, image_url: null, link_url: null, width_percent: 92, height: 360, resize_mode: "contain" },
+          title_search: { enabled: true, recommended_post_ids: [] },
         },
       };
     }
@@ -989,6 +996,28 @@ export const Posts = {
       if (e?.response?.status === 401) throw e;
       return { items: [], next_cursor: undefined };
     }
+  },
+
+  searchTitle: async (
+    q: string,
+    opts?: {
+      post_type?: number;
+      cursor?: string;
+      limit?: number;
+      status?: "published" | "closed";
+      username?: string;
+    },
+  ): Promise<{ items: Post[]; next_cursor?: string }> => {
+    const params: Record<string, any> = {
+      q: (q || "").trim(),
+      post_type: opts?.post_type ?? 1,
+      limit: opts?.limit ?? 50,
+    };
+    if (opts?.cursor) params.cursor = opts.cursor;
+    if (opts?.status) params.status = opts.status;
+    if (opts?.username) params.username = opts.username;
+    const { data } = await api.get(`/community/posts/search/title`, { params });
+    return data ?? { items: [], next_cursor: undefined };
   },
 
   mylist: async (postType: number, username: string, params?: {

@@ -165,7 +165,7 @@ export default function MyPagePreview() {
 
         Alert.alert(
             "회원탈퇴",
-            "정말로 회원을 탈퇴하시겠습니까?\n삭제 후에는 포인트는 소멸되고, 저장기능은 복구할 수 없습니다.",
+            "정말로 회원을 탈퇴하시겠습니까?\n탈퇴 후에는 포인트는 소멸되고, 저장기능은 복구할 수 없습니다.",
             [
                 { text: "취소", style: "cancel" },
                 {
@@ -1362,6 +1362,55 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             6.관리자 메뉴
                         </Text>
 
+                        {/* 내 공지사항 글(관리자만) */}
+                        <Pressable
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                paddingVertical: 10,
+                                borderTopWidth: 1,
+                                borderTopColor: colors.border,
+                            }}
+                            onPress={() => router.push("/mypage5")}
+                        >
+                            <Ionicons
+                                name="notifications-outline"
+                                size={20}
+                                color={colors.primary}
+                                style={{ marginRight: 10 }}
+                            />
+                            <View style={{ flex: 1 }}>
+                                <Text style={{ fontSize: 15, color: colors.text }}>
+                                    공지사항 관리
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                        </Pressable>
+
+                        <Pressable
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                paddingVertical: 10,
+                                borderTopWidth: 1,
+                                borderTopColor: colors.border,
+                            }}
+                            onPress={() => router.push("/list6")}
+                        >
+                            <Ionicons
+                                name="chatbubble-ellipses-outline"
+                                size={20}
+                                color={colors.primary}
+                                style={{ marginRight: 10 }}
+                            />
+                            <View style={{ flex: 1 }}>
+                                <Text style={{ fontSize: 15, color: colors.text }}>
+                                   문의 및 건의사항 확인
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                        </Pressable>
+
                         <Pressable
                             style={{
                                 flexDirection: "row",
@@ -1390,7 +1439,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             style={{
                                 flexDirection: "row",
                                 alignItems: "center",
-                                paddingVertical: 10,
+                                paddingTop: 10,
                                 borderTopWidth: 1,
                                 borderTopColor: colors.border,
                             }}
@@ -1405,55 +1454,6 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             <View style={{ flex: 1 }}>
                                 <Text style={{ fontSize: 15, color: colors.text }}>
                                     오늘의 현황
-                                </Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
-                        </Pressable>
-
-                        <Pressable
-                            style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-                                paddingVertical: 10,
-                                borderTopWidth: 1,
-                                borderTopColor: colors.border,
-                            }}
-                            onPress={() => router.push("/list6")}
-                        >
-                            <Ionicons
-                                name="chatbubble-ellipses-outline"
-                                size={20}
-                                color={colors.primary}
-                                style={{ marginRight: 10 }}
-                            />
-                            <View style={{ flex: 1 }}>
-                                <Text style={{ fontSize: 15, color: colors.text }}>
-                                    문의 확인
-                                </Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
-                        </Pressable>
-
-                        {/* 내 공지사항 글(관리자만) */}
-                        <Pressable
-                            style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-                                paddingTop: 10,
-                                borderTopWidth: 1,
-                                borderTopColor: colors.border,
-                            }}
-                            onPress={() => router.push("/mypage5")}
-                        >
-                            <Ionicons
-                                name="notifications-outline"
-                                size={20}
-                                color={colors.primary}
-                                style={{ marginRight: 10 }}
-                            />
-                            <View style={{ flex: 1 }}>
-                                <Text style={{ fontSize: 15, color: colors.text }}>
-                                    공지사항 관리
                                 </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={18} color={colors.subText} />
@@ -1601,6 +1601,30 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             <View style={{ flex: 1 }}>
                                 <Text style={{ fontSize: 15, color: colors.text }}>
                                     팝업창 관리
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                        </Pressable>
+
+                        <Pressable
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                paddingVertical: 10,
+                                borderTopWidth: 1,
+                                borderTopColor: colors.border,
+                            }}
+                            onPress={() => router.push("/titlesearchadmin")}
+                        >
+                            <Ionicons
+                                name="search-outline"
+                                size={20}
+                                color={colors.primary}
+                                style={{ marginRight: 10 }}
+                            />
+                            <View style={{ flex: 1 }}>
+                                <Text style={{ fontSize: 15, color: colors.text }}>
+                                    제목검색 추천현장 관리
                                 </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={18} color={colors.subText} />

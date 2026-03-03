@@ -226,6 +226,22 @@ export default function PostWrite() {
     기타: "기타",
   };
 
+const normalizeRegionValue = (province: any, city: any) => {
+  const p = String(province ?? "").trim();
+  const rawCity = city == null ? "" : String(city).trim();
+  const c = rawCity.toLowerCase() === "null" ? "" : rawCity;
+  return { province: p, city: c };
+};
+
+const formatRegionLabel = (region: { province: string; city: string } | null | undefined) => {
+  const p = String(region?.province ?? "").trim();
+  const c0 = String(region?.city ?? "").trim();
+  const c = c0.toLowerCase() === "null" ? "" : c0;
+  if (!p) return "";
+  if (!c || c === "전체") return p;
+  return `${p} ${c}`;
+};
+
   // NOTE: roleValue는 현재 사용처가 없어 제거 가능
 
   const ROLES2 = ["일비", "케터링", "숙소", "지원1", "지원2", "지원3", "지원4"] as const;
@@ -286,7 +302,8 @@ export default function PostWrite() {
     setFees((prev) => ({ ...prev, [role]: v }));
 
   const onChangeDailyFee = (v: string) =>
-    setFees2((prev) => ({ ...prev, 일비: formatAmountInput(v) }));
+    // 일비는 콤마 포맷팅 없이 입력값 그대로 유지
+    setFees2((prev) => ({ ...prev, 일비: v }));
 
   const onChangeHouse = (v: string) =>
     setHouse((prev) => ({ ...prev, 숙소: v }));
@@ -295,7 +312,8 @@ export default function PostWrite() {
     setExtraSupport((prev) => ({ ...prev, [role]: { ...prev[role], item: v } }));
 
   const onChangeExtraAmount = (role: ExtraRole, v: string) =>
-    setExtraSupport((prev) => ({ ...prev, [role]: { ...prev[role], amount: formatAmountInput(v) } }));
+    // 지원1~4 금액은 콤마 포맷팅 없이 입력값 그대로 유지
+    setExtraSupport((prev) => ({ ...prev, [role]: { ...prev[role], amount: v } }));
 
   const [regionModalVisible, setRegionModalVisible] = useState(false);
   const [selectedRegion, setSelectedRegion] = useState<{
@@ -610,8 +628,9 @@ export default function PostWrite() {
 
           // 지역
           const sr = parsed?.selectedRegion ?? null;
-          if (sr && typeof sr === "object" && sr.province && sr.city) {
-            setSelectedRegion({ province: String(sr.province), city: String(sr.city) });
+          if (sr && typeof sr === "object" && "province" in (sr as any)) {
+            const next = normalizeRegionValue((sr as any).province, (sr as any).city);
+            if (next.province) setSelectedRegion(next);
           }
         }
       } catch {
@@ -688,10 +707,7 @@ export default function PostWrite() {
           setOneToking(data.highlight_content ?? undefined);
           setTextColor(normalizeTokingColor(data.highlight_color ?? "#111111"));
           setAgencyMan(data.agent ?? undefined);
-          setSelectedRegion({
-            province: data.province,
-            city: data.city,
-          });
+          setSelectedRegion(normalizeRegionValue((data as any).province, (data as any).city));
           // mapping for internal role keys
           const nextSelected = new Set<Role>();
           const nextFees: Record<Role, string> = {
@@ -762,7 +778,7 @@ export default function PostWrite() {
 
           if (data.pay_use) {
             nextSelected2.add("일비");
-            nextFees2.일비 = formatAmountInput(String(data.pay_sup ?? ""));
+            nextFees2.일비 = String(data.pay_sup ?? "");
           }
 
           if (data.meal_use) {
@@ -781,28 +797,28 @@ export default function PostWrite() {
             nextSelected2.add("지원1");
             nextExtra["지원1"] = {
               item: data.item1_type ?? "",
-              amount: formatAmountInput(String(data.item1_sup ?? "")),
+              amount: String(data.item1_sup ?? ""),
             };
           }
           if (data.item2_use) {
             nextSelected2.add("지원2");
             nextExtra["지원2"] = {
               item: data.item2_type ?? "",
-              amount: formatAmountInput(String(data.item2_sup ?? "")),
+              amount: String(data.item2_sup ?? ""),
             };
           }
           if (data.item3_use) {
             nextSelected2.add("지원3");
             nextExtra["지원3"] = {
               item: data.item3_type ?? "",
-              amount: formatAmountInput(String(data.item3_sup ?? "")),
+              amount: String(data.item3_sup ?? ""),
             };
           }
           if (data.item4_use) {
             nextSelected2.add("지원4");
             nextExtra["지원4"] = {
               item: data.item4_type ?? "",
-              amount: formatAmountInput(String(data.item4_sup ?? "")),
+              amount: String(data.item4_sup ?? ""),
             };
           }
 
@@ -1438,7 +1454,7 @@ export default function PostWrite() {
             >
               <Text style={{ fontSize: 14, color: selectedRegion ? colors.text : placeholder }}>
                 {selectedRegion
-                  ? `${selectedRegion.province} ${selectedRegion.city}`
+                  ? formatRegionLabel(selectedRegion)
                   : "지역을 선택하세요"}
               </Text>
             </Pressable>
@@ -1800,7 +1816,7 @@ export default function PostWrite() {
             }}
           >
             <Text style={{ color: "#fff", fontWeight: "bold", fontSize: 20 }}>
-              {submitting ? (id ? "수정 중..." : "등록 중...") : (id ? "수정" : "게\u00A0\u00A0시")}
+              {submitting ? (id ? "수정 중..." : "등록 중...") : (id ? "수  정" : "게\u00A0\u00A0시")}
             </Text>
           </TouchableOpacity>
         </Animated.ScrollView>

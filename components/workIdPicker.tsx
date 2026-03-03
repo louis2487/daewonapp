@@ -1,5 +1,5 @@
 import { setWorkLocation } from "@/store/LocationSlice";
-import React, { useEffect, useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { BackHandler, Modal, Pressable, SafeAreaView, Text as RNText, View } from "react-native";
 import { WebView } from "react-native-webview";
 import { useDispatch } from "react-redux";
@@ -29,6 +29,7 @@ export default function WorkMapPicker({
   initial,
 }: Props) {
   const dispatch = useDispatch();
+  const [webViewKey, setWebViewKey] = useState(0);
   useEffect(() => {
     const sub = BackHandler.addEventListener("hardwareBackPress", () => {
       if (visible) {
@@ -40,6 +41,10 @@ export default function WorkMapPicker({
     return () => sub.remove();
   }, [visible, onClose]);
 
+  useEffect(() => {
+    if (visible) setWebViewKey((k) => k + 1);
+  }, [visible]);
+
   const html = useMemo(() => {
     const initLat = initial?.lat;
     const initLng =  initial?.lng;
@@ -50,10 +55,10 @@ export default function WorkMapPicker({
     return `<!doctype html><html><head>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
-    html,body{margin:0;height:100%;font-family:sans-serif}
+    html,body{margin:0;height:100%;font-family:sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%}
     #top{padding:12px;display:flex;gap:8px}
-    #q{flex:1;padding:10px;border:1px solid #ddd;border-radius:8px}
-    #btn{padding:10px 14px;border:0;border-radius:8px;background:#1ec800;color:#fff}
+    #q{flex:1;padding:10px;border:1px solid #ddd;border-radius:8px;font-size:16px}
+    #btn{padding:10px 14px;border:0;border-radius:8px;background:#1ec800;color:#fff;font-size:16px}
     #map{height:calc(100% - 60px)}
   </style>
   <script>
@@ -151,11 +156,13 @@ export default function WorkMapPicker({
           <Pressable onPress={onClose}><Text style={{ color: "#007aff" }}>닫기</Text></Pressable>
         </View>
         <WebView
+          key={webViewKey}
           originWhitelist={["*"]}
           source={{ html, baseUrl }}
           onMessage={handleMessage}
           javaScriptEnabled
           domStorageEnabled
+          textZoom={100}
 
           onShouldStartLoadWithRequest={(req) => {
             const url = req.url || "";

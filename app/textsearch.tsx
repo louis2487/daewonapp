@@ -5,7 +5,7 @@ import { ActivityIndicator, Alert, Animated, FlatList, Pressable, Text as RNText
 import ScrollNavigator from "../components/ScrollNavigator";
 import BottomBar from "../components/ui/BottomBar";
 import PostCard2 from "../components/ui/postcard2";
-import { Posts, type Post } from "../lib/api";
+import { Posts, UIConfig, type Post } from "../lib/api";
 
 const Text = (props: React.ComponentProps<typeof RNText>) => (
   <RNText {...props} allowFontScaling={false} />
@@ -19,6 +19,10 @@ export default function SearchScreen() {
   const [query, setQuery] = useState("");
   const [items, setItems] = useState<Post[]>([]);
   const [loading, setLoading] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+  const [recommendedEnabled, setRecommendedEnabled] = useState(true);
+  const [recommendedItems, setRecommendedItems] = useState<Post[]>([]);
+  const [loadingRecommended, setLoadingRecommended] = useState(false);
   const [storedIsLogin, setStoredIsLogin] = useState(false);
   
   const scrollY = useRef(new Animated.Value(0)).current;
@@ -34,10 +38,63 @@ export default function SearchScreen() {
     })();
   }, []);
 
+  React.useEffect(() => {
+    (async () => {
+      try {
+        setLoadingRecommended(true);
+        const res = await UIConfig.get();
+        if (res.status !== 0) return;
+        const ts = (res.config as any)?.title_search ?? {};
+        const enabled = Boolean(ts?.enabled ?? true);
+        setRecommendedEnabled(enabled);
+        if (!enabled) {
+          setRecommendedItems([]);
+          return;
+        }
+        const idsRaw = Array.isArray(ts?.recommended_post_ids) ? ts.recommended_post_ids : [];
+        const ids = Array.from(
+          new Set<number>(
+            (idsRaw as any[])
+              .map((v) => Number(v))
+              .filter((n): n is number => Number.isFinite(n) && n > 0),
+          ),
+        );
+        if (ids.length === 0) {
+          setRecommendedItems([]);
+          return;
+        }
+        // 너무 많은 ID가 있어도 터지지 않도록 배치로 로딩
+        const out: Post[] = [];
+        const BATCH = 15;
+        for (let i = 0; i < ids.length; i += BATCH) {
+          const slice = ids.slice(i, i + BATCH);
+          const results = await Promise.allSettled(slice.map((id: number) => Posts.get(Number(id))));
+          results.forEach((r) => {
+            if (r.status === "fulfilled" && r.value) out.push(r.value);
+          });
+        }
+        const byId = new Map<number, Post>(out.map((p) => [Number(p.id), p]));
+        setRecommendedItems(ids.map((id) => byId.get(id)).filter(Boolean) as Post[]);
+      } catch {
+        // ignore
+      } finally {
+        setLoadingRecommended(false);
+      }
+    })();
+  }, []);
+
+  React.useEffect(() => {
+    if (!query.trim()) {
+      setHasSearched(false);
+      setItems([]);
+    }
+  }, [query]);
+
   const handleSearch = async () => {
     const q = query.trim();
     if (!q) return Alert.alert("알림", "검색어를 입력하세요.");
 
+    setHasSearched(true);
     setLoading(true);
     try {
       let cursor: string | undefined = undefined;
@@ -133,6 +190,42 @@ export default function SearchScreen() {
         showsVerticalScrollIndicator={false}
         style={{ flex: 1, backgroundColor: "#fff", paddingHorizontal: 10, paddingTop: 0 }}
         contentContainerStyle={{ paddingBottom: BOTTOM_BAR_HEIGHT + 2 }}
+        ListHeaderComponent={
+          !query.trim() ? (
+            <View style={{ paddingBottom: 10 }}>
+              <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 4, marginBottom: 8 }}>
+                <Text style={{ fontSize: 16, fontWeight: "bold", color: "#111" }}>추천 현장</Text>
+                {loadingRecommended ? <ActivityIndicator /> : null}
+              </View>
+              {!recommendedEnabled ? (
+                <Text style={{ color: "#666", fontSize: 14 }}>추천 현장 노출이 꺼져있습니다.</Text>
+              ) : recommendedItems.length === 0 ? (
+                <Text style={{ color: "#666", fontSize: 14 }}>등록된 추천 현장이 없습니다.</Text>
+              ) : (
+                recommendedItems.map((item) => (
+                  <View
+                    key={`rec_${String(item.id)}`}
+                    style={{
+                      backgroundColor: "#fff",
+                      borderRadius: 12,
+                      marginBottom: 6,
+                      overflow: "hidden",
+                      borderWidth: 1,
+                      borderColor: "black",
+                    }}
+                  >
+                    <GuardedTouch
+                      enabled={!Boolean(storedIsLogin)}
+                      onRequireLogin={() => Alert.alert("알림", "로그인이 필요합니다.")}
+                    >
+                      <PostCard2 post={item} />
+                    </GuardedTouch>
+                  </View>
+                ))
+              )}
+            </View>
+          ) : null
+        }
         renderItem={({ item }) => (
           <View
             style={{
@@ -153,7 +246,7 @@ export default function SearchScreen() {
           </View>
         )}
         ListEmptyComponent={
-          !loading ? (
+          !loading && hasSearched ? (
             <Text
               style={{
                 textAlign: "center",

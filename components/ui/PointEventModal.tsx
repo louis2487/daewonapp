@@ -81,6 +81,8 @@ export default function PointEventModal({ visible, onClose, onDontShowToday }: P
     <Modal
       visible={visible}
       transparent
+      presentationStyle="overFullScreen"
+      statusBarTranslucent
       animationType="fade"
       onRequestClose={handleClose}
     >

@@ -123,25 +123,31 @@ export default function BannerAdmin() {
     return url;
   }, []);
 
+  const pickImageAndUpload = useCallback(async () => {
+    const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!perm.granted) {
+      Alert.alert("권한 필요", "사진/미디어 접근 권한이 필요합니다.");
+      return null;
+    }
+
+    const picked = await ImagePicker.launchImageLibraryAsync({
+      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      quality: 1,
+    });
+
+    if (picked.canceled) return null;
+    const uri = picked.assets?.[0]?.uri;
+    if (!uri) return null;
+
+    const url = await uploadImageToServer(uri);
+    return url;
+  }, [uploadImageToServer]);
+
   const onAddBanner = useCallback(async () => {
     try {
-      const perm = await ImagePicker.requestMediaLibraryPermissionsAsync();
-      if (!perm.granted) {
-        Alert.alert("권한 필요", "사진/미디어 접근 권한이 필요합니다.");
-        return;
-      }
-
-      const picked = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
-        quality: 1,
-      });
-
-      if (picked.canceled) return;
-      const uri = picked.assets?.[0]?.uri;
-      if (!uri) return;
-
       setSaving(true);
-      const url = await uploadImageToServer(uri);
+      const url = await pickImageAndUpload();
+      if (!url) return;
       setItems((prev) => [
         ...prev,
         {
@@ -160,7 +166,51 @@ export default function BannerAdmin() {
     } finally {
       setSaving(false);
     }
-  }, [uploadImageToServer]);
+  }, [pickImageAndUpload]);
+
+  const onChangeSlotImage = useCallback(
+    async (idx: number) => {
+      if (saving) return;
+      try {
+        setSaving(true);
+        const url = await pickImageAndUpload();
+        if (!url) return;
+        setItems((prev) => {
+          const next = [...prev];
+          const cur = next[idx] as any;
+          next[idx] = { ...cur, image_url: url };
+          return next;
+        });
+      } catch (e: any) {
+        Alert.alert("오류", e?.message ?? "업로드에 실패했습니다.");
+      } finally {
+        setSaving(false);
+      }
+    },
+    [pickImageAndUpload, saving],
+  );
+
+  const onRemoveSlotImage = useCallback(
+    (idx: number) => {
+      const cur = items?.[idx];
+      if (!cur?.image_url) return;
+      Alert.alert("사진 제거", "이 슬롯의 사진을 제거할까요? (저장 시 배너 목록에서 제외됩니다)", [
+        { text: "취소", style: "cancel" },
+        {
+          text: "제거",
+          style: "destructive",
+          onPress: () =>
+            setItems((prev) => {
+              const next = [...prev];
+              const v = next[idx] as any;
+              next[idx] = { ...v, image_url: "" };
+              return next;
+            }),
+        },
+      ]);
+    },
+    [items],
+  );
 
   const onSave = useCallback(async () => {
     if (saving) return;
@@ -291,7 +341,7 @@ export default function BannerAdmin() {
 
           {(items || []).map((it, idx) => (
             <View
-              key={`${it.image_url}_${idx}`}
+              key={`banner_${idx}`}
               style={{
                 borderWidth: 1,
                 borderColor: "#000",
@@ -360,6 +410,41 @@ export default function BannerAdmin() {
                     </View>
                   )}
                   </View>
+                </Pressable>
+              </View>
+
+              <View style={{ flexDirection: "row", gap: 10, marginTop: 10 }}>
+                <Pressable
+                  onPress={() => onChangeSlotImage(idx)}
+                  disabled={saving}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 12,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: "#000",
+                    backgroundColor: saving ? "#ddd" : "#EAF0FF",
+                    alignItems: "center",
+                  }}
+                >
+                  <Text style={{ fontWeight: "900" }}>{it?.image_url ? "사진 변경" : "사진 추가"}</Text>
+                </Pressable>
+
+                <Pressable
+                  onPress={() => onRemoveSlotImage(idx)}
+                  disabled={saving || !it?.image_url}
+                  style={{
+                    flex: 1,
+                    paddingVertical: 12,
+                    borderRadius: 12,
+                    borderWidth: 1,
+                    borderColor: "#000",
+                    backgroundColor: saving || !it?.image_url ? "#eee" : "#ffe5e5",
+                    alignItems: "center",
+                    opacity: saving || !it?.image_url ? 0.7 : 1,
+                  }}
+                >
+                  <Text style={{ fontWeight: "900" }}>사진 제거</Text>
                 </Pressable>
               </View>
 

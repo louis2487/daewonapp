@@ -556,12 +556,21 @@ export default function AdminUserListScreen() {
               <>
                 <View style={{ height: 1, backgroundColor: "rgba(0,0,0,0.12)" }} />
                 <Pressable onPress={handleSetAdminAcknowledged} style={{ paddingVertical: 14 }}>
-                  <Text style={{ fontSize: 15, fontWeight: "900", color: colors.text }}>
+                  <Text
+                    style={{
+                      fontSize: 15,
+                      fontWeight: "900",
+                      color:
+                        !settingAdmin && !Boolean(actionTargetUser?.admin_acknowledged ?? false)
+                          ? colors.primary
+                          : colors.text,
+                    }}
+                  >
                     {settingAdmin
                       ? "관리자 수정 중..."
                       : Boolean(actionTargetUser?.admin_acknowledged ?? false)
                         ? "관리자 권한 회수"
-                        : "관리자 권한 부여"}
+                        : "관리자 권한 부여(오너)"}
                   </Text>
                 </Pressable>
                 <View style={{ height: 1, backgroundColor: "rgba(0,0,0,0.12)" }} />

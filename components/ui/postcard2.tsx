@@ -27,7 +27,7 @@ export default function Postcard({ post, disableImageZoom = false }: { post: Pos
   void disableImageZoom;
 
   // 지역(산업/지역) 라벨: 업종/지역 도시 식으로 ("아파트/경기 고양시")
-  const industryProvinceCity = `${post.job_industry}/${simpleProvince(post.province)} ${post.city}`;
+  const industryProvinceCity = `${post.job_industry}/${formatProvinceCity(post.province, (post as any)?.city)}`;
 
   return (
     <>
@@ -135,4 +135,12 @@ function simpleProvince(p?: string) {
   if (map[p]) return map[p];
 
   return p.replace(/(특별시|광역시|자치시|자치도|특별자치도|도|특별자치시)$/g, "");
+}
+
+function formatProvinceCity(province: any, city: any) {
+  const prov = simpleProvince(String(province ?? "").trim());
+  const rawCity = city == null ? "" : String(city).trim();
+  const c = rawCity.toLowerCase() === "null" ? "" : rawCity;
+  const cityOk = !!c && c !== "전체";
+  return [prov, cityOk ? c : ""].filter(Boolean).join(" ");
 }

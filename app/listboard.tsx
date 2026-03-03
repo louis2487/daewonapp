@@ -26,6 +26,14 @@ export default function NewBoard() {
     subText: "#666",
   };
 
+  const formatPostDateTime = (d: any) => {
+    const dt = new Date(d);
+    if (Number.isNaN(dt.getTime())) return "";
+    const date = dt.toLocaleDateString("ko-KR", { month: "2-digit", day: "2-digit" });
+    const time = dt.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
+    return `${date} ${time}`;
+  };
+
   const listCardStyle = {
     backgroundColor: colors.card,
     borderRadius: 12,
@@ -93,6 +101,16 @@ export default function NewBoard() {
         >
           {post.title}
         </Text>
+        <Text
+          style={{
+            fontSize: 11,
+            color: colors.subText,
+            marginLeft: 8,
+          }}
+          numberOfLines={1}
+        >
+          {formatPostDateTime((post as any)?.created_at)}
+        </Text>
       </View>
     </Pressable>
   );
@@ -138,6 +156,16 @@ export default function NewBoard() {
           numberOfLines={1}
         >
           {post.title}
+        </Text>
+        <Text
+          style={{
+            fontSize: 11,
+            color: colors.subText,
+            marginLeft: 8,
+          }}
+          numberOfLines={1}
+        >
+          {formatPostDateTime((post as any)?.created_at)}
         </Text>
       </View>
     </Pressable>

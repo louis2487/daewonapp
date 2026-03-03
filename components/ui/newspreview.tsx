@@ -21,6 +21,15 @@ export default function NewsPreviewSection() {
     text: "#000",
     border: "#333",
     primary: "#4A6CF7",
+    subText: "#666",
+  };
+
+  const formatPostDateTime = (d: any) => {
+    const dt = new Date(d);
+    if (Number.isNaN(dt.getTime())) return "";
+    const date = dt.toLocaleDateString("ko-KR", { month: "2-digit", day: "2-digit" });
+    const time = dt.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit", hour12: false });
+    return `${date} ${time}`;
   };
 
   const [items, setItems] = useState<Post[]>([]);
@@ -139,18 +148,30 @@ export default function NewsPreviewSection() {
 
                 height: 27, // 높이를 고정
                 justifyContent: "center", // ← 세로 중앙 정렬 핵심
+                flexDirection: "row",
+                alignItems: "center",
               }}
             >
               <Text
                 style={{
                   fontSize: 13,
                   color: colors.text,
-
+                  flex: 1,
                   lineHeight: 16, // fontSize에 맞춰 자연스럽게
                 }}
                 numberOfLines={1}
               >
                 • {post.title}
+              </Text>
+              <Text
+                style={{
+                  fontSize: 10,
+                  color: colors.subText,
+                  marginLeft: 8,
+                }}
+                numberOfLines={1}
+              >
+                {formatPostDateTime((post as any)?.created_at)}
               </Text>
             </View>
           ))}

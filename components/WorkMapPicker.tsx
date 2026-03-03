@@ -54,10 +54,10 @@ export default function WorkMapPicker({
     return `<!doctype html><html><head>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
-    html,body{margin:0;height:100%;font-family:sans-serif}
+    html,body{margin:0;height:100%;font-family:sans-serif;-webkit-text-size-adjust:100%;text-size-adjust:100%}
     #top{padding:12px;display:flex;gap:8px}
-    #q{flex:1;padding:10px;border:1px solid #ddd;border-radius:8px}
-    #btn{padding:10px 14px;border:0;border-radius:8px;background:#1ec800;color:#fff}
+    #q{flex:1;padding:10px;border:1px solid #ddd;border-radius:8px;font-size:16px}
+    #btn{padding:10px 14px;border:0;border-radius:8px;background:#1ec800;color:#fff;font-size:16px}
     #map{height:calc(100% - 60px)}
   </style>
   <script>
@@ -232,6 +232,7 @@ export default function WorkMapPicker({
           onMessage={handleMessage}
           javaScriptEnabled
           domStorageEnabled
+          textZoom={100}
 
           onShouldStartLoadWithRequest={(req) => {
             const url = req.url || "";

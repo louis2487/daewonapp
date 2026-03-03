@@ -1,6 +1,6 @@
 // app/list4.tsx
 import { router } from "expo-router";
-import React, { useCallback, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
@@ -13,7 +13,6 @@ import {
     TouchableOpacity,
     View,
 } from "react-native";
-import { PanGestureHandler, State, type PanGestureHandlerStateChangeEvent } from "react-native-gesture-handler";
 import { useFocusEffect } from "@react-navigation/native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ScrollNavigator from "../components/ScrollNavigator";
@@ -25,6 +24,10 @@ const Text = (props: React.ComponentProps<typeof RNText>) => (
 );
 
 const { width } = Dimensions.get("window");
+const SIDE_PEEK = 16; // 좌/우로 보이는 정도
+const PAGE_GAP = 12; // 페이지 간 간격
+const PAGE_WIDTH = width - SIDE_PEEK * 2;
+const SNAP_INTERVAL = PAGE_WIDTH + PAGE_GAP;
 
 // NOTE:
 // - 표준 카테고리: "광고"
@@ -57,14 +60,23 @@ export default function AdScreen() {
   const [cursor, setCursor] = useState<string | undefined>(undefined);
   const loadingMoreRef = useRef(false);
   const insets = useSafeAreaInsets();
-  const scrollRef = useRef<any>(null);
-  const scrollY = useRef(new Animated.Value(0)).current;
-  const [contentHeight, setContentHeight] = useState(1);
-  const [layoutHeight, setLayoutHeight] = useState(1);
-  const getMetrics = useCallback(
-    () => ({ contentHeight, layoutHeight }),
-    [contentHeight, layoutHeight]
-  );
+  const pagerRef = useRef<FlatList<MainCategory> | null>(null);
+  const pageScrollRefs = useRef<Array<any | null>>(Array(MAIN_CATEGORIES.length).fill(null));
+  const scrollYByIndex = useRef<Animated.Value[]>(
+    MAIN_CATEGORIES.map(() => new Animated.Value(0))
+  ).current;
+
+  const metricsRef = useRef<{ content: number[]; layout: number[] }>({
+    content: Array(MAIN_CATEGORIES.length).fill(1),
+    layout: Array(MAIN_CATEGORIES.length).fill(1),
+  });
+  const [contentHeights, setContentHeights] = useState<number[]>(Array(MAIN_CATEGORIES.length).fill(1));
+  const [layoutHeights, setLayoutHeights] = useState<number[]>(Array(MAIN_CATEGORIES.length).fill(1));
+
+  const getMetrics = useCallback(() => {
+    const i = categoryIndex;
+    return { contentHeight: contentHeights[i] ?? 1, layoutHeight: layoutHeights[i] ?? 1 };
+  }, [categoryIndex, contentHeights, layoutHeights]);
 
   // list4 화면에 "들어올 때/돌아올 때"마다 신규글이 보이도록 포커스 기반으로 재조회
   useFocusEffect(
@@ -95,7 +107,7 @@ export default function AdScreen() {
           setHasMore(Boolean(res.next_cursor));
 
           // 신규글이 보이도록 최상단으로 이동
-          scrollRef.current?.scrollTo?.({ y: 0, animated: false });
+          pageScrollRefs.current?.[categoryIndex]?.scrollTo?.({ y: 0, animated: false });
         } catch (e) {
           console.log(e);
         } finally {
@@ -109,6 +121,11 @@ export default function AdScreen() {
       };
     }, [])
   );
+
+  // 탭/스와이프로 카테고리 전환 시, 해당 페이지를 상단으로
+  useEffect(() => {
+    pageScrollRefs.current?.[categoryIndex]?.scrollTo?.({ y: 0, animated: true });
+  }, [categoryIndex]);
 
   const loadMore = useCallback(async () => {
     if (!hasMore) return;
@@ -147,13 +164,8 @@ export default function AdScreen() {
     }
   }, [cursor, hasMore]);
 
-  const filteredItems = React.useMemo(
-    () => items.filter((p) => mapJobToCategory(p.job_industry) === activeCategory),
-    [items, activeCategory]
-  );
-
-  // 광고글(post_type=4): 1유형-2유형 경계선 + 유형별 정렬
-  const orderedFilteredItems = React.useMemo(() => {
+  // 카테고리별로 미리 정렬된 목록을 만들어 pager 각 페이지가 바로 사용
+  const orderedItemsByCategory = useMemo(() => {
     const toTime = (v: any) => {
       const t = Date.parse(String(v ?? ""));
       return Number.isFinite(t) ? t : 0;
@@ -163,11 +175,16 @@ export default function AdScreen() {
       return diff !== 0 ? diff : (b.id ?? 0) - (a.id ?? 0);
     };
 
-    const type1 = filteredItems.filter((p) => p.card_type === 1).sort(byNewest);
-    const type2 = filteredItems.filter((p) => p.card_type === 2).sort(byNewest);
-    const type3 = filteredItems.filter((p) => p.card_type === 3).sort(byNewest);
-    return [...type1, ...type2, ...type3];
-  }, [filteredItems]);
+    const out: Record<string, Post[]> = {};
+    MAIN_CATEGORIES.forEach((c) => {
+      const filtered = (items || []).filter((p) => mapJobToCategory(p.job_industry) === c);
+      const type1 = filtered.filter((p) => p.card_type === 1).sort(byNewest);
+      const type2 = filtered.filter((p) => p.card_type === 2).sort(byNewest);
+      const type3 = filtered.filter((p) => p.card_type === 3).sort(byNewest);
+      out[c] = [...type1, ...type2, ...type3];
+    });
+    return out as Record<MainCategory, Post[]>;
+  }, [items]);
 
   const handleChangeCategory = useCallback(
     (c: Category) => {
@@ -186,37 +203,11 @@ export default function AdScreen() {
       const idx = MAIN_CATEGORIES.indexOf(c as MainCategory);
       if (idx >= 0) {
         setCategoryIndex(idx);
-        scrollRef.current?.scrollTo?.({ y: 0, animated: true });
+        pagerRef.current?.scrollToOffset({ offset: idx * SNAP_INTERVAL, animated: true });
+        pageScrollRefs.current?.[idx]?.scrollTo?.({ y: 0, animated: true });
       }
     },
     [activeCategory, isLogin, username]
-  );
-
-  const handleSwipeCategory = useCallback(
-    (e: PanGestureHandlerStateChangeEvent) => {
-      if (e.nativeEvent.state !== State.END) return;
-      const { translationX, translationY } = e.nativeEvent;
-
-      // 세로 스크롤 제스처는 무시
-      // 감도 개선: 조금 더 쉽게 좌/우 스와이프로 판정
-      const MIN_SWIPE_X = 30; // px (기존 38)
-      const HORIZONTAL_DOMINANCE_RATIO = 0.9; // x가 y보다 어느 정도만 크면 스와이프로 판정 (기존 1.05)
-      if (Math.abs(translationX) < MIN_SWIPE_X) return;
-      if (Math.abs(translationX) < Math.abs(translationY) * HORIZONTAL_DOMINANCE_RATIO) return;
-
-      setCategoryIndex((prev) => {
-        const len = MAIN_CATEGORIES.length;
-        let next = prev;
-        if (translationX < 0) next = Math.min(len - 1, prev + 1); // left swipe => next
-        else next = Math.max(0, prev - 1); // right swipe => prev
-
-        if (next !== prev) {
-          scrollRef.current?.scrollTo?.({ y: 0, animated: true });
-        }
-        return next;
-      });
-    },
-    []
   );
 
   interface CategoryTabsProps {
@@ -269,69 +260,119 @@ export default function AdScreen() {
     <View style={styles.container}>
       <CategoryTabs active={activeCategory} onChange={handleChangeCategory} />
 
-      {/* 프리뷰/슬라이드 없이: 스와이프 시 즉시 카테고리만 변경 */}
-      <PanGestureHandler
-        onHandlerStateChange={handleSwipeCategory}
-        // 스와이프가 더 잘 "먹게" 조정
-        activeOffsetX={[-8, 8]}
-        failOffsetY={[-18, 18]}
-      >
-        <Animated.View style={styles.scroll}>
-          <Animated.ScrollView
-            contentContainerStyle={{ paddingBottom: 24 }}
-            showsVerticalScrollIndicator={false}
-            ref={scrollRef}
-            onContentSizeChange={(_, h) => setContentHeight(h)}
-            onLayout={(e) => setLayoutHeight(e.nativeEvent.layout.height)}
-            onScroll={Animated.event(
-              [{ nativeEvent: { contentOffset: { y: scrollY } } }],
-              {
-                useNativeDriver: false,
-                listener: (e: any) => {
-                  const y = Number(e?.nativeEvent?.contentOffset?.y ?? 0);
-                  const threshold = 220;
-                  if (hasMore && !loadingMoreRef.current && y + layoutHeight >= contentHeight - threshold) {
-                    loadMore();
-                  }
-                },
-              }
-            )}
-            scrollEventThrottle={16}
-          >
-            {loading && items.length === 0 ? (
-              <ActivityIndicator style={{ marginTop: 20 }} />
-            ) : (
-              <FlatList
-                data={orderedFilteredItems}
-                keyExtractor={(item) => String(item.id)}
-                scrollEnabled={false}
-                renderItem={({ item }) => (
-                  <View>
-                    {item.card_type === 3 ? <AdCardTitleOnly item={item} /> : <AdCardSlim item={item} />}
-                  </View>
-                )}
-                ListFooterComponent={
-                  loadingMore ? (
-                    <View style={{ paddingVertical: 16 }}>
-                      <ActivityIndicator />
-                    </View>
-                  ) : null
-                }
-              />
-            )}
-          </Animated.ScrollView>
-        </Animated.View>
-      </PanGestureHandler>
+      {/* 부드러운 넘기기(양옆 화면이 살짝 보이는) */}
+      <View style={styles.scroll}>
+        <Animated.FlatList
+          ref={(r) => {
+            pagerRef.current = r as any;
+          }}
+          data={MAIN_CATEGORIES as unknown as MainCategory[]}
+          keyExtractor={(c) => c}
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          snapToInterval={SNAP_INTERVAL}
+          decelerationRate="fast"
+          snapToAlignment="start"
+          disableIntervalMomentum
+          bounces={false}
+          contentContainerStyle={{ paddingHorizontal: SIDE_PEEK }}
+          ItemSeparatorComponent={() => <View style={{ width: PAGE_GAP }} />}
+          getItemLayout={(_, index) => ({
+            length: SNAP_INTERVAL,
+            offset: SNAP_INTERVAL * index,
+            index,
+          })}
+          onMomentumScrollEnd={(e) => {
+            const x = Number(e?.nativeEvent?.contentOffset?.x ?? 0);
+            const next = Math.max(0, Math.min(MAIN_CATEGORIES.length - 1, Math.round(x / SNAP_INTERVAL)));
+            if (next !== categoryIndex) {
+              setCategoryIndex(next);
+            }
+          }}
+          renderItem={({ item: cat, index }) => {
+            const data = orderedItemsByCategory[cat] ?? [];
+            return (
+              <View style={{ width: PAGE_WIDTH }}>
+                <Animated.ScrollView
+                  contentContainerStyle={{ paddingBottom: 24 }}
+                  showsVerticalScrollIndicator={false}
+                  ref={(r) => {
+                    pageScrollRefs.current[index] = r;
+                  }}
+                  onContentSizeChange={(_, h) => {
+                    const hh = Math.max(1, Number(h || 1));
+                    metricsRef.current.content[index] = hh;
+                    setContentHeights((prev) => {
+                      const next = [...prev];
+                      next[index] = hh;
+                      return next;
+                    });
+                  }}
+                  onLayout={(e) => {
+                    const lh = Math.max(1, Number(e.nativeEvent.layout.height || 1));
+                    metricsRef.current.layout[index] = lh;
+                    setLayoutHeights((prev) => {
+                      const next = [...prev];
+                      next[index] = lh;
+                      return next;
+                    });
+                  }}
+                  onScroll={Animated.event(
+                    [{ nativeEvent: { contentOffset: { y: scrollYByIndex[index] } } }],
+                    {
+                      useNativeDriver: false,
+                      listener: (ev: any) => {
+                        const y = Number(ev?.nativeEvent?.contentOffset?.y ?? 0);
+                        const layoutH = metricsRef.current.layout[index] ?? 1;
+                        const contentH = metricsRef.current.content[index] ?? 1;
+                        const threshold = 220;
+                        if (hasMore && !loadingMoreRef.current && y + layoutH >= contentH - threshold) {
+                          loadMore();
+                        }
+                      },
+                    }
+                  )}
+                  scrollEventThrottle={16}
+                  nestedScrollEnabled
+                  directionalLockEnabled
+                >
+                  {loading && items.length === 0 ? (
+                    <ActivityIndicator style={{ marginTop: 20 }} />
+                  ) : (
+                    <FlatList
+                      data={data}
+                      keyExtractor={(it) => String(it.id)}
+                      scrollEnabled={false}
+                      renderItem={({ item }) => (
+                        <View>
+                          {item.card_type === 3 ? <AdCardTitleOnly item={item} /> : <AdCardSlim item={item} />}
+                        </View>
+                      )}
+                      ListFooterComponent={
+                        loadingMore ? (
+                          <View style={{ paddingVertical: 16 }}>
+                            <ActivityIndicator />
+                          </View>
+                        ) : null
+                      }
+                    />
+                  )}
+                </Animated.ScrollView>
+              </View>
+            );
+          }}
+        />
+      </View>
 
       {/* 커스텀 스크롤(우측 스크롤바 + 상/하 이동 버튼) */}
       <ScrollNavigator
-        scrollY={scrollY}
+        scrollY={scrollYByIndex[categoryIndex]}
         getMetrics={getMetrics}
         rightOffset={0}
-        onTop={() => scrollRef.current?.scrollTo({ y: 0, animated: true })}
+        onTop={() => pageScrollRefs.current?.[categoryIndex]?.scrollTo({ y: 0, animated: true })}
         onBottom={() =>
-          scrollRef.current?.scrollTo({
-            y: Math.max(contentHeight - layoutHeight, 0),
+          pageScrollRefs.current?.[categoryIndex]?.scrollTo({
+            y: Math.max((contentHeights[categoryIndex] ?? 1) - (layoutHeights[categoryIndex] ?? 1), 0),
             animated: true,
           })
         }

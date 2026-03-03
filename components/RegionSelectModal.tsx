@@ -4,9 +4,13 @@ import {
   Modal,
   Pressable,
   StyleSheet,
-  Text,
+  Text as RNText,
   View,
 } from "react-native";
+
+const Text = (props: React.ComponentProps<typeof RNText>) => (
+  <RNText {...props} allowFontScaling={false} />
+);
 
 type Step = "province" | "city";
 

@@ -1,6 +1,6 @@
 import { Link } from "expo-router";
-import React, { useState } from "react";
-import { Image, Pressable, StyleSheet, Text as RNText, View } from "react-native";
+import React from "react";
+import { Image, Pressable, Text as RNText, StyleSheet, View } from "react-native";
 import type { Post } from "../../lib/api";
 import Heart from "./heart";
 
@@ -25,12 +25,11 @@ const styles = StyleSheet.create({
 });
 
 export default function Postcard({ post, disableImageZoom = false }: { post: Post; disableImageZoom?: boolean }) {
-  const [isSingleLine, setIsSingleLine] = useState(false);
   // 목록 카드에서는 이미지 확대 모달을 사용하지 않습니다.
   void disableImageZoom;
 
   // 지역(산업/지역) 라벨: 업종/지역 도시 (ex: 아파트/경기 고양시)
-  const industryProvinceCity = `${post.job_industry}/${simpleProvince(post.province)} ${post.city}`;
+  const industryProvinceCity = `${post.job_industry}/${formatProvinceCity(post.province, (post as any)?.city)}`;
 
   return (
     <>
@@ -55,15 +54,13 @@ export default function Postcard({ post, disableImageZoom = false }: { post: Pos
               />
             )}
             <View style={{ flex: 1 }}>
-              <View style={{ paddingTop: isSingleLine ? 5 : 2, minHeight: isSingleLine ? 28 : 55, justifyContent: isSingleLine ? "center" : "flex-start", }}>
+              {/* 제목은 2줄 높이를 항상 확보해서(1줄/2줄) 파란줄 시작 위치를 동일하게 유지 */}
+              <View style={{ paddingTop: 6, minHeight: 55, justifyContent: "flex-start" }}>
                 <Text
-                  style={{ fontWeight: "bold", fontSize: 19, color: "black" }}
+                  style={{ fontWeight: "bold", fontSize: 18, color: "black" }}
                   numberOfLines={2}
                   ellipsizeMode="tail"
-                  onTextLayout={(e) => {
-                    const lines = e.nativeEvent.lines.length;
-                    setIsSingleLine(lines === 1);
-                  }}>
+                >
                   {post.title}
                 </Text>
               </View>
@@ -71,11 +68,12 @@ export default function Postcard({ post, disableImageZoom = false }: { post: Pos
               <Text
                 allowFontScaling={false}
                 style={{
-                  fontSize: 17,
+                  fontSize: 15,
                   color: "#003366",
                   fontWeight: "bold",
-                  // 줄이 2줄일때(=isSingleLine이 false면) 살짝 더 아래로 내려서 모집줄과 좀 더 가까워지도록
-                  marginTop: isSingleLine ? 20 : 6,
+                  lineHeight: 17,
+                  marginBottom: 1,
+                  marginTop: 6,
                 }}
                 numberOfLines={1}
               >
@@ -86,11 +84,11 @@ export default function Postcard({ post, disableImageZoom = false }: { post: Pos
                 style={{
                   flexDirection: "row",
                   alignItems: "center",
-                  // 모집+수수료 줄을 미세하게 올리기 위해 marginTop을 -1로 조정 (기존 2)
-                  marginTop: -1,
+                  // 파란/빨간 줄 사이를 살짝 띄움
+                  marginTop: 1,
                 }}
               >
-                <Text style={{ fontSize: 17, color: "#8B0000", fontWeight: "bold", marginTop: 0 }} numberOfLines={1}>
+                <Text style={{ fontSize: 15, color: "#8B0000", fontWeight: "bold", marginTop: 0, lineHeight: 17 }} numberOfLines={1}>
                   {[
                     post.total_use ? "총괄" : null,
                     post.branch_use ? "본부장" : null,
@@ -121,7 +119,7 @@ export default function Postcard({ post, disableImageZoom = false }: { post: Pos
               </View>
             </View>
           </View>
-          <Text style={{ color: post.highlight_color, fontSize: 16, fontWeight: "bold", marginStart: 5 }}
+          <Text style={{ color: post.highlight_color, fontSize: 14, fontWeight: "bold", marginStart: 5 }}
             numberOfLines={1}
           >
             {post.highlight_content}
@@ -153,4 +151,12 @@ function simpleProvince(p?: string) {
   if (map[p]) return map[p];
 
   return p.replace(/(특별시|광역시|자치시|자치도|특별자치도|도|특별자치시)$/g, "");
+}
+
+function formatProvinceCity(province: any, city: any) {
+  const prov = simpleProvince(String(province ?? "").trim());
+  const rawCity = city == null ? "" : String(city).trim();
+  const c = rawCity.toLowerCase() === "null" ? "" : rawCity;
+  const cityOk = !!c && c !== "전체";
+  return [prov, cityOk ? c : ""].filter(Boolean).join(" ");
 }

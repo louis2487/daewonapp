@@ -26,7 +26,7 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch }: Pr
   // 하단바 탭(아이콘/라벨) 크기 통일: 기존(24/13)에서 -1
   const TAB_ICON_SIZE = 23;
   const TAB_ICON_BOX_HEIGHT = 26;
-  const TAB_LABEL_FONT_SIZE = 12;
+  const TAB_LABEL_FONT_SIZE = 15;
   const BAR_BG_COLOR = "#EEF3FF"; // 아주 연한 네이비 톤
   const BAR_FG_COLOR = "#1A2B5F"; // 네이비
 
@@ -89,7 +89,7 @@ export default function BottomBar({ onToggleMapSearch, onPressRegionSearch }: Pr
   return (
     <SafeAreaView style={{ paddingBottom: 0 }} edges={['bottom']}>
       <Appbar.Header mode="center-aligned" style={{
-        height: 35,
+        height: 38,
         backgroundColor: BAR_BG_COLOR,
         justifyContent: "space-around",
       }}>

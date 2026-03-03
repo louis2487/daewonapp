@@ -37,7 +37,7 @@ export default function TopBar() {
   const [markingAll, setMarkingAll] = useState(false);
   // 상단바 탭(아이콘/라벨) 크기 통일: 기존(대부분 24/13)에서 -1
   const TAB_ICON_SIZE = 23;
-  const TAB_LABEL_FONT_SIZE = 12;
+  const TAB_LABEL_FONT_SIZE = 15;
 
   useModalBackHandler(open, () => setOpen(false));
 
@@ -165,7 +165,7 @@ export default function TopBar() {
   return (
     <View style={{ position: "relative" }}>
       <Appbar.Header mode="center-aligned" style={{
-        height: 35,
+        height: 38,
         backgroundColor: "#0B1B3A",
         justifyContent: "flex-start",
         borderBottomWidth: 1,

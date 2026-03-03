@@ -32,7 +32,7 @@ const MAP_CHUNK_SIZE = 100;
 // 출석체크(출첵) 버튼/팝업 강제 노출 스위치
 // - 서버 출석 상태(미출석/출석완료)와 무관하게 버튼을 항상 보이게 합니다.
 // - 배포 전에는 false로 되돌리세요.
-const FORCE_ATTENDANCE_CTA = true; 
+const FORCE_ATTENDANCE_CTA = false; 
 // 관리자 설정 팝업(UIConfig.popup) 임시 강제 노출 스위치
 // - "오늘 다시 보지 않기"를 눌러도 무조건 다시 노출합니다(날짜 체크 무시).
 // - 배포 전에는 false로 되돌리세요.
@@ -2087,7 +2087,7 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                   windowWidth - 32
                 )
               ),
-              borderRadius: 14,
+              borderRadius: 0,
               overflow: "hidden",
               backgroundColor: "#fff",
               borderWidth: 1,

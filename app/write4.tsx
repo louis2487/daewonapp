@@ -979,6 +979,7 @@ export default function AdPostWrite() {
                     }}
                     clientId={KAKAO_MAP_JS_KEY}
                     initial={{ address: businessAddress || "" }}
+                    showSameAsWorkButton={false}
                 />
             </KeyboardAvoidingView>
         </SafeAreaView>
