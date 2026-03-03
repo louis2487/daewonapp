@@ -1,4 +1,5 @@
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
+import * as Clipboard from "expo-clipboard";
 import * as FileSystem from "expo-file-system";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
@@ -207,10 +208,11 @@ export default function MyPagePreview() {
     };
 
     const referralCode = (summary?.referral_code ?? "52330").toString().trim() || "52330";
+    const INSTALL_URL = "https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro";
 
     const buildReferralMessage = () => {
         return `분양프로 설치 링크
-https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
+${INSTALL_URL}
 
 내 추천인코드: ${referralCode}
 
@@ -222,6 +224,15 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
 
 지금 '플레이스토어'에서 <분양프로>를 다운 받아보세요^^
 `;
+    };
+
+    const handleCopyInstallLink = async () => {
+        try {
+            await Clipboard.setStringAsync(INSTALL_URL);
+            Alert.alert("복사 완료", "설치 링크가 복사되었습니다.");
+        } catch (e) {
+            Alert.alert("오류", "링크를 복사할 수 없습니다.");
+        }
     };
 
     const handleRecommendKakao = async () => {
@@ -1269,16 +1280,44 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                                 padding: 16,
                             }}
                         >
-                            <Text
+                            <View
                                 style={{
-                                    fontSize: 16,
-                                    fontWeight: "700",
-                                    color: colors.text,
+                                    flexDirection: "row",
+                                    alignItems: "center",
+                                    justifyContent: "space-between",
+                                    gap: 12,
                                     marginBottom: 6,
                                 }}
                             >
-                                추천하기
-                            </Text>
+                                <Text
+                                    style={{
+                                        fontSize: 16,
+                                        fontWeight: "700",
+                                        color: colors.text,
+                                    }}
+                                >
+                                    추천하기
+                                </Text>
+                                <Pressable
+                                    onPress={handleCopyInstallLink}
+                                    style={{
+                                        flexDirection: "row",
+                                        alignItems: "center",
+                                        gap: 6,
+                                        paddingVertical: 6,
+                                        paddingHorizontal: 10,
+                                        borderRadius: 999,
+                                        borderWidth: 1,
+                                        borderColor: colors.border,
+                                        backgroundColor: "#fff",
+                                    }}
+                                >
+                                    <Ionicons name="copy-outline" size={14} color={colors.text} />
+                                    <Text style={{ fontSize: 12, fontWeight: "800", color: colors.text }}>
+                                        설치링크 복사
+                                    </Text>
+                                </Pressable>
+                            </View>
                             <Text
                                 style={{
                                     fontSize: 13,
@@ -1430,6 +1469,30 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             <View style={{ flex: 1 }}>
                                 <Text style={{ fontSize: 15, color: colors.text }}>
                                     회원 관리 <Text style={{ color: colors.subText }}>(관리자용)</Text>
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                        </Pressable>
+
+                        <Pressable
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                paddingVertical: 10,
+                                borderTopWidth: 1,
+                                borderTopColor: colors.border,
+                            }}
+                            onPress={() => router.push("/titlesearchadmin")}
+                        >
+                            <Ionicons
+                                name="search-outline"
+                                size={20}
+                                color={colors.primary}
+                                style={{ marginRight: 10 }}
+                            />
+                            <View style={{ flex: 1 }}>
+                                <Text style={{ fontSize: 15, color: colors.text }}>
+                                    제목검색 추천현장 관리
                                 </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={18} color={colors.subText} />
@@ -1601,30 +1664,6 @@ https://play.google.com/store/apps/details?id=com.smartgauge.bunyangpro
                             <View style={{ flex: 1 }}>
                                 <Text style={{ fontSize: 15, color: colors.text }}>
                                     팝업창 관리
-                                </Text>
-                            </View>
-                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
-                        </Pressable>
-
-                        <Pressable
-                            style={{
-                                flexDirection: "row",
-                                alignItems: "center",
-                                paddingVertical: 10,
-                                borderTopWidth: 1,
-                                borderTopColor: colors.border,
-                            }}
-                            onPress={() => router.push("/titlesearchadmin")}
-                        >
-                            <Ionicons
-                                name="search-outline"
-                                size={20}
-                                color={colors.primary}
-                                style={{ marginRight: 10 }}
-                            />
-                            <View style={{ flex: 1 }}>
-                                <Text style={{ fontSize: 15, color: colors.text }}>
-                                    제목검색 추천현장 관리
                                 </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={18} color={colors.subText} />

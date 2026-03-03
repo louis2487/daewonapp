@@ -609,8 +609,8 @@ const makeStyles = ({ titleFontSizeDelta = 0 }: { titleFontSizeDelta?: number } 
     },
     close: {
       color: "#666",
-      fontWeight: "600",
-      fontSize: 12,
+      fontWeight: "700",
+      fontSize: 14,
     },
     sub: {
       marginTop: 6,
@@ -687,7 +687,7 @@ const makeStyles = ({ titleFontSizeDelta = 0 }: { titleFontSizeDelta?: number } 
     rowText: {
       fontSize: 13,
       color: "#000",
-      fontWeight: "500",
+      fontWeight: "900",
     },
     rowTextSelected: {
       color: "#fff",
@@ -709,8 +709,8 @@ const makeStyles = ({ titleFontSizeDelta = 0 }: { titleFontSizeDelta?: number } 
       alignItems: "center",
     },
     btnGhostText: {
-      fontSize: 13,
-      fontWeight: "700",
+      fontSize: 16,
+      fontWeight: "900",
       color: "#111",
     },
     btnPrimary: {
@@ -721,8 +721,8 @@ const makeStyles = ({ titleFontSizeDelta = 0 }: { titleFontSizeDelta?: number } 
       alignItems: "center",
     },
     btnPrimaryText: {
-      fontSize: 13,
-      fontWeight: "700",
+      fontSize: 16,
+      fontWeight: "900",
       color: "#fff",
     },
   });
