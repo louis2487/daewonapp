@@ -1,5 +1,4 @@
 import { Ionicons, MaterialIcons } from "@expo/vector-icons";
-import * as Clipboard from "expo-clipboard";
 import * as FileSystem from "expo-file-system";
 import { router } from "expo-router";
 import * as SecureStore from "expo-secure-store";
@@ -224,15 +223,6 @@ ${INSTALL_URL}
 
 지금 '플레이스토어'에서 <분양프로>를 다운 받아보세요^^
 `;
-    };
-
-    const handleCopyInstallLink = async () => {
-        try {
-            await Clipboard.setStringAsync(INSTALL_URL);
-            Alert.alert("복사 완료", "설치 링크가 복사되었습니다.");
-        } catch (e) {
-            Alert.alert("오류", "링크를 복사할 수 없습니다.");
-        }
     };
 
     const handleRecommendKakao = async () => {
@@ -1298,25 +1288,6 @@ ${INSTALL_URL}
                                 >
                                     추천하기
                                 </Text>
-                                <Pressable
-                                    onPress={handleCopyInstallLink}
-                                    style={{
-                                        flexDirection: "row",
-                                        alignItems: "center",
-                                        gap: 6,
-                                        paddingVertical: 6,
-                                        paddingHorizontal: 10,
-                                        borderRadius: 999,
-                                        borderWidth: 1,
-                                        borderColor: colors.border,
-                                        backgroundColor: "#fff",
-                                    }}
-                                >
-                                    <Ionicons name="copy-outline" size={14} color={colors.text} />
-                                    <Text style={{ fontSize: 12, fontWeight: "800", color: colors.text }}>
-                                        설치링크 복사
-                                    </Text>
-                                </Pressable>
                             </View>
                             <Text
                                 style={{
@@ -1502,7 +1473,7 @@ ${INSTALL_URL}
                             style={{
                                 flexDirection: "row",
                                 alignItems: "center",
-                                paddingTop: 10,
+                                paddingVertical: 10,
                                 borderTopWidth: 1,
                                 borderTopColor: colors.border,
                             }}
@@ -1517,6 +1488,30 @@ ${INSTALL_URL}
                             <View style={{ flex: 1 }}>
                                 <Text style={{ fontSize: 15, color: colors.text }}>
                                     오늘의 현황
+                                </Text>
+                            </View>
+                            <Ionicons name="chevron-forward" size={18} color={colors.subText} />
+                        </Pressable>
+
+                        <Pressable
+                            style={{
+                                flexDirection: "row",
+                                alignItems: "center",
+                                paddingTop: 10,
+                                borderTopWidth: 1,
+                                borderTopColor: colors.border,
+                            }}
+                            onPress={() => router.push("/todayreferr")}
+                        >
+                            <Ionicons
+                                name="people-outline"
+                                size={20}
+                                color={colors.primary}
+                                style={{ marginRight: 10 }}
+                            />
+                            <View style={{ flex: 1 }}>
+                                <Text style={{ fontSize: 15, color: colors.text }}>
+                                    추천 현황
                                 </Text>
                             </View>
                             <Ionicons name="chevron-forward" size={18} color={colors.subText} />

@@ -220,7 +220,7 @@ export default function NewBoard() {
                   fontSize: 16,
                   color: colors.primary,
                   marginRight: 2,
-                  fontWeight: "700",
+                  fontWeight: "500",
                 }}
               >
                 더보기
@@ -278,7 +278,7 @@ export default function NewBoard() {
                   fontSize: 16,
                   color: colors.primary,
                   marginRight: 2,
-                  fontWeight: "700",
+                  fontWeight: "500",
                 }}
               >
                 더보기

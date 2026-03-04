@@ -488,7 +488,7 @@ export default function CustomRegionMultiSelectModal({
                     setActiveProvince(p);
                     if (p === "전체") toggle("전체", "전체");
                   }}
-                  style={[styles.row, active && styles.rowActive, selected && styles.rowSelected]}
+                  style={[styles.row, styles.rowDividerGray, active && styles.rowActive, selected && styles.rowSelected]}
                 >
                   <Text style={[styles.rowText, active && styles.rowTextActive, selected && styles.rowTextSelected]}>
                     {p}
@@ -506,7 +506,11 @@ export default function CustomRegionMultiSelectModal({
             {cities.map((c) => {
               const selected = localSelected.some((r) => r.province === activeProvince && r.city === (c || "전체"));
               return (
-                <Pressable key={c} onPress={() => toggle(activeProvince, c)} style={[styles.row, selected && styles.rowSelected]}>
+                <Pressable
+                  key={c}
+                  onPress={() => toggle(activeProvince, c)}
+                  style={[styles.row, styles.rowDividerGray, selected && styles.rowSelected]}
+                >
                   <Text style={[styles.rowText, selected && styles.rowTextSelected]}>{c}</Text>
                 </Pressable>
               );
@@ -635,7 +639,7 @@ const makeStyles = ({ titleFontSizeDelta = 0 }: { titleFontSizeDelta?: number } 
       paddingVertical: 8,
       borderRadius: 999,
       borderWidth: 1,
-      borderColor: "#000",
+      borderColor: "#BDBDBD",
       backgroundColor: "#fff",
     },
     chipText: {
@@ -678,6 +682,9 @@ const makeStyles = ({ titleFontSizeDelta = 0 }: { titleFontSizeDelta?: number } 
       borderBottomWidth: 1,
       borderBottomColor: "#000",
     },
+    rowDividerGray: {
+      borderBottomColor: "#BDBDBD",
+    },
     rowActive: {
       backgroundColor: "#4A6CF7",
     },
@@ -685,7 +692,7 @@ const makeStyles = ({ titleFontSizeDelta = 0 }: { titleFontSizeDelta?: number } 
       backgroundColor: "#4A6CF7",
     },
     rowText: {
-      fontSize: 13,
+      fontSize: 14,
       color: "#000",
       fontWeight: "900",
     },
@@ -705,7 +712,7 @@ const makeStyles = ({ titleFontSizeDelta = 0 }: { titleFontSizeDelta?: number } 
       paddingVertical: 12,
       borderRadius: 12,
       borderWidth: 1,
-      borderColor: "#000",
+      borderColor: "#BDBDBD",
       alignItems: "center",
     },
     btnGhostText: {

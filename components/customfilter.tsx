@@ -309,7 +309,7 @@ const styles = StyleSheet.create({
     color: "#666",
   },
   sectionTitleFirst: {
-    marginTop: 0,
+    marginTop: 6,
     color: "#111",
     fontSize: 15,
     fontWeight: "900",
@@ -404,7 +404,7 @@ const styles = StyleSheet.create({
   btnGhostText: {
     fontWeight: "900",
     color: "#111",
-    fontSize: 14,
+    fontSize: 16,
   },
   btnPrimary: {
     flex: 1,
@@ -416,7 +416,7 @@ const styles = StyleSheet.create({
   btnPrimaryText: {
     fontWeight: "900",
     color: "#fff",
-    fontSize: 14,
+    fontSize: 16,
   },
 });
 

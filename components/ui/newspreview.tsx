@@ -124,7 +124,7 @@ export default function NewsPreviewSection() {
               <Text
                 style={{
                   fontSize: 12,
-                  fontWeight: "600",
+                  fontWeight: "400",
                   color: colors.primary,
                   marginRight: 2,
                 }}
@@ -154,10 +154,10 @@ export default function NewsPreviewSection() {
             >
               <Text
                 style={{
-                  fontSize: 13,
+                  fontSize: 15,
                   color: colors.text,
                   flex: 1,
-                  lineHeight: 16, // fontSize에 맞춰 자연스럽게
+                  lineHeight: 18, // fontSize에 맞춰 자연스럽게
                 }}
                 numberOfLines={1}
               >
@@ -165,7 +165,7 @@ export default function NewsPreviewSection() {
               </Text>
               <Text
                 style={{
-                  fontSize: 10,
+                  fontSize: 12,
                   color: colors.subText,
                   marginLeft: 8,
                 }}

@@ -134,6 +134,29 @@ export type ReferralNetworkResponse = {
   reward?: { granted: boolean } | null;
 };
 
+export type ReferralStatusDayItem = {
+  date: string;
+  referral_count: number;
+};
+
+export type ReferralStatusDaysResponse = {
+  status: number;
+  items: ReferralStatusDayItem[];
+};
+
+export type ReferralStatusDetailItem = {
+  A_username: string | null;
+  B_username: string | null;
+  A_phone_number: string | null;
+  B_phone_number?: string | null;
+  date: string;
+};
+
+export type ReferralStatusDetailResponse = {
+  status: number;
+  items: ReferralStatusDetailItem[];
+};
+
 export type PointLedgerItem = {
   id: number;
   reason: string;
@@ -443,6 +466,29 @@ export const Referral = {
       `/community/referrals/by-referrer/${encodeURIComponent(username)}`
     );
     return data ?? { status: 1, items: [] };
+  },
+
+  statusDays: async (opts?: { limit?: number }): Promise<ReferralStatusDaysResponse> => {
+    try {
+      const { data } = await api.get(`/community/referrals/status`, {
+        params: { limit: opts?.limit ?? 30 },
+      });
+      return data ?? { status: 8, items: [] };
+    } catch (e: any) {
+      console.error("Referral.statusDays error:", e?.response?.data || e?.message || e);
+      return { status: 8, items: [] };
+    }
+  },
+
+  statusByDate: async (date: string): Promise<ReferralStatusDetailResponse> => {
+    try {
+      const d = String(date || "").trim();
+      const { data } = await api.get(`/community/referrals/status/${encodeURIComponent(d)}`);
+      return data ?? { status: 8, items: [] };
+    } catch (e: any) {
+      console.error("Referral.statusByDate error:", e?.response?.data || e?.message || e);
+      return { status: 8, items: [] };
+    }
   },
 
   // 추천인 인맥 "총 인원수"만 필요할 때 사용 (items는 최소로 가져옴)
