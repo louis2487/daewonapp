@@ -1,9 +1,7 @@
 import { Ionicons } from "@expo/vector-icons";
-import * as FileSystem from "expo-file-system";
 import { useLocalSearchParams } from "expo-router";
-import * as Sharing from "expo-sharing";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ActivityIndicator, Alert, Animated, Platform, Pressable, Text as RNText, View } from "react-native";
+import { ActivityIndicator, Alert, Animated, Text as RNText, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import ScrollNavigator from "../components/ScrollNavigator";
 import { Referral, type ReferralStatusDetailItem } from "../lib/api";
@@ -11,23 +9,6 @@ import { Referral, type ReferralStatusDetailItem } from "../lib/api";
 const Text = (props: React.ComponentProps<typeof RNText>) => (
   <RNText {...props} allowFontScaling={false} />
 );
-
-async function saveToAndroidDownloads(localUri: string, filename: string) {
-  const perm = await FileSystem.StorageAccessFramework.requestDirectoryPermissionsAsync();
-  if (!perm.granted) throw new Error("폴더 접근 권한이 필요합니다.");
-
-  const base64 = await FileSystem.readAsStringAsync(localUri, {
-    encoding: FileSystem.EncodingType.Base64,
-  });
-
-  const mime = "application/vnd.ms-excel";
-  const newUri = await FileSystem.StorageAccessFramework.createFileAsync(perm.directoryUri, filename, mime);
-  await FileSystem.writeAsStringAsync(newUri, base64, {
-    encoding: FileSystem.EncodingType.Base64,
-  });
-
-  return newUri;
-}
 
 function formatKoreanPhone(value: string | null | undefined) {
   const raw = String(value ?? "").trim();
@@ -54,74 +35,6 @@ function formatKoreanPhone(value: string | null | undefined) {
   if (digits.length === 10) return `${digits.slice(0, 3)}-${digits.slice(3, 6)}-${digits.slice(6)}`; // 011/지역번호 등
 
   return raw;
-}
-
-function escapeHtml(value: string) {
-  return String(value ?? "")
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-function buildReferralDetailXlsHtml(opts: { dateText: string; items: ReferralStatusDetailItem[] }) {
-  const { dateText, items } = opts;
-  const safeDate = escapeHtml(dateText);
-
-  const header = `
-    <tr>
-      <th>날짜</th>
-      <th>A(가입자)</th>
-      <th>B(추천인)</th>
-      <th>B_전화번호</th>
-    </tr>
-  `;
-
-  const rows = (items ?? [])
-    .map((it) => {
-      const a = escapeHtml(it.A_username ?? "");
-      const b = escapeHtml(it.B_username ?? "");
-      const phone = escapeHtml(formatKoreanPhone(it.B_phone_number ?? it.A_phone_number));
-      const d = escapeHtml(it.date ?? dateText ?? "");
-      return `
-        <tr>
-          <td>${d}</td>
-          <td>${a}</td>
-          <td>${b}</td>
-          <td style="mso-number-format:'\\@'">${phone}</td>
-        </tr>
-      `;
-    })
-    .join("");
-
-  // BOM(\ufeff)을 붙여야 윈도우 엑셀에서 한글이 깨질 확률이 줄어듭니다.
-  return `\ufeff
-<html xmlns:o="urn:schemas-microsoft-com:office:office"
-      xmlns:x="urn:schemas-microsoft-com:office:excel"
-      xmlns="http://www.w3.org/TR/REC-html40">
-  <head>
-    <meta charset="UTF-8" />
-    <meta http-equiv="Content-Type" content="text/html; charset=UTF-8" />
-    <!--[if gte mso 9]><xml>
-      <x:ExcelWorkbook>
-        <x:ExcelWorksheets>
-          <x:ExcelWorksheet>
-            <x:Name>${safeDate ? `추천 상세(${safeDate})` : "추천 상세"}</x:Name>
-            <x:WorksheetOptions><x:DisplayGridlines/></x:WorksheetOptions>
-          </x:ExcelWorksheet>
-        </x:ExcelWorksheets>
-      </x:ExcelWorkbook>
-    </xml><![endif]-->
-  </head>
-  <body>
-    <table border="1">
-      ${header}
-      ${rows}
-    </table>
-  </body>
-</html>
-`;
 }
 
 export default function TodayReferrDetailScreen() {
@@ -155,48 +68,6 @@ export default function TodayReferrDetailScreen() {
   const dateText = String(date ?? "").trim();
   const [loading, setLoading] = useState(true);
   const [items, setItems] = useState<ReferralStatusDetailItem[]>([]);
-
-  const handleExportExcel = useCallback(async () => {
-    try {
-      if (!dateText) {
-        Alert.alert("오류", "날짜 정보가 없습니다.");
-        return;
-      }
-      if (loading) {
-        Alert.alert("알림", "데이터를 불러오는 중입니다. 잠시 후 다시 시도해주세요.");
-        return;
-      }
-      if (!items || items.length === 0) {
-        Alert.alert("알림", "다운로드할 추천 내역이 없습니다.");
-        return;
-      }
-
-      const safeForName = dateText.replace(/[^0-9-]/g, "") || "date";
-      const filename = `referrals_${safeForName}_${Date.now()}.xls`;
-
-      const localUri = FileSystem.documentDirectory + filename;
-      const html = buildReferralDetailXlsHtml({ dateText, items });
-      await FileSystem.writeAsStringAsync(localUri, html, { encoding: FileSystem.EncodingType.UTF8 });
-
-      if (Platform.OS === "android") {
-        await saveToAndroidDownloads(localUri, filename);
-        Alert.alert("저장 완료", "선택한 폴더에 엑셀 파일이 저장되었습니다.");
-        return;
-      }
-
-      if (Platform.OS === "ios") {
-        await Sharing.shareAsync(localUri, {
-          mimeType: "application/vnd.ms-excel",
-          dialogTitle: "엑셀 파일 열기/공유",
-        });
-        return;
-      }
-
-      Alert.alert("알림", "이 기기에서는 엑셀 다운로드를 지원하지 않습니다.");
-    } catch (e: any) {
-      Alert.alert("실패", e?.message ?? "파일 저장에 실패했습니다.");
-    }
-  }, [dateText, items, loading]);
 
   useEffect(() => {
     (async () => {
@@ -243,32 +114,10 @@ export default function TodayReferrDetailScreen() {
           }}
         >
           <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-            <View style={{ flex: 1, flexDirection: "row", alignItems: "center", gap: 8 }}>
-              <Ionicons name="calendar-outline" size={18} color={colors.primary} />
-              <Text style={{ fontSize: 18, fontWeight: "900", color: colors.text }}>
-                추천 상세 {dateText ? `(${dateText})` : ""}
-              </Text>
-            </View>
-
-            <Pressable
-              onPress={handleExportExcel}
-              disabled={loading || items.length === 0}
-              style={{
-                flexDirection: "row",
-                alignItems: "center",
-                gap: 6,
-                paddingVertical: 6,
-                paddingHorizontal: 10,
-                borderRadius: 10,
-                borderWidth: 1,
-                borderColor: colors.border,
-                backgroundColor: "#fff",
-                opacity: loading || items.length === 0 ? 0.35 : 1,
-              }}
-            >
-              <Ionicons name="download-outline" size={16} color={colors.primary} />
-              <Text style={{ fontSize: 12, fontWeight: "900", color: colors.text }}>엑셀 다운로드</Text>
-            </Pressable>
+            <Ionicons name="calendar-outline" size={18} color={colors.primary} />
+            <Text style={{ fontSize: 18, fontWeight: "900", color: colors.text }}>
+              추천 상세 {dateText ? `(${dateText})` : ""}
+            </Text>
           </View>
           <Text
             style={{

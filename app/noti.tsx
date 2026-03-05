@@ -177,7 +177,7 @@ export default function NotiPage() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background, padding: 16 }}>
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 }}>
-        <Text style={{ fontSize: 18, fontWeight: "900", color: colors.text, marginLeft: 6 }}>알림 내역</Text>
+        <Text style={{ fontSize: 18, fontWeight: "900", color: colors.text, marginLeft: 6 }}>내 알림 내역</Text>
         <View style={{ flexDirection: "row", alignItems: "center" }}>
           <Pressable
             onPress={onPressMarkAllRead}
