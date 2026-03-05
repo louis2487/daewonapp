@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from "react";
-import { Modal, Pressable, Text, View } from "react-native";
+import { Modal, Platform, Pressable, Text, View } from "react-native";
 import * as Linking from "expo-linking";
 
 type Props = {
@@ -38,12 +38,20 @@ export default function ForceUpdateModal({
     setOpening(true);
     try {
       if (storeUrl) {
+        // Android: https PlayStore URL이면 market://로 우선 시도(스토어 앱으로 자연스럽게 이동)
+        const normalizedUrl = (() => {
+          if (Platform.OS !== "android") return storeUrl;
+          const s = String(storeUrl);
+          const m = s.match(/https?:\/\/play\.google\.com\/store\/apps\/details\?id=([^&]+)/i);
+          if (m?.[1]) return `market://details?id=${m[1]}`;
+          return s;
+        })();
         try {
-          await Linking.openURL(storeUrl);
+          await Linking.openURL(normalizedUrl);
         } catch {
           // Android: market:// 실패 시 웹 URL로 폴백
-          if (storeUrl.startsWith("market://details?id=")) {
-            const id = storeUrl.replace("market://details?id=", "").split("&")[0];
+          if (normalizedUrl.startsWith("market://details?id=")) {
+            const id = normalizedUrl.replace("market://details?id=", "").split("&")[0];
             if (id) {
               await Linking.openURL(`https://play.google.com/store/apps/details?id=${encodeURIComponent(id)}`);
             }
